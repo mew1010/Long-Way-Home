@@ -11,7 +11,7 @@ const TH=[.4,.62,.82,.97],SAY={
   hungry:[['Karnım kazınmaya başladı.'],['Bir simit olsa yerdim şimdi.','Öğleden beri bir şey yemedim.'],['Karnım gurulduyor, bir şeyler atıştırayım.'],['Açlıktan başım döndü biraz.']],
   pee:[['Çıkmadan tuvalete gitseydim keşke.'],['Tuvaletim geldi. İlk yerde bir duralım.','Tuvalet molası yaklaşıyor.'],['Sıkıştım iyice. Nerede bu benzinlik?','Kasislere dikkat, zor tutuyorum.'],['Dayanamıyorum artık, hemen durmam lazım!']]};
 const WHERE={tired:['rest','cafe','station'],hungry:['bakery','cafe','market','rest'],pee:['station','rest']},PLACE={rest:'dinlenme yeri',cafe:'çay bahçesi',bakery:'fırın',market:'market',station:'benzinlik'};
-const FOOD={bread:'eat',simit:'eat',cheese:'eat',cake:'eat',milk:'water',water:'water',oranges:'eat'};
+export const FOOD={bread:'eat',simit:'eat',cheese:'eat',cake:'eat',milk:'water',water:'water',oranges:'eat'};
 const JOB={battery:'Akü bitmiş, marş basmıyor. Takviye yapabilir misin?',water:'Hararet yaptı, suyu bitmiş. Sende su var mı?',tyre:'Lastik patladı, tek başıma sökemedim. Yardım eder misin?'};
 const THANKS=['Allah razı olsun, bunu da yolda yersin.','Çok sağ ol, sen olmasan sabaha kadar buradaydık. Bunu al lütfen.','Eline sağlık! Kabul et, bizim bahçeden.'],GIFT=['simit','honey','oranges'];
 const near=(a,b,r)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
@@ -40,7 +40,7 @@ export class Needs{
     if(kind==='rest'){this.sleep=2.6;this.g.sky.t=(this.g.sky.t+.031)%1}this.g.toast(d[3],3.5)}
   yawn(){this.g.audio.play('yawn',.5);this.yaw=1}
   feel(dt){const g=this.g,c=g.car,foot=g.walk?.active,m=foot?0:Math.abs(c.v)*dt,night=g.sky.t>.8||g.sky.t<.2?1.35:1;
-    for(const k in RATE){this[k]=clamp(this[k]+m*RATE[k]*(k==='tired'?night:1));const l=this.level(k);if(l>(this.lv[k]||0)||l===4&&(this.nag-=dt)<0){this.lv[k]=l;this.nag=60;const a=SAY[k][l-1];this.think(a[Math.random()*a.length|0]+(l>1?this.place(k):''));if(k==='tired')this.yawn()}}
+    for(const k in RATE){this[k]=clamp(this[k]+m*RATE[k]*(k==='tired'?night:1)-(k==='tired'&&g.walk?.mode==='yolcu'?dt/240:0));const l=this.level(k);if(l>(this.lv[k]||0)||l===4&&(this.nag-=dt)<0){this.lv[k]=l;this.nag=60;const a=SAY[k][l-1];this.think(a[Math.random()*a.length|0]+(l>1?this.place(k):''));if(k==='tired'){this.yawn();if(l>1&&g.oda?.yanimda)this.think('Direksiyonu yanımdakine versem iyi olur'+(g.touch?.on?'.':' (U).'))}}else if(l<this.lv[k])this.lv[k]=l}
     if(this.tired>.5&&!foot&&(this.yawnT-=dt)<0){this.yawnT=lerp(55,18,this.tired)*(.8+Math.random()*.4);this.yawn()}
     this.voice(dt);this.fx=damp(this.fx,smooth(.38,1,this.tired),1,dt);
     if((this.blinkIn-=dt)<0){this.blinkIn=lerp(16,4,smooth(.6,1,this.tired))*(.7+Math.random()*.6);if(this.tired>.62&&!foot)this.blink=1}
@@ -82,9 +82,9 @@ export class Needs{
   // --- duraklar: bank, manzara, köpek ---
   at(st,k,d){const q=st[k];if(q)return V(q.x,q.y??0,q.z);const p=this.g.road.at((st.s0+st.s1)/2,{}),w=this.g.road.pose((st.s0+st.s1)/2+d,p.hr+p.pad*.75+1.5,{});return V(w.x,groundY(this.g.road,w.x,w.z,{s:p.p.s,d:p.hr+p.pad*.75+1.5}),w.z)}
   stop(){const s=this.g.car.s;return(this.g.road.stops||[]).find(t=>/^(rest|view)$/.test(t.type)&&s>t.s0-150&&s<t.s1+150)}
-  photo(st){const g=this.g,src=g.snap?.();this.photos++;this.shots[st.s0|0]=1;g.audio.play('shutter',.7);g.quests?.on('act','photo');if(!this.el)return;
+  photo(st,src=this.g.snap?.(),ad){const g=this.g;this.photos++;this.shots[st.s0|0]=1;g.audio.play('shutter',.7);g.quests?.on('act','photo');if(!this.el)return;
     const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;z-index:5';document.body.append(f);f.animate([{opacity:.95},{opacity:0}],{duration:500,fill:'forwards'}).onfinish=()=>f.remove();if(!src)return;
-    const b=document.createElement('div');b.style.cssText='position:fixed;left:50%;top:44%;padding:10px 10px 6px;background:#f7f2e8;color:#3a3038;box-shadow:0 10px 30px #0007;pointer-events:none;z-index:4;font:500 15px Outfit,sans-serif;text-align:center';src.style.cssText='display:block;width:min(260px,40vw);height:auto;margin-bottom:6px';b.append(src,st.name||'Yoldan bir kare');document.body.append(b);
+    const b=document.createElement('div');b.style.cssText='position:fixed;left:50%;top:44%;padding:10px 10px 6px;background:#f7f2e8;color:#3a3038;box-shadow:0 10px 30px #0007;pointer-events:none;z-index:4;font:500 15px Outfit,sans-serif;text-align:center';src.style.cssText='display:block;width:min(260px,40vw);height:auto;margin-bottom:6px';b.append(src,(ad?ad+' · ':'')+(st.name||'Yoldan bir kare'));document.body.append(b);
     b.animate([{transform:'translate(-50%,-30%) rotate(-9deg) scale(.7)',opacity:0},{transform:'translate(-50%,-50%) rotate(-3deg)',opacity:1,offset:.12},{transform:'translate(-50%,-50%) rotate(-3deg)',opacity:1,offset:.85},{transform:'translate(-50%,-90%) rotate(2deg)',opacity:0}],{duration:4200,easing:'ease-out',fill:'forwards'}).onfinish=()=>b.remove()}
   dogTick(dt,st){const g=this.g;if(!st||st.type!=='rest'){if(this.dog)this.dog.o.visible=false;return}const q=this.dog||(this.dog=dogMesh()),k=st.s0|0;if(q.k!==k){q.k=k;q.p=this.at(st,'benchPos',5);q.home=q.p.clone();q.h=0;q.w=0;q.eat=0;q.to=q.p.clone()}
     if(q.o.parent!==g.scene)g.scene.add(q.o);q.o.visible=true;const P=this.pos(),walk=g.walk?.active,d=Math.hypot(P.x-q.p.x,P.z-q.p.z),fol=walk&&d<13&&near(P,q.home,26);q.w-=dt;q.eat=Math.max(0,q.eat-dt);
@@ -98,7 +98,7 @@ export class Needs{
     const st=this.stop();if(st){
       if(st.type==='rest'){const b=this.at(st,'benchPos',0),f=FOOD[this.held()];b.y+=.5;out.push({id:'bench',pos:b,r:.7,max:2.8,label:f?'Otur, elindekini ye':'Bankta otur, dinlen',on:()=>!this.sleep,act:()=>{if(f){this.use();this.do(f);g.quests?.on('act',f)}else{this.do('rest');g.quests?.on('act','rest')}}});
         const q=this.dog;if(q?.o.visible){const id=this.held(),fd=/^(dog|cat)food$/.test(id||'');out.push({id:'dog',pos:q.p.clone().setY(q.p.y+.5),r:.5,max:2.6,label:fd?'Köpeğe mama ver':'Köpeği sev',on:()=>!q.eat,act:()=>{if(fd){this.use();q.eat=7;this.fed[q.k]=1;g.toast('Mamayı görünce kuyruğunu sallamaya başladı.',3.5);g.quests?.on('act','dog')}else g.toast(this.fed[q.k]?'Karnı tok, keyfi yerinde.':'Kuyruğunu sallıyor. Karnı aç gibi.',3)}})}}
-      else{const v=this.at(st,'viewPos',0);v.y+=1.1;out.push({id:'photo',pos:v,r:1.1,max:4,label:'Fotoğraf çek',act:()=>{this.photo(st);this.do('view')}});
+      else{const v=this.at(st,'viewPos',0);v.y+=1.1;out.push({id:'photo',pos:v,r:1.1,max:4,label:()=>g.oda?.bir.fotoda(st).length?'Birlikte fotoğraf çekilin':'Fotoğraf çek',act:()=>{if(g.oda?.bir.fotoda(st).length)return g.oda.bir.foto(st);this.photo(st);this.do('view')}});
         if((g.sky.t>.85||g.sky.t<.15)&&!this.shots['w'+(st.s0|0)])out.push({id:'wish',pos:v.clone().setY(v.y+1.7),r:.7,max:5,label:'Gökyüzüne bak, dilek tut',act:()=>{this.shots['w'+(st.s0|0)]=1;g.toast('Bir dilek tuttun. Söylersen olmaz.',4)}})}}
     return out}
   update(dt){const g=this.g;this.t+=dt;this.feel(dt);

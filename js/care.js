@@ -13,7 +13,7 @@ export class Care{
   wearEngine(x){const c=this.g.car;if(c.hp>FLOOR)c.hp=Math.max(FLOOR,c.hp-x)}
   nail(i){const t=this.tyres[i];t.leak=Math.max(t.leak,.0007+this.r()*.0008)} // 10-20 dakikada iner
   step(dt){
-    const c=this.g.car,r=this.r,w=this.g.sky?.w,rain=c.road?.tun?0:w?.rain||0,wet=this.g.sky?.wet||0,v=c.v,km=v*dt/1000,on=c.hp>0&&c.fuel>0&&!this.g.walk?.active;c.care=this;
+    const c=this.g.car,r=this.r,w=this.g.sky?.w,rain=c.road?.tun?0:w?.rain||0,wet=this.g.sky?.wet||0,v=c.v,km=v*dt/1000,on=c.hp>0&&c.fuel>0&&(!this.g.walk?.active||this.g.walk.mode==='yolcu');c.care=this;
     // sıvılar ve hararet
     const load=c.thr*(.4+.6*c.rpm/6500),up=Math.max(0,c.road?.g*Math.cos(c.h-c.road?.h)||0),dry=smooth(.5,.05,this.coolant);
     this.oil=Math.max(0,this.oil-km*.001);this.coolant=Math.max(0,this.coolant-km*.0006-dt*(this.leak+(this.temp>115?.0004:0)));if(c.hp>=.995)this.leak=0;

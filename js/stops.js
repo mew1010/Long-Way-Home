@@ -13,6 +13,8 @@ const glassM=new T.MeshLambertMaterial({color:'#bfd6dc',transparent:true,opacity
 let self=null;
 // kasası olan dükkânda para kasada ödenir, tezgâhta hemen
 const take=(g,id,st)=>{const p=PRICE[id]||0;if(p&&!g.wallet.can(p)||!g.walk.give(id)||!p)return;if(st.till)g.wallet.debt+=p;else{g.wallet.pay(p);g.audio?.play('coin',.6);g.toast?.('−'+tl(p),1.8)}};
+// masada çay: karşında arkadaşın oturuyorsa sohbet de dinlendirir
+const cay=g=>{const w=g.walk;if(!g.wallet.can(20))return;g.wallet.pay(20);g.audio?.play('place',.6);g.needs?.do('tea');g.quests?.on('act','tea');if(!w.masa)return g.toast('Tavşan kanı çay iyi geldi. −'+tl(20),3);w.masa.cay=1;const l=(g.oda?.digerleri||[]).filter(p=>p.d?.o&&Math.hypot(p.d.f[0]-w.x,p.d.f[2]-w.z)<2.2).map(p=>p.ad);if(l.length)g.needs?.do('view');g.toast((l.length?l.join(' ve ')+' ile karşılıklı çay içtiniz.':'Oturup çayını içtin.')+' −'+tl(20),3.5)};
 const doo=(k,snd,msg,p=0)=>g=>{if(p){if(!g.wallet.can(p))return;g.wallet.pay(p)}g.audio?.play(snd,.6);g.needs?.do(k);g.quests?.on('act',k);if(msg)g.toast?.(p?msg+' −'+tl(p):msg,3)};
 // kurucu yardımcı: yerel çizim, çarpışma, yazı, eşya ve etkileşim noktası
 export class Kit{
@@ -33,6 +35,8 @@ export class Kit{
   spot(label,x,y,z,o){const q=this.at(x,y,z);this.st.spots.push({id:this.st.type+this.st.s0+'_'+this.st.spots.length,pos:V(q.x,q.y,q.z),r:.3,label,max:2.4,...o})}
   item(id,label,x,y,z,n=3,ry=0){const w=ITEMS[id].size[0]+.03,st=this.st;for(let i=0;i<n;i++){const u=(i-(n-1)/2)*w;st.items.push({id,...this.at(x+u*Math.cos(ry),y,z-u*Math.sin(ry)),ry:this.ry+ry})}this.spot(label+(PRICE[id]?' · '+tl(PRICE[id]):''),x,y+ITEMS[id].size[1]/2,z,{item:id,act:g=>take(g,id,st)})}
   man(x,z,ry,kind='musteri',pose='stand',y=0){this.st.people.push({...this.at(x,y,z),h:this.ry+ry,kind,pose})}
+  // oturulabilen sandalye: ry bakılan yön
+  sandalye(x,z,ry){const q=this.at(x,0,z),o={...q,yaw:this.ry+ry},dolu=g=>g.oda?.digerleri.some(p=>p.d?.o&&Math.hypot(p.d.f[0]-q.x,p.d.f[2]-q.z)<.5);this.spot('Masaya otur',x,.5,z,{r:.28,on:g=>!g.walk.masa&&!dolu(g),act:g=>g.walk.sandalye(o)})}
   parking(n,x0=0,z0=-4.6){const d=V(0,-1e4,0),f=(x,z)=>{const q=this.wl(x,z);return V(q.x-this.o.x,this.y+.014,q.z-this.o.z)};for(let i=0;i<=n;i++){const x=x0+(i-n/2)*2.7;this.LN.quad(f(x-.06,z0),f(x+.06,z0),f(x+.06,z0-5),f(x-.06,z0-5),'#e4e4de',0,d)}}
   // bahçe çiti: alçak beton üstünde tel panel, zemini izler. pts: köşe listesi
   fence(pts){const R=this.W.road,gy=(x,z)=>{const q=this.wl(x,z);return clamp(groundY(R,q.x,q.z,R.project(q.x,q.z,this.st.s0+28,60))-this.y,-2.2,2.6)};
@@ -172,7 +176,7 @@ const DRAW={
     // çardak altında masalar
     k.lawn(4,-15,14,8);for(const x of[-2.6,1.8,6.2,10.4])for(const z of[-11.4,-18.4]){b(x,0,z,.16,2.6,.16,WOOD);k.post(x,z,.12)}for(const z of[-11.4,-18.4])b(3.9,2.6,z,13.6,.16,.14,WOOD);for(let i=0;i<14;i++)b(-2.6+i,2.76,-14.9,.08,.12,7.6,WOOD2);for(let i=0;i<18;i++){const m=k.mesh(k.W.plants.bush,k.W.mStatic.plant,-2+(i%6)*2.4,2.72,-17.8+Math.floor(i/6)*2.5+k.r()*.5,k.r()*6);m.scale.set(1.3,.4,1.3);m.castShadow=true;m.customDepthMaterial=k.W.mStatic.plantD}
     for(let i=0;i<14;i++)k.S.blob(-2.4+i*.98,2.5-Math.sin(i*1.9)*.08,-11.4,.05,.07,.05,'#ffdf9e',0,0,6);let j=0;for(const x of[-.6,3.9,8.4])for(const z of[-13,-16.6]){k.table(x,z,['#c8372d','#2f5d8a'][j++%2]);k.pool(x,z,2.6)}
-    k.spot('Masada çay iç · 20 TL',-.6,.85,-13,{r:.45,act:doo('tea','place','Tavşan kanı çay iyi geldi.',20)});k.spot('Gözleme ye · 140 TL',8.4,.85,-13,{r:.45,act:doo('eat','place','Peynirli gözleme, tam kıvamında.',140)});
+    for(const[x,z]of[[-.6,-13],[3.9,-13],[-.6,-16.6],[3.9,-16.6]])k.spot('Çay iç · 20 TL',x,.85,z,{act:cay});for(const[x,z,e]of[[-.6,-13,1],[-.6,-13,-1],[3.9,-13,1],[3.9,-13,-1],[8.4,-13,1],[8.4,-13,-1],[-.6,-16.6,1],[-.6,-16.6,-1],[3.9,-16.6,-1]])k.sandalye(x+e*.85,z,-e*Math.PI/2);k.spot('Gözleme ye · 140 TL',8.4,.85,-13,{r:.45,act:doo('eat','place','Peynirli gözleme, tam kıvamında.',140)});
     k.man(9.25,-16.6,-1.57,'yasliadam','sit');k.man(7.55,-16.6,1.57,'musteri','sit');k.man(4.75,-16.6,-1.57,'musteri','sit');k.man(-3.4,-12.4,.5,'cat');
     b(3.9,2.95,-10.9,6.4,.85,.06,'#3f6b4c');k.text(n,3.9,3.38,-10.86,6.2,.76,'#3f6b4c','#fff4d6');k.tree('plane',13,-17.6,1.1);for(const x of[2,5.9,9.8])k.pot(x,-10.5,'#e9a7b8');k.bin(-3.2,-10.8);k.lamp(12.2,-10)},
   rest(k,n){k.parking(5,2,-4);const b=(...a)=>k.b(...a);k.lawn(-6,-15,12,8.6);k.lawn(9,-15,8,8.6);b(2.5,0,-15,4.8,.03,8.6,'#b9b2a6');
@@ -189,7 +193,7 @@ const DRAW={
     b(-11,0,-10.3,.12,2.6,.12,STEEL);b(-9,0,-10.3,.12,2.6,.12,STEEL);k.text(n,-10,2.2,-10.22,2.4,.8,'#1f5fa8','#fff')},
   view(k){k.parking(4,3,-3.6);const b=(...a)=>k.b(...a),Z=-17;b(0,-3,-14,22,3.05,7,'#a9a294');for(let i=0;i<11;i++)for(let j=0;j<3;j++)b(-10+i*2,.045,-11.6-j*2.2,1.94,.015,2.14,(i+j)%2?'#c2b69e':'#b5a88f');
     // taş korkuluk
-    for(let i=0;i<12;i++){b(-11+i*2,0,Z-.3,.42,1.05,.42,'#b3a07c');b(-11+i*2,1.05,Z-.3,.52,.08,.52,'#d3c4a2')}b(0,0,Z-.3,22,.5,.3,'#a8946d');b(0,.86,Z-.3,22,.1,.24,'#8a6241');k.col(0,Z-.3,22.4,.45);k.st.viewPos=k.at(-.7,0,Z+.2);
+    for(let i=0;i<12;i++){b(-11+i*2,0,Z-.3,.42,1.05,.42,'#b3a07c');b(-11+i*2,1.05,Z-.3,.52,.08,.52,'#d3c4a2')}b(0,0,Z-.3,22,.5,.3,'#a8946d');b(0,.86,Z-.3,22,.1,.24,'#8a6241');k.col(0,Z-.3,22.4,.45);k.st.viewPos=k.at(-.7,0,Z+.2);k.st.viewH=k.ry;
     for(const x of[-4,2.6]){k.S.cyl(x,.05,Z+.35,.16,.09,1.15,10,'#4a5157');b(x,1.2,Z+.35,.1,.12,.1,'#4a5157');for(const e of[1,-1]){b(x+e*.09,1.3,Z+.3,.14,.17,.42,'#2f5d50');b(x+e*.09,1.33,Z+.52,.11,.11,.08,'#22303c')}k.post(x,Z+.35,.18);k.spot('Dürbünle bak',x,1.38,Z+.35,{act:()=>self?.look()})}
     for(const x of[-8,-.7,6.4]){b(x,.42,-14.2,1.9,.06,.46,WOOD2);b(x,.6,-13.95,1.9,.4,.05,WOOD2);for(const e of[1,-1])b(x+e*.8,.05,-14.1,.08,.9,.42,'#4a5157');k.col(x,-14.1,1.9,.5)}
     // bilgi panosu, bayrak, simit arabası
@@ -215,7 +219,7 @@ export function buildAir(W,c,S,LN,st,o,w){st.type='station';const k=new Kit(W,c,
   k.fence([[-34,-9.3],[-34,-19.6],[34,-19.6],[34,-9.3]]);
   // kapı önü rafı
   for(const y of[.1,.62,1.14])b(9.5,y,-9.75,2.6,.04,.45,'#e9e5da',6);for(const x of[8.2,10.8])b(x,0,-9.75,.05,1.75,.45,STEEL);b(9.5,0,-9.98,2.6,1.75,.03,'#d8342a');k.col(9.5,-9.75,2.7,.5);k.text('YAĞ · ANTİFRİZ · CAM SUYU',9.5,1.95,-9.75,2.6,.34,'#d8342a','#fff');b(9.5,1.77,-9.79,2.62,.36,.05,'#a8261e');
-  k.item('oil','Motor yağı al',8.85,1.18,-9.72,4);k.item('antifreeze','Antifriz al',10.1,1.18,-9.72,4);k.item('washer','Cam suyu al',8.85,.66,-9.72,4);k.item('water','Su al',10.1,.66,-9.72,4);k.item('tea','Çay al',8.85,.14,-9.72,5);k.end()}
+  k.item('oil','Motor yağı al',8.85,1.18,-9.72,4);k.item('antifreeze','Antifriz al',10.1,1.18,-9.72,4);k.item('washer','Cam suyu al',8.85,.66,-9.72,4);k.item('water','Su al',10.1,.66,-9.72,4);k.item('tea','Çay al',8.75,.14,-9.72,4);k.item('halat','Çekme halatı al',9.5,.14,-9.72,1);k.item('bidon','Dolu benzin bidonu al',10.3,.14,-9.72,2);k.end()}
 
 // hortum: N parça, M kenar
 const N=26,M=6,valve=(c,i)=>{const x=i%2?-.86:.86,z=i<2?1.32:-1.3,s=Math.sin(c.h),k=Math.cos(c.h);return V(c.x+x*k+z*s,c.y+.36,c.z-x*s+z*k)};

@@ -271,6 +271,8 @@ export class Rig{
         Object.defineProperty(o,'hold',{enumerable:true,configurable:true,get:()=>has(WHO[k])?dt=>this.pour(k,dt):undefined});const q=mk(k,null,at,{});Object.defineProperties(l[l.length-1],Object.getOwnPropertyDescriptors(o))};
       mk('engine',null,[.04,.72,1.42],{on,r:.24,label:'Motor',act:()=>g.card?.(g.care?.cardFor('engine'))});fluid('oil',[0,.77,1.655]);fluid('coolant',[-.5,.76,1.69]);fluid('washer',[.5,.76,1.69]);mk('battery',null,[.45,.65,1.14],{on,r:.15,label:'Akü',act:()=>g.card?.(g.care?.cardFor('battery'))});
       this.wheels.forEach((w,i)=>mk('tyre'+i,null,[Math.sign(w.x)*.9,.33,w.z],{r:.32,on:()=>!g.stops?.hose&&this.side(w),label:()=>has(['sparetyre'])?'Lastiği değiştir':'Lastiğe bak',act:()=>{if(has(['sparetyre'])){g.walk.take();g.care?.newTyre(i);this.play('place');g.quests?.on?.('act','tyre');g.toast?.('Yeni lastik takıldı.',2.5)}else g.card?.(g.care?.cardFor('tyre'+i))}}))}
+    // depo kapağı sol arka çamurlukta; yalnız elde bidon varken
+    if(!this.depo){this.depo=1;this.sp.push({id:'depo',pos:V(0,0,0),p:null,at:V(.9,.8,-1.5),r:.4,max:2.4,on:()=>has(['bidon']),label:'Depoya benzin koy (basılı tut)',hold:dt=>{const c=g.car;if(c.fuel>c.tank-2){g.toast?.('Depo zaten dolu.',2);return 0}if((this.dt=(this.dt||0)+dt/3.5)>=1){this.dt=0;g.walk.take();c.fuel=Math.min(c.tank,c.fuel+10);this.play('pour');g.toast?.('Depoya 10 litre benzin koydun.',3)}return this.dt}})}
     for(const s of this.sp){s.pos.copy(s.at);(s.p?s.p.inn:g.carG).updateWorldMatrix(true,false);(s.p?s.p.inn:g.carG).localToWorld(s.pos)}
     return this.sp}
   // eldeki kaptan doldurma; dolunca kap biter

@@ -2,6 +2,7 @@
 import {V} from './geo.js';
 import {Ag,kodYap,kodOk} from './ag.js';
 import {Oda,RENK,KIM} from './oda.js';
+import {SOZ,GOSTER} from './birlik.js';
 import {nameOk} from './intro.js';
 import {itemMesh,ITEMS} from './cargo.js';
 import {ILLER,townOk} from './memleket.js';
@@ -19,7 +20,7 @@ export function lobi(g,{show,store,opt,yol,begin}){
   const isim=()=>{const n=nameOk($('oAd').value);if(!n){yaz('Önce adını yaz, arkadaşların seni böyle görecek.',1);$('oAd').focus();return null}opt.name=n;store.set('opt',opt);return n};
   const vazgec=()=>{g.oda?.cik();g.oda=null;kod=''};
   const kur=ad=>{const ag=new Ag(),o=new Oda(ag,{ad});o.degis=liste;o.haber=t=>o.acik?g.toast(t,3.5):yaz(t);
-    o.basla=y=>{store.kilit=true;history.replaceState(null,'','#oda='+kod);Object.assign(opt,{len:y.len,town:y.town,weather:y.weather,time:y.time,traffic:y.traffic,tut:false});$('bQuit').textContent=$('bQuit2').textContent=o.kurucu?'Odayı kapat':'Odadan ayrıl';begin(y.s?{v:2,town:y.town,seed:y.seed,home:y.len?y.len*1000+800:0,s:y.s,fuel:46,hp:1,dent:[],trip:0,playT:0,day:y.day,w:y.w,refuels:0,lastSt:y.s,arrived:false,mods:{}}:null)};
+    o.basla=y=>{store.kilit=true;document.documentElement.classList.add('oda');history.replaceState(null,'','#oda='+kod);Object.assign(opt,{len:y.len,town:y.town,weather:y.weather,time:y.time,traffic:y.traffic,tut:false});$('bQuit').textContent=$('bQuit2').textContent=o.kurucu?'Odayı kapat':'Odadan ayrıl';begin(y.s?{v:2,town:y.town,seed:y.seed,home:y.len?y.len*1000+800:0,s:y.s,fuel:46,hp:1,dent:[],trip:0,playT:0,day:y.day,w:y.w,refuels:0,lastSt:y.s,arrived:false,mods:{}}:null)};
     o.bitti=()=>{if(o.acik)g.toast('Oda kapandı, yola tek başına devam ediyorsun.',6);else{g.oda=null;ac();yaz('Oda kapandı.',1)}};return g.oda=o};
   const dene=async(f,t)=>{if(mesgul)return;mesgul=true;yaz(t);for(const b of $('oda1').querySelectorAll('button'))b.disabled=true;try{await f()}catch(e){if(e.message!=='kesik'){vazgec();yaz(DERT[e.message]||'Bağlantı kurulamadı. Biraz sonra yeniden dene.',1)}}mesgul=false;for(const b of $('oda1').querySelectorAll('button'))b.disabled=false};
   const bekle=()=>{const o=g.oda;if(!o)return;hal(2);$('oBas').hidden=$('oYol').hidden=$('oTown').parentNode.hidden=!o.kurucu;$('oKodY').textContent=kod;$('oTown').value=townOk(opt.town)||'';liste();yaz(o.kurucu?'':'Oda sahibi başlatınca yola çıkıyorsunuz.');if(o.kurucu)$('oBas').focus({preventScroll:true})};
@@ -35,12 +36,19 @@ export function lobi(g,{show,store,opt,yol,begin}){
   addEventListener('pagehide',()=>g.oda?.ag.yolla({t:'bay'}));
   if(!$('iller').children.length)$('iller').append(...ILLER.map(t=>Object.assign(el('option'),{value:t})));$('odaL').href=SITE;$('odaL').textContent=SITE.replace('https://','');
   return ac}
+// hazır mesaj listesi: Y açar, rakam ya da dokunuş yollar. Dönen işlev tuşu kullandıysa true der
+export function sozler(g){const e=$('soz'),gonder=i=>{kapat();g.oda?.bir.soyle(i)},kapat=()=>{e.hidden=true;clearTimeout(z)};let z;
+  return c=>{const o=g.oda,n=/^(?:Digit|Numpad)([1-9])$/.exec(c)?.[1];if(c==='KeyU'){kapat();o.direksiyon();return true}
+    if(c==='KeyY'){if(!e.hidden){kapat();return true}if(!o.digerleri.length){g.toast('Odada senden başka kimse yok.',2.5);return true}
+      const dir=o.bindi?(o.bindi.sur?'Direksiyonu geri ver':o.bindi.k?'':'Direksiyonu iste'):o.surucu?'Direksiyona geç':o.yanimda&&g.walk.mode==='drive'?'Direksiyonu devret':'';
+      e.replaceChildren(...[...SOZ.slice(0,GOSTER).map((t,i)=>[i+1,t,()=>gonder(i)]),...dir?[['U',dir,()=>{kapat();o.direksiyon()}]]:[]].map(([k,t,f])=>{const b=el('button');b.append(el('i','',k),t);b.onclick=f;return b}));e.hidden=false;clearTimeout(z);z=setTimeout(kapat,9000);return true}
+    if(n&&!e.hidden){gonder(n-1);return true}return false}}
 // arkadaşların isim etiketi ve arabadan inmiş hali; her karede
 export function etiket(g){const o=g.oda;if(!o)return;const gor=g.state==='play'||g.state==='dead';for(const p of o.digerleri){
     if(!p.et){p.et=el('div','isim');p.et.style.setProperty('--r',RENK[p.no]);p.et.append(el('b','',p.ad),el('small'));$('hud').append(p.et);p.sil=()=>{p.et.remove();if(p.fig)p.fg.people.remove(p.fig)};
-      p.yuru=(f,dt,id)=>{if(p.fig&&(p.fg.people!==g.people||!f)){if(p.fg.people===g.people)g.people.remove(p.fig);p.fig=0;p.elde=null}if(!f)return;const[x,y,z,yaw,sp]=f;if(!p.fig){p.fg={people:g.people};p.fig=g.people.add({x,y,z,h:yaw,kind:KIM[p.no],pose:'walk'});p.kisi=g.people.l.at(-1);p.kisi.elle={sp:0}}const G=p.kisi.G,k=1-Math.exp(-9*dt),P=G.position;if(Math.hypot(P.x-x,P.z-z)>6)P.set(x,y,z);P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;G.rotation.y+=Math.atan2(Math.sin(yaw-G.rotation.y),Math.cos(yaw-G.rotation.y))*k;p.kisi.elle.sp=sp;
+      p.yuru=(f,dt,id,o)=>{if(p.fig&&(p.fg.people!==g.people||!f||p.fo!==o)){if(p.fg.people===g.people)g.people.remove(p.fig);p.fig=0;p.elde=null}if(!f)return;const[x,y,z,yaw,sp]=f;if(!p.fig){p.fg={people:g.people};p.fig=g.people.add({x,y,z,h:yaw,kind:KIM[p.no],pose:o?'sit':'walk',cup:o===2});p.fo=o;p.kisi=g.people.l.at(-1);p.kisi.elle={sp:0}}const G=p.kisi.G,k=1-Math.exp(-9*dt),P=G.position;if(Math.hypot(P.x-x,P.z-z)>6)P.set(x,y,z);P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;G.rotation.y+=Math.atan2(Math.sin(yaw-G.rotation.y),Math.cos(yaw-G.rotation.y))*k;p.kisi.elle.sp=sp;
         // elindeki eşya iki elinin arasında durur
         if((p.elde?.userData.item||null)!==(id||null)){p.elde?.removeFromParent();p.elde=null;p.kisi.tasi=0;if(id){const m=p.elde=itemMesh(id),[w,h,l]=ITEMS[id].size;p.kisi.tasi=Math.min(.3,Math.max(.06,w/2+.02));m.position.set(0,1.03-Math.min(h*.45,.16),.26+l/2);G.add(m)}}}}
     const v=p.v,w=p.fig&&p.d?.f?p.kisi.G.position:v?.P,e=p.et,ad=[p,...o.digerleri.filter(q=>q.y?.[0]===p.no)].map(q=>q.ad).join(', ');if(e.firstChild.textContent!==ad)e.firstChild.textContent=ad;if(!gor||!w||p.bitti||p.y||o.bindi?.no===p.no){e.hidden=true;continue}
-    const q=V(w.x,w.y+(p.fig?2:1.75),w.z).project(g.cam),D=Math.hypot(w.x-g.cam.position.x,w.z-g.cam.position.z);e.hidden=q.z>1||Math.abs(q.x)>1.05||Math.abs(q.y)>1.05;if(e.hidden)continue;
-    e.style.transform=`translate(-50%,-100%) translate(${((q.x+1)/2*innerWidth).toFixed(1)}px,${((1-q.y)/2*innerHeight).toFixed(1)}px)`;const t=p.mola?'ara verdi':D>1000?(D/1000).toFixed(1).replace('.',',')+' km':D>40?Math.round(D/10)*10+' m':'';if(e.lastChild.textContent!==t)e.lastChild.textContent=t}}
+    const q=V(w.x,w.y+(p.fig?p.fo?1.6:2:1.75),w.z).project(g.cam),D=Math.hypot(w.x-g.cam.position.x,w.z-g.cam.position.z);e.hidden=q.z>1||Math.abs(q.x)>1.05||Math.abs(q.y)>1.05;if(e.hidden)continue;
+    e.style.transform=`translate(-50%,-100%) translate(${((q.x+1)/2*innerWidth).toFixed(1)}px,${((1-q.y)/2*innerHeight).toFixed(1)}px)`;const t=p.sozT>performance.now()/1000-6?'“'+p.soz+'”':p.mola?'ara verdi':D>1000?(D/1000).toFixed(1).replace('.',',')+' km':D>40?Math.round(D/10)*10+' m':'';if(e.lastChild.textContent!==t)e.lastChild.textContent=t}}

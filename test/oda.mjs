@@ -26,7 +26,7 @@ const w=G[1].traffic.v.find(v=>v.uz?.k===0&&!v.free&&G[2].traffic.v.some(q=>q.id
 // bozuk iletiler
 for(const m of[null,5,'x',{},{t:'a',l:[[NaN]],z:1},{t:'a',l:[[1,999,0,3e3,0,1,0,0,0,0,0]],z:saat},{t:'d',p:[1,2],z:saat},{t:'al',i:{},o:1},{t:'al',i:[1],o:77},{t:'ez',e:['a'],i:3},{t:'yok',z:'q'},{t:'d',p:[0,0,0,0,0,0,0,0,0,0,0,0,10],e:'length',z:saat+1},{t:'d',p:[0,0,0,0,0,0,0,0,0,0,0,0,10],q:'x',z:saat+1},{t:'d',p:[0,0,0,0,0,0,0,0,0,0,0,0,10,1e12],z:saat+1},{t:'liste',l:[]},{t:'d',p:[0,0,0,0,0,0,0,0,0,0,0,0,1e12],z:saat+9},{t:'a',l:[[1,1,0,1e12,0,1,0,0,0,0,0]],z:saat+9}])O[0].al(1,m);O[1].al(0,{t:'liste',l:'x'});adim(1);assert.equal(O[0].kisi.size,3);
 // arkadaşının arabasına binen trafik sahibi olmaz, inince yeniden olur; dolu koltuk herkeste dolu görünür
-O[1].bindi={no:0,k:0,q:0,p:[0,0,0,0,0,0,G[1].car.s]};adim(2);assert.deepEqual(O[2].etkin(),[0,2]);assert(O[2].koltukDolu(0,0)&&!O[2].koltukDolu(0,1));assert(![...sahip().values()].flat().includes(1));O[1].bindi=null;adim(2);assert.deepEqual(O[2].etkin(),[0,1,2]);
+O[1].bindi={no:0,k:0,q:0,p:[0,0,0,0,0,0,G[1].car.s],ezik:[]};adim(2);assert.deepEqual(O[2].etkin(),[0,2]);assert(O[2].koltukDolu(0,0)&&!O[2].koltukDolu(0,1));assert(![...sahip().values()].flat().includes(1));O[1].bindi=null;adim(2);assert.deepEqual(O[2].etkin(),[0,1,2]);
 // konuk gidince araçları ortada kalmaz
 const o1=G[1].traffic.v.filter(v=>!v.uz&&!v.oy).length;hat.delete(1);O[0].koptu([...O[0].kisi.values()].find(p=>p.no===1).hat);adim(4);assert.equal(O[2].kisi.size,2);assert(G[2].traffic.v.every(v=>!v.uz||v.uz.k===0));for(const l of sahip().values())assert(l.length<2);
 // oda kapanınca kalan yalnız devam eder
