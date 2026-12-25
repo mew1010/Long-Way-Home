@@ -211,7 +211,7 @@ export class People{
   anim(p,dt,P,py){
     p.t+=dt;const G=p.G,B=p.B,t=p.t,dx=P.x-G.position.x,dz=P.z-G.position.z,d=Math.hypot(dx,dz),near=d<6&&d>.3&&!p.busy;
     // hat boyunca git gel
-    let go=0;if(p.pose==='walk'){go=near&&d<2.2?0:1;const want=p.dir>0?p.h:p.h+Math.PI,da=wrapPi(want-p.yaw);p.yaw+=clamp(da,-2.4*dt,2.4*dt);if(Math.abs(da)>.5)go*=.25;p.sp=damp(p.sp||0,go,5,dt);const v=(p.an?.8:1.05)*p.sp*dt;G.position.x+=Math.sin(p.yaw)*v;G.position.z+=Math.cos(p.yaw)*v;p.gait+=v/p.sz;const rx=G.position.x-p.x,rz=G.position.z-p.z,u=rx*Math.sin(p.h)+rz*Math.cos(p.h);if(u>p.len)p.dir=-1;else if(u<0)p.dir=1;
+    let go=0;if(p.elle){p.sp=damp(p.sp||0,clamp(p.elle.sp/1.4),8,dt);p.gait+=p.elle.sp*dt/p.sz;p.yaw=G.rotation.y}else if(p.pose==='walk'){go=near&&d<2.2?0:1;const want=p.dir>0?p.h:p.h+Math.PI,da=wrapPi(want-p.yaw);p.yaw+=clamp(da,-2.4*dt,2.4*dt);if(Math.abs(da)>.5)go*=.25;p.sp=damp(p.sp||0,go,5,dt);const v=(p.an?.8:1.05)*p.sp*dt;G.position.x+=Math.sin(p.yaw)*v;G.position.z+=Math.cos(p.yaw)*v;p.gait+=v/p.sz;const rx=G.position.x-p.x,rz=G.position.z-p.z,u=rx*Math.sin(p.h)+rz*Math.cos(p.h);if(u>p.len)p.dir=-1;else if(u<0)p.dir=1;
       const o=rx*Math.cos(p.h)-rz*Math.sin(p.h);G.position.x-=Math.cos(p.h)*o*dt;G.position.z+=Math.sin(p.h)*o*dt;G.rotation.y=p.yaw}
     // bakış: yakındaki oyuncu, yoksa ara sıra etrafa
     if((p.glT-=dt)<0){p.glT=2+this.r()*4;p.gl=(this.r()-.5)*1.3}const rel=wrapPi(Math.atan2(dx,dz)-G.rotation.y),see=near&&Math.abs(rel)<2.1,eye=(p.an?.67:1.64)*p.sz,ly=see?clamp(rel,-1.25,1.25):p.gl*(p.pose==='work'?.35:1),lp=see?clamp(-Math.atan2(py-(G.position.y+eye),d),-.6,.5):p.pose==='work'?.35:.04;p.look=damp(p.look,ly,see?5:2.5,dt);p.pit=damp(p.pit,lp,4,dt);

@@ -1,3 +1,4 @@
+import {RENK} from './oda.js';
 import {clamp,lerp} from './util.js';
 import {DS} from './road.js';
 import {tl} from './wallet.js';
@@ -40,6 +41,7 @@ export class Hud{
     x.textAlign='center';x.textBaseline='middle';const pin=(s,d,c,t,r=17,ic,hot)=>{if(s<i0*DS||s>i1*DS)return;const p=road.pose(s,d,{}),q=P(p.x,p.z);if(q[1]<-20||q[1]>h+20)return;if(hot){x.fillStyle='#ffd23f';x.beginPath();x.arc(...q,r+6,0,7);x.fill()}x.fillStyle=c;x.beginPath();x.arc(...q,r,0,7);x.fill();x.fillStyle='#fff';if(ic)stroke(x,ic,q[0],q[1],r*1.4,'#fff',2.4);else if(t==='P')this.pump2(x,q,r);else if(t==='H'){x.beginPath();x.moveTo(q[0],q[1]-r*.65);x.lineTo(q[0]+r*.65,q[1]);x.lineTo(q[0]-r*.65,q[1]);x.fill();x.fillRect(q[0]-r*.42,q[1]-1,r*.84,r*.6)}else{x.font=`700 ${r*1.5}px ${F}`;x.fillText(t,q[0],q[1]+1)}};
     for(const e of road.events)if(!e.cleared)pin((e.s0+e.s1)/2,0,'#e23a24','!',14);for(const t of road.stations){const h=this.wants(t);pin(t.s0+64,40/k*.3+10,'#2b66b1','P',h?21:17,null,h)};for(const t of road.stops||[]){const c=STOP[t.type]||STOP.rest,h=this.wants(t);pin((t.s0+t.s1)/2,40/k*.3+10,c[0],'S',h?21:15,c[1],h)}if(isFinite(road.home))pin(road.home,20,'#24885a','H',20);
     if(this.zoom===2)for(const v of traffic.v){if(!v.P)continue;const q=P(v.P.x,v.P.z);x.fillStyle=v.dir>0?'#3a4048':'#8b939c';x.beginPath();x.arc(...q,4.5,0,7);x.fill()}
+    for(const p of window.G.oda?.digerleri||[]){if(!p.v)continue;let q=P(p.v.P.x,p.v.P.z);const a=q[0]-cx,b=q[1]-h*.55,r=Math.hypot(a,b),R=h*.4;if(r>R)q=[cx+a/r*R,h*.55+b/r*R];x.fillStyle=RENK[p.no];x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.arc(...q,12,0,7);x.fill();x.stroke()}
     x.font=`600 27px ${F}`;for(const t of road.towns){const s=(t.s0+t.s1)/2;if(s<car.s-R*.3||s>car.s+R*1.4)continue;const p=road.pose(s,0,{}),q=P(p.x,p.z);const X=clamp(q[0],80,w-80),Y=q[1]-34;if(Y<14)continue;x.lineWidth=5;x.strokeStyle='#0b0d10b0';x.strokeText(t.name,X,Y);x.fillStyle='#fff';x.fillText(t.name,X,Y)}
     x.beginPath();x.moveTo(cx,cy-22);x.lineTo(cx+15,cy+16);x.lineTo(cx,cy+8);x.lineTo(cx-15,cy+16);x.closePath();x.fillStyle='#fff';x.fill();x.strokeStyle='#15181b';x.lineWidth=4;x.stroke();
     // kenarlar daire biçiminde solar, kutu görünmez

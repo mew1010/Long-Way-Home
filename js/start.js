@@ -27,7 +27,7 @@ const keys=l=>l.map(([caps,t,need])=>{const e=el('div','kp',el('span','',...caps
 export class Start{
   // yeni yolculuk: oyuncu ofis kapısında, telefon elinde
   constructor(g){Object.assign(this,{g,t:0,n:0,step:null,hide:0,busy:false,hold:null,old:true,walked:0,sit:0,road:0,gap:99,wait2:1.2,sw:0,seen:new Set(g.store.get('tut',[])),at:g.road.stops.find(t=>t.office)?.office});$('goal').className='';this.close()}
-  open(cam){const o=this.at,g=this.g;this.old=false;if(!o)return false;g.walk.load({out:[o.x,o.z,g.car.s,o.h,-.05],cam});this.busy=true;g.walk.frozen=true;this.draft();
+  open(cam){const g=this.g,n=g.oda?.acik?[0,-1,1,-2][g.oda.no]*.8:0,q=this.at,o=q&&{...q,x:q.x+Math.cos(q.h)*n,z:q.z-Math.sin(q.h)*n};this.old=false;if(!o)return false;g.walk.load({out:[o.x,o.z,g.car.s,o.h,-.05],cam});this.busy=true;g.walk.frozen=true;this.draft();
     document.documentElement.classList.add('intro');g.phone.toggle(true);return true}
   draft(){this.g.quests.draft={open:1,from:'Annem',replies:OPEN}}
   // mesaj hiç gönderilmediyse taslak telefonda durur, oyuncu istediğinde yollar

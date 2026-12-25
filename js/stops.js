@@ -121,7 +121,7 @@ const DRAW={
     // çıkış: park yerinden koridora, koridordan bariyere
     const z=-11.2,sx=X(13);pole(20.3,-14.7,2.7);sign('←  ÇIKIŞ',20.3,3,-14.6,2.6,.72,0);pole(-33.3,z,2);sign('←  ÇIKIŞ',-33.1,2.35,z,2.8,.78,Math.PI/2);arrow(k,[sx,-8.5],[sx,z],[sx-3.4,z]);for(const x of[9,1,-7,-15])arrow(k,[x,z],[x-2.4,z]);arrow(k,[-23.6,z],[-27,z],[-27,-8.6]);arrow(k,[-27,-27.7],[-27,-25.2]);arrow(k,[-27,-20],[-27,-17.6]);arrow(k,[-27,-3.2],[-27,-1.2],[-29,-1.2]);
     office(k,58,-10,sign);b(40.8,-1.5,-7.5,9.7,1.53,4.4,'#a39d92');for(const q of[-5,-10])pole(36,q,3);b(36,2.35,-7.5,.12,.7,5.1,'#3b4045');sign('P  OTOPARK YAYA GİRİŞİ',36.09,2.7,-7.5,4.8,.56,Math.PI/2,'#1f5fa8');for(let i=0;i<8;i++)b(34.6-i*1.35,.004,-7.5,.62,.012,2.6,'#e9e9e2');
-    st.start={...k.wl(X(13),-5.5),y:k.y,h:k.ry+Math.PI}},
+    st.start={...k.wl(X(13),-5.5),y:k.y,h:k.ry+Math.PI};st.yerler=[13,12,11,9].map(i=>({...st.start,...k.wl(X(i),-5.5)}))},
   market(k,n){k.parking(4,1.3);k.shop({name:n,bg:'#c8372d',aw:'#c8372d',dx:1.2});
     // arka duvar: elle alınan ürünler orta iki katta
     k.shelf(-1.2,-17.95,6,4,0,1,[1,2]);const A=['tea','Çay al','coffee','Kahve al','sugar','Şeker al','honey','Bal al','lightbulb','Ampul al'],B=['cheese','Peynir al','eggs','Yumurta al','batteries','Pil al','catfood','Kedi maması al','dogfood','Köpek maması al'];
@@ -236,7 +236,7 @@ export class Stops{
   show(st){if(this.grp)this.g.scene.remove(this.grp);this.grp=null;this.cur=st;this.key=st?.spots;if(!st)return;const G=this.grp=new T.Group(),o=st.pos;G.position.set(o.x,0,o.z);for(const i of st.items){const m=itemMesh(i.id);m.position.set(i.x-o.x,i.y,i.z-o.z);m.rotation.y=i.ry;G.add(m)}this.g.scene.add(G)}
   update(dt){const g=this.g,car=g.car,cam=g.cam,st=this.near(this.where());if(g.wallet.debt&&(!st||this.cur&&st!==this.cur)){g.wallet.pay(g.wallet.debt);g.toast?.('Ödemeyi unuttun, karttan çekildi · −'+tl(g.wallet.debt),3);g.wallet.debt=0}if(st!==this.cur||st&&st.spots!==this.key){this.drop();this.show(st)}
     // başlangıç otoparkı: kulübedeki görevli kornayı duyunca bariyeri kaldırır
-    const G=st?.gate;if(G&&g.state==='play'){const dx=car.x-G.p.x,dz=car.z-G.p.z,z=dx*Math.sin(G.h)+dz*Math.cos(G.h),x=dx*Math.cos(G.h)-dz*Math.sin(G.h),nr=Math.abs(x)<5,want=G.open&&nr&&z<13?1:0,say=(n,t)=>{if((G.say||0)<n){G.say=n;g.toast?.(t,4)}};
+    const G=st?.gate;if(G&&g.state==='play'){const dx=car.x-G.p.x,dz=car.z-G.p.z,z=dx*Math.sin(G.h)+dz*Math.cos(G.h),x=dx*Math.cos(G.h)-dz*Math.sin(G.h),nr=Math.abs(x)<5,own=G.own=G.open&&nr&&z<13,want=own||g.oda?.kapi()?1:0,say=(n,t)=>{if((G.say||0)<n){G.say=n;g.toast?.(t,4)}};
       if(!G.open&&g.inp?.horn&&nr&&z>-15&&z<13){G.open=1;g.toast?.('“Tamam canım, açtım. Yolun açık olsun!”',3)}if(want!==G.w){if(want)g.audio?.play('coin',.5);else if(G.open)G.open=0;G.w=want}G.k=want?Math.min(1,G.k+dt/1.3):Math.max(0,G.k-dt/1.8);G.m.rotation.z=-G.k*G.k*(3-2*G.k)*1.45;
       const i=G.col.indexOf(G.box);if(G.k>.6){if(i>=0)G.col.splice(i,1)}else if(i<0&&!want)G.col.push(G.box);
       if(nr&&z>-4)say(3,'Hayırlı yolculuklar! Soldan gelene bak, sağa dön.')}

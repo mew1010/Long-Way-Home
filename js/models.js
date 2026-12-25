@@ -142,6 +142,7 @@ const text=(g,t,at,y,mid,h,col,e,ax)=>{const p=h/7,w=(t.length*6-1)*p,r=ax?-e:e,
   [...t].forEach((c,i)=>{for(let j=0;j<7;j++)for(let k=0;k<5;k++){if(FNT[c][j*5+k]!=='1')continue;let n=1;while(k+n<5&&FNT[c][j*5+k+n]==='1')n++;put(i*6+k,n,y+(6-j)*p,p*1.03);k+=n}if(c==='İ')put(i*6+2,1,y+7.5*p,p)})};
 const RED='#c4161c',BLU='#1d4ed8';
 const D={
+  oyuncu:()=>car({L:4.4,W:1.76,H:1.38,hood:.92,belt:.94,trunk:.95,c:[-1.42,-.88,.3,.98],r:.33,chrome:1,grille:1,roof:'#ffffff',roofEx:5,stripe:1,ww:.23,pipe:[-.5],lw:.32}), // çok oyunculuda arkadaşın arabası: playerCar'ın kabinsiz hali
   ambulance(){const v=D.van(),g=v.geo,h=v.L/2,x=v.W/2;for(const s of[1,-1]){g.box(s*(x+.012),.86,-.55,.012,.2,3.6,RED);g.box(s*(x+.012),1.1,-.55,.012,.05,3.6,'#e8b820');g.box(s*(x+.006),1.3,-1.02,.03,.64,2.7,'#ffffff');text(g,'AMBULANS',s*(x+.028),1.42,-1.02,.36,RED,s,1);g.box(s*.55,2.18,-2.2,.3,.1,.16,BLU,6)}
     g.box(0,1.33,-h-.026,1.44,.64,.02,'#ffffff');text(g,'AMBULANS',-h-.045,1.5,0,.2,RED,-1);g.box(0,.86,-h-.02,1.5,.16,.02,RED);
     g.box(0,2.17,.72,1.45,.06,.3,DK);for(const s of[1,-1])g.box(s*.45,2.22,.72,.52,.13,.24,BLU,6);g.box(0,2.22,.72,.36,.11,.22,'#f4f6f8');return{...v,H:2.4,beacon:[[.45,2.3,.72,BLU],[-.45,2.3,.72,BLU],[.55,2.24,-2.24,BLU],[-.55,2.24,-2.24,BLU]]}},
