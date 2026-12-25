@@ -1,0 +1,13 @@
+// node test/check.mjs — yol ve araba fiziğinin temel sınırları
+import assert from 'node:assert';import {Road} from '../js/road.js';import {Car} from '../js/car.js';
+for(const seed of[1,2,3]){const r=new Road(seed,60800);r.ensure(62000);let gap=0,p=0;for(const s of r.stations){gap=Math.max(gap,s.s0-p);p=s.s0}
+  const n={};for(const t of r.stops.slice(1)){n[t.type]=(n[t.type]||0)+1;for(const l of[r.stations,r.tunnels,r.bridges])assert(!r.near(l,t.s0,56,60),'durak çakışıyor @'+t.s0);assert(!r.inCity(t.s0,60)&&t.s1<60800-600)}assert(r.stops[1].s0<4000&&Object.keys(n).length===8&&Object.values(n).every(v=>v>1),'durak türleri: '+JSON.stringify(n));const k=new Road(seed,25800);k.ensure(26500);assert(new Set(k.stops.map(t=>t.type)).size===9,'25 km: '+k.stops.map(t=>t.type));
+  assert(gap<11000,'benzinlik arası çok uzun');for(const q of r.pts){assert(Number.isFinite(q.x+q.y+q.z));assert(Math.abs(q.h)<=1.05);assert(q.y>=5)}}
+{const a=new Road(20261,60800),b=new Road(20261,60800);for(let s=0;s<30000;s+=170)a.ensure(s);b.ensure(30000);const n=Math.min(a.pts.length,b.pts.length);for(let i=0;i<n;i++)assert(a.pts[i].x===b.pts[i].x&&a.pts[i].R===b.pts[i].R,'yol çağrı sırasına bağlı @'+i*4);assert.deepEqual(a.stations.slice(0,4).map(s=>s.s0),b.stations.slice(0,4).map(s=>s.s0))}
+const flat={pts:[],at:(s,o={})=>Object.assign(o,{s,x:0,y:10,z:s,h:0,k:0,g:0,R:2,L:2,hr:9,hl:9,pad:0,tun:false,urban:0,side:0,coast:0,mt:0,farm:0,p:{}}),pose:(s,d,o={})=>Object.assign(o,{x:-d,y:10,z:s,h:0})};
+flat.project=(x,z)=>({s:z,d:-x,q:flat.at(z)});const c=new Car();c.reset(0,10,500,0);let t=0;while(c.v<27.8&&t<20){c.step(1/120,{up:1,down:0,steer:0,hand:false},flat,1);t+=1/120}
+assert(t>5&&t<12,'0-100: '+t);const z=c.z;while(c.v>.5&&t<40){c.step(1/120,{up:0,down:1,steer:0,hand:false},flat,1);t+=1/120}assert(c.z-z<60,'fren: '+(c.z-z));console.log('tamam');
+{const M=await import('../js/town.js');for(let i=0;i<10;i++){const t=M.house(i),n=(t.base.e.length+t.det.e.length+t.yard.e.length)/3;assert(n<2500,'ev üçgeni '+i+': '+n);const g=M.merge([{g:t.yard,x:5,y:1,z:9,ry:1,zf:t.d/2+2,k:.1,kx:.02}]);assert(g.attributes.position.array.every(Number.isFinite))}}
+// yol evde biter: iki şerit, düz ve park cepli; ardında durak, köprü, olay yok; sonsuz yolda sayılar bozulmaz
+for(const h of[4200,25800])for(let q=1;q<9;q++){const r=new Road(q,h);r.ensure(h+3000);const p=r.pts[r.homeS/4];assert(p.R===1&&p.L===1&&p.pad===13&&r.pts[r.end/4].h===r.pts[(r.homeS-40)/4].h,'ev yolu '+q);for(const[l,m]of[[r.stations,600],[r.stops,600],[r.bridges,700],[r.events,900]])assert(l.every(t=>t.s0<h-m))}
+{const r=new Road(4,Infinity);r.ensure(9000);assert(r.pts.every(p=>Number.isFinite(p.x+p.y+p.z)),'sonsuz yol')}

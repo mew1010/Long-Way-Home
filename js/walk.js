@@ -1,0 +1,108 @@
+// Araçtan inme, yürüme, etkileşim ve elde taşıma. Dışarıda yalnız birinci şahıs; beden yok.
+import {T,V,Geo,mat} from './geo.js';
+import {groundY} from './road.js';
+import {wallAt} from './world.js';
+import {hit} from './car.js';
+import {touch} from './touch.js';
+import {itemMesh,ITEMS} from './cargo.js';
+import {clamp,lerp,damp,smooth,wrapPi} from './util.js';
+const EYE=1.66,R=.3,FAR=120,INTO=.75,OUT=1.65,q0=new T.Quaternion(),e0=new T.Euler(0,0,0,'YXZ'),face=(yaw,pitch,roll=0,q=new T.Quaternion())=>q.setFromEuler(e0.set(pitch,yaw+Math.PI,roll,'YXZ'));
+// iniş: [süre payı, x,y,z (araç yereli), sola dönüş, bakış eğimi, baş yatması]; ilk ve son satır koltuk ve doorOut ile değişir
+const KEYS=[[0,0,0,0,0,0,0],[.2,.37,1.1,-.23,.7,-.38,-.03],[.45,.56,1.04,-.24,1.2,-.34,-.12],[.65,.93,.99,-.3,1.4,-.42,-.1],[.84,1.24,1.28,-.42,1.2,-.24,-.03],[1,0,0,0,.72,-.06,0]];
+let cur=null; // dinleyiciler bir kez kurulur, geçerli yürüyüşe iletir
+const canvas=document.getElementById('c'),locked=()=>!!document.pointerLockElement;let drag=null;
+canvas.addEventListener('pointerdown',e=>{const w=cur;if(!w||w.mode!=='out'||w.g.state!=='play'||e.button===1)return;if(e.pointerType==='touch'){if(drag||e.clientX<innerWidth*.35)return}else{if(locked()){if(!e.button)w.press=w.hit=true;return}if(!e.button)w.lock()}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,t:performance.now(),touch:e.pointerType==='touch',right:e.button===2};w.press=!e.button;try{canvas.setPointerCapture(e.pointerId)}catch{}});
+addEventListener('pointermove',e=>{const w=cur;if(!w||w.mode!=='out')return;if(locked()){w.look(e.movementX,e.movementY,.0021);return}if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);if(drag.m>14)w.press=false;w.look(dx,dy,drag.touch?.0056:.0042)});
+const up=e=>{if(cur){cur.press=false;if(drag?.id===e.pointerId&&!drag.right&&drag.m<14&&performance.now()-drag.t<350&&e.type==='pointerup')cur.hit=true}if(drag?.id===e.pointerId)drag=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+export class Walk{
+  constructor(g){Object.assign(this,{g,mode:'drive',x:0,y:0,z:0,s:0,d:0,yaw:0,pitch:0,vx:0,vz:0,t:0,step:0,shake:0,camMode:0,ground:[],focus:null,press:false,hit:false,fov:69,easeT:0});this.p0=V(0,0,0);this.r0=new T.Quaternion();cur=this;touch.walk=false}
+  get active(){return this.mode!=='drive'}
+  // fare kilidi: tarayıcı izin vermezse sessizce sürükleyerek bakışa kalır
+  lock(){if(touch.on||locked())return;try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}}
+  unlock(){this.own=true;try{document.exitPointerLock?.()}catch{}setTimeout(()=>this.own=false,300)}
+  look(dx,dy,k){const f=(this.focus?.hold&&this.press?.4:1)*k;this.yaw=wrapPi(this.yaw-dx*f);this.pitch=clamp(this.pitch-dy*f,-1.35,1.3)}
+  // --- elde taşınan ---
+  get held(){return this._h||null}
+  set held(h){if(this._h&&this._h!==h)this.g.scene.remove(this._h.rig);this._h=h||null}
+  give(id){if(this._h){this.g.toast?.('Ellerin dolu. Önce elindekini bagaja koy ya da yere bırak.',3);return false}
+    const mesh=itemMesh(id),b=new T.Box3().setFromObject(mesh),s=b.getSize(V(0,0,0)),rig=new T.Group(),w=clamp(s.x/2,.05,.3),low=-.3-Math.max(0,s.y-.22)*.75;mesh.position.set(0,low,-.42-s.z/2);rig.add(mesh);
+    // eller: iki yandan alttan kavrar
+    const G=new Geo();G.u=[];for(const i of[1,-1]){const h=V(i*(w+.025),low+Math.min(.07,s.y*.4),-.4-s.z/2),e=V(i*(w+.17),low-.2,-.06),m=h.clone().lerp(e,.3);G.limb(m,e,.036,.052,7,'#35506b');G.limb(h,m,.03,.032,7,'#d9a47e');G.blob(h.x,h.y,h.z,.026,.045,.055,'#d9a47e',1,.05);for(let k=0;k<4;k++)G.limb(V(h.x,h.y-.03,h.z-.045+k*.022),V(h.x-i*.045,h.y-.045,h.z-.05+k*.022),.011,.009,5,'#d9a47e')}
+    const hands=new T.Mesh(G.smooth().build(),mat({snow:0}));hands.frustumCulled=false;rig.add(hands);this.g.scene.add(rig);this.held={id,mesh,rig,t:0};this.g.audio?.play('pickup',.5);return true}
+  // elden çıkar (bagaja koyarken): {id,pos}
+  take(){const h=this._h;if(!h)return null;const pos=h.mesh.getWorldPosition(V(0,0,0));this.held=null;return{id:h.id,pos}}
+  // yere bırakılanlar: ground listesinde durur, yeniden alınabilir
+  drop(){if(!this._h)return;const h=this.take(),c=this.block(this.x+Math.sin(this.yaw)*.75,this.z+Math.cos(this.yaw)*.75,.2);this.put(h.id,c.x,h.pos.y,c.z,this.yaw);this.g.audio?.play('place',.5)}
+  put(id,x,y,z,ry){const m=itemMesh(id),q=this.g.road.project(x,z,this.s||this.g.car.s),gy=groundY(this.g.road,x,z,q);m.position.set(x,Math.max(gy,y),z);m.rotation.y=ry;this.g.scene.add(m);this.ground.push({id,m,gy,vy:0})}
+  // --- iniş, biniş ---
+  exit(camMode=0){const g=this.g;if(this.active||g.car.v>=.6||g.gun?.pilot)return false;this.camMode=camMode;this.mode='exit';this.t=0;this.in=camMode===2?.3:INTO;this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);this.door=this.shut=false;this.cock=camMode===2;touch.walk=true;touch.steer=0;this.lock();g.hud?.walk?.(true);return true}
+  enter(){const g=this.g;if(this.mode!=='out')return false;if(this._h){g.toast?.('Önce elindekini bagaja koy ya da yere bırak (G).',3);return false}this.mode='enter';this.t=0;this.in=.5;this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);this.door=this.shut=this.cock=false;this.focusOff();this.unlock();return true}
+  outPos(){const g=this.g,o=g.rig.doorOut,p=V(Math.max(o.x,1.5),0,Math.min(o.z,-.5)).applyMatrix4(g.carG.matrixWorld),q=g.road.project(p.x,p.z,g.car.s);p.y=groundY(g.road,p.x,p.z,q)+EYE;return p}
+  // eğri üzerinde konum ve bakış; u: 0 koltuk, 1 dışarıda ayakta
+  path(u,P,Q){const g=this.g,c=g.car,S=g.rig.seat,o=g.carG.worldToLocal(this.outPos()),K=KEYS.map(k=>k);K[0]=[0,S.x,S.y,S.z,0,-.01,0];K[5]=[1,o.x,o.y,o.z,...KEYS[5].slice(4)];
+    let i=0;while(i<K.length-2&&u>K[i+1][0])i++;const a=K[Math.max(0,i-1)],b=K[i],d=K[i+1],e=K[Math.min(K.length-1,i+2)],h=d[0]-b[0],t=clamp((u-b[0])/h),v=[];
+    for(let k=1;k<7;k++){const m=i?(d[k]-a[k])/(d[0]-a[0])*h:0,n=i<K.length-2?(e[k]-b[k])/(e[0]-b[0])*h:0;v[k]=(2*t**3-3*t*t+1)*b[k]+(t**3-2*t*t+t)*m+(3*t*t-2*t**3)*d[k]+(t**3-t*t)*n}
+    P.set(v[1],v[2],v[3]).applyMatrix4(g.carG.matrixWorld);this.py=v[5]-(c.gp+c.pitch)*Math.cos(v[4])*(1-u);face(c.h+v[4],this.py,v[6],Q);this.yy=c.h+v[4]}
+  move(dt){ // iniş/biniş kareleri
+    const g=this.g,cam=g.cam,P=V(0,0,0),Q=new T.Quaternion(),ex=this.mode==='exit',A=this.in;this.t+=dt;const a=clamp(this.t/A),k=smooth(0,1,a),raw=clamp((this.t-A)/OUT),u=ex?raw:1-raw,set=v=>g.rig.set('fl',v);cam.up.set(0,1,0);
+    this.path(u*u*(3-2*u)*.6+u*.4,P,Q);if(a<1){cam.position.lerpVectors(this.p0,P,k);cam.quaternion.slerpQuaternions(this.r0,Q,k)}else{cam.position.copy(P);cam.quaternion.copy(Q)}
+    const T0=ex?A+.1:.05,T1=ex?A+OUT-.3:A+OUT*.72;if(!this.door&&this.t>T0){this.door=true;set(1)}if(!this.shut&&this.t>T1){this.shut=true;set(0)}
+    // iç mekân görünümü: kamera araca girerken açılır, baş dışarı çıkınca kapanır
+    const l=g.carG.worldToLocal(P.copy(cam.position)),in_=Math.abs(l.x)<.86&&l.z>-1.5&&l.z<.8&&l.y<1.36;if(in_!==this.cock){this.cock=in_;g.rig.setCockpit(in_)}if(g.rig.hands)g.rig.hands.visible=in_&&u<.06;
+    if(this.t<A+OUT)return;
+    if(ex){this.mode='out';const p=cam.position;Object.assign(this,{x:p.x,z:p.z,y:p.y-EYE,s:g.car.s,yaw:wrapPi(this.yy),pitch:this.py,vx:0,vz:0,far:false,press:false,hit:false});this.track()}
+    else{this.mode='drive';if(!this.ran){this.ran=true;g.audio?.play('start',.5,0,1)}touch.walk=false;g.traffic.ped=null;g.hud?.walk?.(false);this.ease0()}}
+  // sürüş kamerasına yumuşak dönüş: main kendi kamerasını kurduktan sonra ease(dt) çağırır
+  ease0(){this.easeT=this.camMode===2?.25:.8;this.easeN=this.easeT;this.p0.copy(this.g.cam.position).sub(this.g.carG.position);this.r0.copy(this.g.cam.quaternion)}
+  ease(dt){if(this.easeT<=0)return;this.easeT-=dt;const c=this.g.cam,k=1-smooth(0,1,this.easeT/this.easeN);c.position.lerpVectors(V(0,0,0).copy(this.p0).add(this.g.carG.position),c.position.clone(),k);q0.copy(c.quaternion);c.quaternion.slerpQuaternions(this.r0,q0,k)}
+  track(){const q=this.g.road.project(this.x,this.z,this.s);this.s=q.s;this.d=q.d;return q}
+  // --- yürüme ---
+  block(x,z,r=R){ // engellerden dışarı itilmiş konum
+    const g=this.g,c=g.car,p={x,z,r},out=(o,v)=>{if(Math.abs(o.x-p.x)>30||Math.abs(o.z-p.z)>30)return;if(o.r!==undefined){const dx=p.x-o.x,dz=p.z-o.z,D=Math.hypot(dx,dz)||1e-3,e=o.r+r-D;if(e>0){p.x+=dx/D*e;p.z+=dz/D*e}return}
+      const k=hit(o,p);if(!k)return;p.x-=k.nx*k.dep;p.z-=k.nz*k.dep;if(v&&(v.free?Math.hypot(v.free.vx,v.free.vz):v.v)>1)this.bump(k,v)};
+    for(let i=0;i<2;i++){out({x:c.x,z:c.z,h:c.h,hw:c.W/2,hl:c.L/2});for(const o of g.world.cols(this.s,p.x,p.z,150))out(o);for(const l of g.world.live.values())if(Math.abs(l.e.s0-this.s)<150)for(const o of l.col)out(o);for(const v of g.traffic.v)if(g.road.net||Math.abs(v.s-this.s)<34)for(const o of g.traffic.boxes(v))out(o,v)}return p}
+  bump(k,v){this.vx-=k.nx*3;this.vz-=k.nz*3;if(this.shake<.3){this.shake=1;this.g.audio?.play('crash_light_1',.3,0,0,900);v.v=Math.min(v.v,1)}}
+  walk(dt){const g=this.g,K=g.keys,rd=g.road,go=this.frozen?0:1,f=go*((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+(touch.ay||0)),r=go*((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+(touch.ax||0)),n=Math.max(1,Math.hypot(f,r)),run=K.ShiftLeft||K.ShiftRight||touch.on&&touch.ay>.97,sp=(run?4.3:2)*(this._h?.8:1)*(f<0?.75:1)/n,sn=Math.sin(this.yaw),cs=Math.cos(this.yaw);
+    let wx=(sn*f-cs*r)*sp,wz=(cs*f+sn*r)*sp;const cx=this.x-g.car.x,cz=this.z-g.car.z,D=Math.hypot(cx,cz)||1,o=(wx*cx+wz*cz)/D;
+    if(!rd.net&&o>0&&D>FAR-14){const k=o*smooth(FAR-14,FAR,D);wx-=cx/D*k;wz-=cz/D*k;if(D>FAR-6&&!this.far){this.far=true;g.toast?.('Arabadan fazla uzaklaştın, geri dön.',3)}}else if(D<FAR-20)this.far=false;
+    this.vx=damp(this.vx,wx,9,dt);this.vz=damp(this.vz,wz,9,dt);const x0=this.x,z0=this.z,d0=this.d,p=this.block(x0+this.vx*dt,z0+this.vz*dt);
+    // bariyer, korkuluk, tünel duvarı; dik yamaç ve deniz
+    const at=rd.at(this.s,this.a||(this.a={})),rt=this.d>0,wl=wallAt(rd,at.p,rt)-R;let q=rd.project(p.x,p.z,this.s);
+    if(Math.abs(q.d)>wl&&Math.abs(q.d)<wl+1.2){const w=rd.pose(q.s,Math.sign(q.d)*wl,{});p.x=w.x;p.z=w.z;q={s:q.s,d:Math.sign(q.d)*wl}}
+    let gy=groundY(rd,p.x,p.z,q,true);const L=Math.hypot(p.x-x0,p.z-z0),old=groundY(rd,x0,z0,{s:this.s,d:d0},true);
+    if((Math.abs(gy-old)>L*1.15+.004||gy<.35)&&Math.abs(q.d)>Math.abs(d0)){p.x=x0;p.z=z0;q={s:this.s,d:d0};gy=old;this.vx=this.vz=0}
+    this.x=p.x;this.z=p.z;const vd=(q.d-d0)/Math.max(dt,.001);this.s=q.s;this.d=q.d;gy=groundY(rd,p.x,p.z,q); // bordürün üstü dahil
+    if(this.hop&&!this.air&&go){this.air=true;this.vy=3.2}this.hop=false; // ~50 cm zıplar
+    if(this.air){this.vy-=9.8*dt;this.y+=this.vy*dt;if(this.y<=gy){this.y=gy;this.air=false;this.dip=clamp(-this.vy*.02,0,.09);g.audio?.play('land',.4)}}
+    else this.y=Math.abs(this.y-gy)>2?gy:damp(this.y,gy,14,dt);
+    g.traffic.ped={x:p.x,z:p.z,s:q.s,d:q.d,vd:clamp(vd,-4,4)};
+    // adım: her yarım turda bir ayak basar
+    const v=Math.hypot(this.x-x0,this.z-z0)/Math.max(dt,.001),a=this.step;this.sp=damp(this.sp||0,Math.min(v,5),8,dt);this.step+=this.sp*dt/(run?1.15:.72);
+    if(!this.air&&this.sp>.4&&Math.floor(this.step)!==Math.floor(a)){const e=q.d>0?at.hr+at.pad:at.hl;g.audio?.play((Math.abs(q.d)>e?'step_grass_':'step_road_')+(1+Math.floor(Math.random()*3)),run?.42:.26)}}
+  // --- etkileşim ---
+  focusOff(){this.focus=null;this.lab=null;this.g.hud?.focus?.(null,0)}
+  gather(){const g=this.g,l=[];for(const o of[g.rig,g.stops,g.needs,g.cargo,g.home,g.gun]){const s=o?.spots?.();if(s)l.push(...s)}
+    const w=g.carG.localToWorld(V(.84,1.12,-.1));l.push({id:'enter',pos:w,r:.3,max:2.3,label:touch.on?'Arabaya bin':'Arabaya bin (F)',act:()=>this.enter()});
+    for(const i of this.ground){const p=i.m.position;if(Math.hypot(p.x-this.x,p.z-this.z)<3)l.push({id:'yer',pos:V(p.x,p.y+ITEMS[i.id].size[1]/2,p.z),r:.35,label:(ITEMS[i.id].acc||ITEMS[i.id].name)+' al',on:()=>!this._h,act:()=>{if(this.give(i.id)){g.scene.remove(i.m);this.ground.splice(this.ground.indexOf(i),1)}}})}return l}
+  pick(){const c=this.g.cam.position,f=V(0,0,-1).applyQuaternion(this.g.cam.quaternion),v=V(0,0,0);let best=null,bk=1;
+    for(const s of this.gather()){v.copy(s.pos).sub(c);const D=v.length();if(D>(s.max||2.4)||s.on&&!s.on(this.g))continue;const al=v.dot(f);if(al<=0)continue;const k=Math.sqrt(Math.max(0,D*D-al*al))/((s.r||.35)*1.15+.04);if(k<bk){bk=k;best=s}}return best}
+  interact(dt){const g=this.g,down=this.press||!!g.keys.KeyE;this.n=(this.n||0)+1;
+    // basılı tutarken seçim titremesin; her üç karede bir ara
+    if(this.n%3===0||this.hit)this.focus=this.pick();const s=this.focus;let k=0;
+    if(s?.hold){if(down){const r=s.hold(dt,g);k=typeof r==='number'?clamp(r):1}}else if(s&&this.hit){s.act?.(g);if(this.mode!=='out')return;this.focus=this.pick()}
+    this.hit=false;const f=this.focus,l=f?(typeof f.label==='function'?f.label():f.label):null;if(l!==this.lab||k!==this.lk){this.lab=l;this.lk=k;g.hud?.focus?.(l,k)}}
+  // main'in keydown'ı çağırır; true dönerse tuş tüketildi
+  key(c){if(this.mode==='drive')return c==='KeyF'&&this.g.car.v<.6?this.exit(this.g.camMode??window.G?.mode??0):false;
+    if(this.mode==='out'){if(c==='KeyE')this.hit=true;else if(c==='Space')this.hop=true;else if(c==='KeyG')this.drop();else if(c==='KeyF'){const p=this.g.carG.worldToLocal(V(this.x,this.y,this.z));if(p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9)this.enter();else this.g.toast?.('Binmek için sürücü kapısına git.',2)}}
+    return/^(Key[QEFGCHBWASD]|Arrow|Space|Shift)/.test(c)}
+  update(dt){const g=this.g;for(const i of this.ground){const p=i.m.position;if(p.y>i.gy){i.vy-=9.8*dt;p.y=Math.max(i.gy,p.y+i.vy*dt)}}
+    if(this.mode==='drive')return;if(this.mode!=='out'){this.move(dt);if(this.mode==='exit'&&this.t>this.in+OUT*.6||this.mode==='enter'&&this.t<this.in+OUT*.4){const p=g.cam.position,q=g.road.project(p.x,p.z,g.car.s);g.traffic.ped={x:p.x,z:p.z,s:q.s,d:q.d,vd:0}}else g.traffic.ped=null;return}
+    this.walk(dt);this.shake*=Math.exp(-4*dt);this.dip=(this.dip||0)*Math.exp(-7*dt);const c=g.cam,b=clamp(this.sp/2),ph=this.step*Math.PI,sh=this.shake*.09,j=()=>(Math.random()-.5)*sh,sx=Math.sin(ph)*.012*b;
+    c.up.set(0,1,0);c.position.set(this.x-Math.cos(this.yaw)*sx+j(),this.y+EYE-this.dip-(this.air?0:Math.abs(Math.cos(ph))*.026*b)+j(),this.z+Math.sin(this.yaw)*sx+j());face(this.yaw,this.pitch,sx*.18+j()*.6,c.quaternion);c.updateMatrixWorld();
+    const h=this._h;if(h){h.t=Math.min(1,h.t+dt*2.8);const k=1-smooth(0,1,h.t);h.lp=damp(h.lp??this.pitch,this.pitch,14,dt);h.ly=(h.ly??this.yaw)+wrapPi(this.yaw-(h.ly??this.yaw))*(1-Math.exp(-14*dt));h.rig.position.copy(c.position);h.rig.quaternion.copy(face(h.ly,h.lp*.75));h.rig.translateY(-k*.4+Math.sin(ph*2)*.008*b);h.rig.translateX(Math.sin(ph)*.012*b)}
+    this.interact(dt)}
+  // --- kayıt ---
+  save(){return{ground:this.ground.map(i=>({id:i.id,p:[i.m.position.x,i.gy,i.m.position.z].map(v=>+v.toFixed(2)),ry:i.m.rotation.y})),held:this._h?.id||null,out:this.mode==='out'?[this.x,this.z,this.s,this.yaw,this.pitch]:null,cam:this.camMode}}
+  load(d){if(!d)return;for(const i of d.ground||[])if(ITEMS[i.id])this.put(i.id,...i.p,i.ry);if(d.out){[this.x,this.z,this.s,this.yaw,this.pitch]=d.out;this.mode='out';this.camMode=d.cam||0;touch.walk=true;this.y=groundY(this.g.road,this.x,this.z,this.track());this.g.rig.setCockpit(false);this.g.hud?.walk?.(true);if(d.held)this.give(d.held)}else if(d.held)this.g.cargo.put(d.held)}
+}
