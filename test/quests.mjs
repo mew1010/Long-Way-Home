@@ -9,8 +9,8 @@ function drive(g,q,to,buy){let first=null;for(let n=0;g.car.s<to;n++){g.car.s+=2
       const type=b?'station':p?.type;if(!type)continue;if(t.item&&q.sells(type,t.item)){g.cargo.list.push({id:t.item});q.on('trunk',t.item)}
       else if(t.act&&{tea:['cafe','rest'],photo:['view'],tyre:['station'],dog:['rest']}[t.act]?.includes(type))q.on('act',t.act);else if(t.act==='fuel'&&b){g.car.fuel=50}else if(t.act==='hood')q.on('act','oil');else if(t.act==='wipe')g.care.dirt=0;else if(t.act==='lights')g.car.lights=true}}}return first}
 assert(ASKS.length>=28);assert.equal(new Set(ASKS.map(a=>a.k)).size,ASKS.length);for(const a of ASKS){assert(a.ok&&a.r.length===2&&a.b.length===2&&(a.i||a.a),a.k);assert(!a.next||ASKS.find(b=>b.k===a.next)?.sub,a.k)}
-assert.deepEqual([25,60,150].map(quota),[5,9,14]);
-for(const km of[25,60,150])for(let seed=1;seed<=12;seed++){const g=world(seed,km),q=new Quests(g),first=drive(g,q,g.road.home-20,true),done=q.tasks.filter(t=>t.done).length;
+assert.deepEqual([10,25,60,150].map(quota),[3,5,9,14]);
+for(const km of[10,25,60,150])for(let seed=1;seed<=12;seed++){const g=world(seed,km),q=new Quests(g),first=drive(g,q,g.road.home-20,true),done=q.tasks.filter(t=>t.done).length;
   assert(first<1800,'ilk görev geç: '+first);assert(q.given<=quota(km)&&q.given>=quota(km)-1,`${km} km, tohum ${seed}: ${q.given} görev`);assert(done>=q.given*.65,`${km} km, tohum ${seed}: ${done}/${q.given} bitti`);
   const f=q.tasks.find(t=>t.id.endsWith('-0'));assert(f.item&&f.done&&f.p===1700,'ilk görev ilk durakta yapılamıyor');
   assert.equal(q.tasks.length,q.given,'görev listeden düştü');const e=q.ending();assert(e.got===done&&e.miss===q.given-done&&e.score===done*100-e.miss*50&&e.stars>=3);if(km===60&&seed<3)console.log(q.messages.map(m=>`${m.t} ${m.from}: ${m.text}`).join('\n'),'\n',e,'\n')}

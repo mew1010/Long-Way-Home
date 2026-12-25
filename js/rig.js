@@ -227,7 +227,7 @@ export class Rig{
     this.pile=new Pile(g);this.setCockpit(false);this.update(0)}
   // yağmurda ya da karda kendiliğinden çalışır, hız ve yağışla sıklaşır; n: elle istenen geçiş sayısı
   wipe(n=2){this.ww.n=Math.max(this.ww.n,n)}
-  sweep(dt){const w=this.ww,g=this.g,s=g.sky?.w||{},c=g.car,q=U.uWipe.value,want=Math.max(s.rain||0,(s.snow||0)*.7)>.12&&!c?.road?.tun&&(g.walk?.mode||'drive')==='drive'&&c?.hp>0,D=1.05,P=Math.max(D+.02,lerp(4.2,D,clamp((s.rain||0)*.8+(s.snow||0)*.35+(c?.v||0)*.008)));
+  sweep(dt){const w=this.ww,g=this.g,s=g.sky?.w||{},c=g.car,q=U.uWipe.value,want=Math.max(s.rain||0,(s.snow||0)*.7)>.12&&!c?.road?.tun&&/drive|yolcu/.test(g.walk?.mode||'drive')&&c?.hp>0,D=1.05,P=Math.max(D+.02,lerp(4.2,D,clamp((s.rain||0)*.8+(s.snow||0)*.35+(c?.v||0)*.008)));
     if(!w.on&&(want||w.n)){w.on=true;w.t=0;w.per=99;this.swish()}
     if(w.on){const t0=w.t;w.t+=dt;if(t0<D/2&&w.t>=D/2)this.swish();if(t0<D&&w.t>=D){if(w.n)w.n--;if(g.care&&s.rain>.2)g.care.dirt*=.8}if(w.t>=Math.max(D,w.n?0:P)){if(want||w.n){w.t%=.05;w.per=P;this.swish()}else if(w.t>=4)w.on=false}}
     const n=w.on&&w.t<D?.5-.5*Math.cos(w.t/D*6.2832):0;this.wipers.forEach(a=>a.rotation.z=1.5108-1.54*n);q.set(w.t,w.per||99,D,w.on?1:0)}
@@ -240,13 +240,18 @@ export class Rig{
   play(n){this.g.audio?.play?.(n,.7)}
   side(w){return this.g.carG.worldToLocal(this.g.cam.position.clone()).x*Math.sign(w.x)>.6} // tekere gövdenin içinden bakılmasın
   lamps(v,rev){this.ext.uLamp.value.copy(v);this.ext.uRev.value=rev?1:0}
-  setCockpit(b){this.cockpit=b;this.hands.visible=b;this.head.visible=!b;this.mirrorMesh.visible=b&&this.g.q?.mirror!==0}
-  update(dt){const g=this.g,c=g.car,P=this.parts;this.sweep(dt);this.pile.update(dt,this.ww.on&&this.ww.t<1.05);
-    {const z=this.wheel.children[0].rotation.z;this.hands.rotation.z=clamp(z,-.6,.6)-z} // çok dönünce eller simitte kayar
-    U.uDirt.value=g.care?.dirt||0;
+  setCockpit(b){this.cockpit=b;this.hands.visible=b;this.head.visible=!b;this.mirrorMesh.visible=b}
+  // kapı, kaput, bagaj ve tavan camının hareketi
+  kapak(dt){const P=this.parts;
     for(const k in P){const p=P[k],[ax,a,kk,cc]=SW[k];if(dt)for(let n=Math.ceil(dt/.012),h=Math.min(dt,.1)/n;n--;){p.vel+=((p.to-p.v)*kk-p.vel*cc)*h;p.v+=p.vel*h;if(p.v<=.004&&!p.to){if(!p.rest&&k!=='sunroof')this.play(this.snd(k)+'_close');p.rest=true;p.v=p.vel=0}}
       if(ax==='z'){const t=clamp(p.v/.12);p.grp.position.set(0,t*.03,-a*clamp((p.v-.1)/.9))}else p.grp.rotation[ax]=a*p.v}
-    this.bay.visible=P.hood.v>0;this.boot.visible=P.trunk.v>0;if(!this.bay.visible)return;
+    this.bay.visible=P.hood.v>0;this.boot.visible=P.trunk.v>0}
+  // açık parçalar tek sayıda, bit bit (oda.js)
+  get acik(){return Object.values(this.parts).reduce((a,p,i)=>a|(p.to>.5?1<<i:0),0)}
+  ac(q){Object.keys(this.parts).forEach((k,i)=>this.set(k,q>>i&1))}
+  update(dt){const g=this.g,c=g.car,P=this.parts;this.sweep(dt);this.pile.update(dt,this.ww.on&&this.ww.t<1.05);
+    {const z=this.wheel.children[0].rotation.z;this.hands.rotation.z=clamp(z,-.6,.6)-z} // çok dönünce eller simitte kayar
+    U.uDirt.value=g.care?.dirt||0;this.kapak(dt);if(!this.bay.visible)return;
     const on=c&&c.rpm>400&&c.hp>0&&c.fuel>0&&(g.walk?.mode||'drive')==='drive';this.fs=lerp(this.fs||0,on?14:0,Math.min(1,dt*2));this.fan.rotation.z+=this.fs*dt; // motor durunca pervane yavaşlayarak durur
     const F=g.care||{},lv=(m,v)=>{m.scale.y=.012+.185*clamp(v??.8)};lv(this.cool,F.coolant);lv(this.wash,F.washer);
     // destek çubuğu: kapalıyken panelde yatar, açılınca kaputa dayanır

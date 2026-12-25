@@ -9,7 +9,7 @@ const REPLY=[['Annem','Dikkat et kendine {ad} ❤️'],['Babam','Hayırlı yolcu
 const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e},MOUSE=r=>`<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7v6a7 7 0 0 1-14 0V9a7 7 0 0 1 7-7zM5 10h14M12 2v8"/>${r?'<path fill="currentColor" d="M12 2a7 7 0 0 1 7 7v1h-7z"/>':''}</svg>`;
 const WASD=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'],GO=['KeyW','ArrowUp'];
 // tuş satırı: [kapaklar, ne yapar, sayılan tuşlar]; FARE ve SAG fare simgesidir
-const YUR=[['W','A','S','D'],'Yürü',WASD],BAK=[['FARE'],'Etrafa bak',['FARE']],ZIP=[['Boşluk'],'Zıpla',['Space']],TEL=[['Tab'],'Telefon',['Tab']],GAZ=[['W'],'Gaz',GO],FREN=[['S'],'Fren, geri',['KeyS','ArrowDown']],DIR=[['A','D'],'Direksiyon',['KeyA','KeyD','ArrowLeft','ArrowRight']],KAM=[['C'],'Kamera',['KeyC']],SAG=[['SAG'],'Basılı tut, etrafına bak',['SAG']],KOR=[['H'],'Korna',['KeyH']],SIN=[['Q','E'],'Sol, sağ',['KeyQ','KeyE']],ELF=[['Boşluk'],'El freni',['Space']];
+const YUR=[['W','A','S','D'],'Yürü',WASD],BAK=[['FARE'],'Etrafa bak',['FARE']],ZIP=[['Boşluk'],'Zıpla',['Space']],TEL=[['Tab'],'Telefon',['Tab']],GAZ=[['W'],'Gaz',GO],FREN=[['S'],'Fren, geri',['KeyS','ArrowDown']],DIR=[['A','D'],'Direksiyon',['KeyA','KeyD','ArrowLeft','ArrowRight']],KAM=[['C'],'Kamera',['KeyC']],SAG=[['FARE'],'Basılı tut, etrafına bak',['SAG']],KOR=[['H'],'Korna',['KeyH']],SIN=[['Q','E'],'Sol, sağ',['KeyQ','KeyE']],ELF=[['Boşluk'],'El freni',['Space']];
 const GOAL={yuru:['Arabanı bul',[YUR,ZIP,[['Shift'],'Koş',['ShiftLeft','ShiftRight']],TEL]],bin:['Arabaya bin',[[['F'],'Bin',['KeyF']]]],cik:['Otoparktan çık',[GAZ,FREN,DIR]],korna:['Kornaya bas, görevli kapıyı açsın',[KOR]],yol:['Memlekete sür',[KAM,SAG,TEL]]};
 // öğretici kartları sırayla değil, yeri gelince çıkar: [kimlik, başlık, alt yazı, tuşlar, dokunmatik tuşlar, koşul]
 const TUT=[
@@ -53,11 +53,11 @@ export class Start{
     if(this.busy){this.t+=dt;if(!g.phone.big)this.end();
       else if(!this.sent){const X=this.text;if(X&&(this.next-=dt)<=0){const L=[...X];if(this.n<L.length){const c=L[this.n++];g.phone.type(L.slice(0,this.n).join(''),c);g.audio?.play('tick',.22,0,1.5+Math.random()*.4);this.next=c==='.'?.3:c===' '?.07:.025+Math.random()*.045;if(this.n===L.length)this.next=.7}else{g.audio?.play('tock',.3);this.send();this.wait=1.6}}}
       else if(!g.quests.q.length&&!(g.phone.typing>0)&&(this.wait-=dt)<=0)this.end();return}
-    this.foot=w.active;this.lot=g.road.stops[0]?.type==='parking'&&Math.abs(c.s-LOT)<44&&c.d>c.road.hr;if(w.mode==='out'){this.walked+=(w.sp||0)*dt;const p=g.carG.worldToLocal(g.cam.position.clone());this.door=p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9}else this.door=false;
+    this.foot=w.active&&w.mode!=='yolcu';this.lot=g.road.stops[0]?.type==='parking'&&Math.abs(c.s-LOT)<44&&c.d>c.road.hr;if(w.mode==='out'){this.walked+=(w.sp||0)*dt;const p=g.carG.worldToLocal(g.cam.position.clone());this.door=p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9}else this.door=false;
     this.sit=this.foot?0:this.sit+dt;if(!this.foot&&!this.lot&&c.v>4)this.road+=dt;this.gate();
     if(!this.old&&g.opt.tut&&(this.wait2-=dt)<=0&&!g.phone.big){const h=TUT.find(h=>!this.seen.has(h[0])&&!(touch.on&&!h[4])&&h[5](this));if(h)return this.show(h)}
     this.hide-=dt;if(this.sw>0&&(this.sw-=dt)<=0){this.nx=this.step==='cik'||this.step==='korna';this.step=''}if(!((this.f=(this.f||0)+1)%6))this.goal()}
-  goal(){const g=this.g,c=g.car,W=g.walk;let k='',D=null;
+  goal(){const g=this.g,c=g.car,W=g.walk;let k='',D=null;if(W.mode==='yolcu')k='yol';else
     if(this.lot&&this.foot){const dx=c.x-W.x,dz=c.z-W.z;D=Math.hypot(dx,dz);k=D<4.5?'bin':'yuru';this.turn=wrapPi(Math.atan2(dx,dz)-W.yaw)}
     else if(this.lot)k=this.gap<9?'korna':'cik';
     else if(this.sw>0||this.step==='cik'||this.step==='korna'||this.nx||this.step==='yol'&&this.hide>0)k='yol';
@@ -69,4 +69,4 @@ export class Start{
     if(D!==null&&D<11&&!this.beep){this.beep=1;c.haz=true;g.audio?.play('tock',.6);setTimeout(()=>{c.haz=false},1500)}}
 }
 // fare imleç kilidindeyken düğmeye basılamaz: tık, Tamam yerine geçer. Fare hareketi ve sağ tık da şeritten düşer
-addEventListener('pointerdown',e=>{const s=window.G?.start;if(!s)return;if(s.hold&&document.pointerLockElement){e.stopPropagation();s.ok()}else if(e.button===2)s.use('SAG')},true);
+addEventListener('pointerdown',e=>{const s=window.G?.start;if(!s)return;if(s.hold&&document.pointerLockElement){e.stopPropagation();s.ok()}else if(e.button!==1&&!s.g.walk.active)s.use('SAG')},true);

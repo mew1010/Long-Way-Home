@@ -2,7 +2,7 @@ import {T,V,U,FX,setLite} from './geo.js';
 import {clamp,lerp,smooth,damp,rng} from './util.js';
 import {World} from './world.js';
 const K=[ // güneş yüksekliği, tepe, ufuk, güneş rengi, şiddet, ortam
-  [-.3,'#050816','#0b1122','#9db4ee',.3,.15],[-.1,'#1b1f49','#74405f','#b884a8',.4,.45],[.03,'#4a5f9e','#f08a5c','#ff9a5a',1.7,.95],[.2,'#4f8fcb','#f8c993','#ffd09a',2.6,1.15],[.5,'#2a7fd4','#bfe2f0','#fff0d4',3.1,1.3]].map(k=>[k[0],new T.Color(k[1]),new T.Color(k[2]),new T.Color(k[3]),k[4],k[5]]);
+  [-.3,'#050816','#0b1122','#aebfe8',.8,.75],[-.1,'#1b1f49','#74405f','#b884a8',.45,.7],[.03,'#4a5f9e','#f08a5c','#ff9a5a',1.7,.95],[.2,'#4f8fcb','#f8c993','#ffd09a',2.6,1.15],[.5,'#2a7fd4','#bfe2f0','#fff0d4',3.1,1.3]].map(k=>[k[0],new T.Color(k[1]),new T.Color(k[2]),new T.Color(k[3]),k[4],k[5]]);
 export class Sky{
   constructor(scene,q){if(FX.lite!==!!q.lite)for(const m of Object.values(World.mats||{}))m.needsUpdate=true;setLite(q.lite);this.scene=scene;this.q=q;this.t=.66;this.w={rain:0,snow:0,fog:0,cloud:.45};this.type='clear';this.left=150;this.wet=0;this.cover=0;this.r=rng(Date.now());this.flash=0;
     this.sun=new T.DirectionalLight('#fff',3);this.sun.castShadow=q.shadow>0;if(q.shadow){this.sun.shadow.mapSize.set(q.shadow,q.shadow);const c=this.sun.shadow.camera;this.sr=q.lite?42:60;c.left=c.bottom=-this.sr;c.right=c.top=this.sr;c.near=1;c.far=420;this.sun.shadow.bias=-.0006;this.sun.shadow.normalBias=.06}
@@ -61,7 +61,7 @@ export class Sky{
     const night=smooth(.08,-.16,e)||clamp((.08-e)/.24);U.uNight.value=night*night*(3-2*night);const n=U.uNight.value,grey=smooth(.55,1,w.cloud);
     this.top.copy(A[1]).lerp(B[1],u);this.hor.copy(A[2]).lerp(B[2],u);const gm=new T.Color().setScalar(lerp(.52,.014,n)),gt=new T.Color().setScalar(lerp(.32,.007,n)).multiply(new T.Color(.9,1,1.15));this.hor.lerp(gm,grey*.72);this.top.lerp(gt,grey*.72);
     this.dir.set(.38,e,-hz*.92).normalize();const L=this.dir.clone();{const m=this.mh??0;this.ma=this.ma===undefined?m:this.ma+Math.atan2(Math.sin(m-this.ma),Math.cos(m-this.ma))*Math.min(1,dt*.12);this.moon.set(Math.sin(this.ma-.2),.3,Math.cos(this.ma-.2)).normalize()}if(e<.02)L.copy(this.moon).setY(.6).normalize();L.y=Math.max(L.y,.16);L.normalize();
-    this.sun.color.copy(A[3]).lerp(B[3],u);this.sun.intensity=lerp(A[4],B[4],u)*(1-grey*.72)*(tun?.05:1);this.hemi.intensity=1.35*lerp(A[5],B[5],u)*(1+grey*.25)*(tun?.55:1);this.hemi.color.copy(this.top).lerp(new T.Color('#fff'),.45);this.hemi.groundColor.set('#8d8a6a').lerp(new T.Color('#27304a'),n);
+    this.sun.color.copy(A[3]).lerp(B[3],u);this.sun.intensity=lerp(A[4],B[4],u)*(1-grey*.72)*(tun?.05:1);this.hemi.intensity=1.35*lerp(A[5],B[5],u)*(1+grey*.25)*(tun?.55:1);this.hemi.color.copy(this.top).lerp(new T.Color('#fff'),.45);this.hemi.groundColor.set('#8d8a6a').lerp(new T.Color('#3a4358'),n);
     const c=car,ah=this.q.lite?20:28;this.sun.target.position.set(c.x+Math.sin(c.h)*ah,c.y,c.z+Math.cos(c.h)*ah);const tx=2*(this.sr||60)/(this.q.shadow||1);this.sun.target.position.x=Math.round(this.sun.target.position.x/tx)*tx;this.sun.target.position.z=Math.round(this.sun.target.position.z/tx)*tx;this.sun.position.copy(this.sun.target.position).addScaledVector(L,200);
     const fd=lerp(lerp(.00105,.00125,n),.0105,w.fog*w.fog)+w.rain*.0007+w.snow*.0018;this.scene.fog.density=fd;this.scene.fog.color.copy(this.hor);
     const D=this.dome.material.uniforms;D.sc.value.copy(this.sun.color);D.cl.value=w.cloud;D.fogA.value=clamp(w.fog*1.3+w.rain*.2+w.snow*.3);this.dome.position.copy(cam);

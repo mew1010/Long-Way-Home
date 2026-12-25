@@ -1,13 +1,13 @@
 // Çok oyunculu ekranlar: oda kurma ve katılma, bekleme listesi, arkadaşların isim etiketi ve yürüyen hali.
 import {V} from './geo.js';
 import {Ag,kodYap,kodOk} from './ag.js';
-import {Oda,RENK} from './oda.js';
+import {Oda,RENK,KIM} from './oda.js';
 import {nameOk} from './intro.js';
+import {itemMesh,ITEMS} from './cargo.js';
 import {ILLER,townOk} from './memleket.js';
 export const SITE='https://mew1010.github.io/Long-Way-Home/';
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const DERT={'peer-unavailable':'Bu kodla açık bir oda yok. Kodu kontrol et.',zaman:'Bağlanılamadı. İnternetini kontrol edip yeniden dene.',dolu:'Oda dolu, en çok 4 kişi oynanıyor.',surum:'Oyunun sürümleri farklı. İkiniz de sayfayı yenileyin.',ag:'Bağlantı dosyası yüklenemedi. Sayfayı yenile.','browser-incompatible':'Bu tarayıcı çok oyunculu oyunu desteklemiyor.'};
-const KIM=['musteri0','musteri2','arkadas','musteri1'];
 // davet bağlantısı: adres#oda=KOD
 export const davet=()=>kodOk(/^#oda=(.+)$/.exec(location.hash)?.[1]);
 // claude.ai sayfası dışarıya bağlanamaz, orada yalnız yönlendirme görünür
@@ -38,7 +38,9 @@ export function lobi(g,{show,store,opt,yol,begin}){
 // arkadaşların isim etiketi ve arabadan inmiş hali; her karede
 export function etiket(g){const o=g.oda;if(!o)return;const gor=g.state==='play'||g.state==='dead';for(const p of o.digerleri){
     if(!p.et){p.et=el('div','isim');p.et.style.setProperty('--r',RENK[p.no]);p.et.append(el('b','',p.ad),el('small'));$('hud').append(p.et);p.sil=()=>{p.et.remove();if(p.fig)p.fg.people.remove(p.fig)};
-      p.yuru=(f,dt)=>{if(p.fig&&(p.fg.people!==g.people||!f)){if(p.fg.people===g.people)g.people.remove(p.fig);p.fig=0}if(!f)return;const[x,y,z,yaw,sp]=f;if(!p.fig){p.fg={people:g.people};p.fig=g.people.add({x,y,z,h:yaw,kind:KIM[p.no],pose:'walk'});p.kisi=g.people.l.at(-1);p.kisi.elle={sp:0}}const G=p.kisi.G,k=1-Math.exp(-9*dt),P=G.position;if(Math.hypot(P.x-x,P.z-z)>6)P.set(x,y,z);P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;G.rotation.y+=Math.atan2(Math.sin(yaw-G.rotation.y),Math.cos(yaw-G.rotation.y))*k;p.kisi.elle.sp=sp}}
-    const v=p.v,w=p.fig&&p.d?.f?p.kisi.G.position:v?.P,e=p.et;if(!gor||!w||p.bitti){e.hidden=true;continue}
+      p.yuru=(f,dt,id)=>{if(p.fig&&(p.fg.people!==g.people||!f)){if(p.fg.people===g.people)g.people.remove(p.fig);p.fig=0;p.elde=null}if(!f)return;const[x,y,z,yaw,sp]=f;if(!p.fig){p.fg={people:g.people};p.fig=g.people.add({x,y,z,h:yaw,kind:KIM[p.no],pose:'walk'});p.kisi=g.people.l.at(-1);p.kisi.elle={sp:0}}const G=p.kisi.G,k=1-Math.exp(-9*dt),P=G.position;if(Math.hypot(P.x-x,P.z-z)>6)P.set(x,y,z);P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;G.rotation.y+=Math.atan2(Math.sin(yaw-G.rotation.y),Math.cos(yaw-G.rotation.y))*k;p.kisi.elle.sp=sp;
+        // elindeki eşya iki elinin arasında durur
+        if((p.elde?.userData.item||null)!==(id||null)){p.elde?.removeFromParent();p.elde=null;p.kisi.tasi=0;if(id){const m=p.elde=itemMesh(id),[w,h,l]=ITEMS[id].size;p.kisi.tasi=Math.min(.3,Math.max(.06,w/2+.02));m.position.set(0,1.03-Math.min(h*.45,.16),.26+l/2);G.add(m)}}}}
+    const v=p.v,w=p.fig&&p.d?.f?p.kisi.G.position:v?.P,e=p.et,ad=[p,...o.digerleri.filter(q=>q.y?.[0]===p.no)].map(q=>q.ad).join(', ');if(e.firstChild.textContent!==ad)e.firstChild.textContent=ad;if(!gor||!w||p.bitti||p.y||o.bindi?.no===p.no){e.hidden=true;continue}
     const q=V(w.x,w.y+(p.fig?2:1.75),w.z).project(g.cam),D=Math.hypot(w.x-g.cam.position.x,w.z-g.cam.position.z);e.hidden=q.z>1||Math.abs(q.x)>1.05||Math.abs(q.y)>1.05;if(e.hidden)continue;
     e.style.transform=`translate(-50%,-100%) translate(${((q.x+1)/2*innerWidth).toFixed(1)}px,${((1-q.y)/2*innerHeight).toFixed(1)}px)`;const t=p.mola?'ara verdi':D>1000?(D/1000).toFixed(1).replace('.',',')+' km':D>40?Math.round(D/10)*10+' m':'';if(e.lastChild.textContent!==t)e.lastChild.textContent=t}}

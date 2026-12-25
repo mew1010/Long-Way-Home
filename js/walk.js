@@ -11,9 +11,10 @@ const EYE=1.66,R=.3,FAR=120,INTO=.75,OUT=1.65,q0=new T.Quaternion(),e0=new T.Eul
 const KEYS=[[0,0,0,0,0,0,0],[.2,.37,1.1,-.23,.7,-.38,-.03],[.45,.56,1.04,-.24,1.2,-.34,-.12],[.65,.93,.99,-.3,1.4,-.42,-.1],[.84,1.24,1.28,-.42,1.2,-.24,-.03],[1,0,0,0,.72,-.06,0]];
 let cur=null; // dinleyiciler bir kez kurulur, geçerli yürüyüşe iletir
 const canvas=document.getElementById('c'),locked=()=>!!document.pointerLockElement;let drag=null;
-canvas.addEventListener('pointerdown',e=>{const w=cur;if(!w||w.mode!=='out'||w.g.state!=='play'||e.button===1)return;if(e.pointerType==='touch'){if(drag||e.clientX<innerWidth*.35)return}else{if(locked()){if(!e.button)w.press=w.hit=true;return}if(!e.button)w.lock()}
+const bakar=w=>w&&(w.mode==='out'||w.mode==='yolcu');
+canvas.addEventListener('pointerdown',e=>{const w=cur;if(!bakar(w)||w.g.state!=='play'||e.button===1)return;if(e.pointerType==='touch'){if(drag||e.clientX<innerWidth*.35)return}else{if(locked()){if(!e.button)w.press=w.hit=true;return}if(!e.button)w.lock()}
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,t:performance.now(),touch:e.pointerType==='touch',right:e.button===2};w.press=!e.button;try{canvas.setPointerCapture(e.pointerId)}catch{}});
-addEventListener('pointermove',e=>{const w=cur;if(!w||w.mode!=='out')return;if(locked()){w.look(e.movementX,e.movementY,.0021);return}if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);if(drag.m>14)w.press=false;w.look(dx,dy,drag.touch?.0056:.0042)});
+addEventListener('pointermove',e=>{const w=cur;if(!bakar(w))return;if(locked()){w.look(e.movementX,e.movementY,.0021);return}if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);if(drag.m>14)w.press=false;w.look(dx,dy,drag.touch?.0056:.0042)});
 const up=e=>{if(cur){cur.press=false;if(drag?.id===e.pointerId&&!drag.right&&drag.m<14&&performance.now()-drag.t<350&&e.type==='pointerup')cur.hit=true}if(drag?.id===e.pointerId)drag=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 export class Walk{
   constructor(g){Object.assign(this,{g,mode:'drive',x:0,y:0,z:0,s:0,d:0,yaw:0,pitch:0,vx:0,vz:0,t:0,step:0,shake:0,camMode:0,ground:[],focus:null,press:false,hit:false,fov:69,easeT:0});this.p0=V(0,0,0);this.r0=new T.Quaternion();cur=this;touch.walk=false}
@@ -38,6 +39,10 @@ export class Walk{
   // --- iniş, biniş ---
   exit(camMode=0){const g=this.g;if(this.active||g.car.v>=.6||g.gun?.pilot)return false;this.camMode=camMode;this.mode='exit';this.t=0;this.in=camMode===2?.3:INTO;this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);this.door=this.shut=false;this.cock=camMode===2;touch.walk=true;touch.steer=0;this.lock();g.hud?.walk?.(true);return true}
   enter(){const g=this.g;if(this.mode!=='out')return false;if(this._h){g.toast?.('Önce elindekini bagaja koy ya da yere bırak (G).',3);return false}this.mode='enter';this.t=0;this.in=.5;this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);this.door=this.shut=this.cock=false;this.focusOff();this.unlock();return true}
+  // arkadaşının arabasında yolcu (oda.js): yaw arabaya göredir
+  otur(K){const g=this.g;Object.assign(this,{mode:'yolcu',koltuk:K,t:0,yaw:0,pitch:-.05,press:false,hit:false,cock:true,air:false});this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);this.focusOff();g.rig.setCockpit(true);g.rig.wheel.visible=false}
+  kalk(x,z,s,yaw){const g=this.g;Object.assign(this,{mode:'out',cock:false,x,z,s,yaw:wrapPi(yaw),pitch:-.05,vx:0,vz:0,far:false,press:false,hit:false});g.rig.setCockpit(false);g.rig.wheel.visible=true;const q=this.track();this.y=groundY(g.road,x,z,q)}
+  yolcu(dt){const g=this.g,c=g.cam,[x,y,z]=this.koltuk;this.t+=dt;this.yaw=clamp(this.yaw,-2.7,2.7);this.pitch=clamp(this.pitch,-1,.8);g.traffic.ped=null;c.up.set(0,1,0);const P=V(x,y,z).applyMatrix4(g.carG.matrixWorld),Q=g.carG.quaternion.clone().multiply(face(this.yaw,this.pitch)),k=smooth(0,1,clamp(this.t/.7));c.position.lerpVectors(this.p0,P,k);c.quaternion.slerpQuaternions(this.r0,Q,k);c.updateMatrixWorld()}
   outPos(){const g=this.g,o=g.rig.doorOut,p=V(Math.max(o.x,1.5),0,Math.min(o.z,-.5)).applyMatrix4(g.carG.matrixWorld),q=g.road.project(p.x,p.z,g.car.s);p.y=groundY(g.road,p.x,p.z,q)+EYE;return p}
   // eğri üzerinde konum ve bakış; u: 0 koltuk, 1 dışarıda ayakta
   path(u,P,Q){const g=this.g,c=g.car,S=g.rig.seat,o=g.carG.worldToLocal(this.outPos()),K=KEYS.map(k=>k);K[0]=[0,S.x,S.y,S.z,0,-.01,0];K[5]=[1,o.x,o.y,o.z,...KEYS[5].slice(4)];
@@ -84,7 +89,7 @@ export class Walk{
   focusOff(){this.focus=null;this.lab=null;this.g.hud?.focus?.(null,0)}
   gather(){const g=this.g,l=[];for(const o of[g.rig,g.stops,g.needs,g.cargo,g.home,g.gun]){const s=o?.spots?.();if(s)l.push(...s)}
     const w=g.carG.localToWorld(V(.84,1.12,-.1));l.push({id:'enter',pos:w,r:.3,max:2.3,label:touch.on?'Arabaya bin':'Arabaya bin (F)',act:()=>this.enter()});
-    for(const i of this.ground){const p=i.m.position;if(Math.hypot(p.x-this.x,p.z-this.z)<3)l.push({id:'yer',pos:V(p.x,p.y+ITEMS[i.id].size[1]/2,p.z),r:.35,label:(ITEMS[i.id].acc||ITEMS[i.id].name)+' al',on:()=>!this._h,act:()=>{if(this.give(i.id)){g.scene.remove(i.m);this.ground.splice(this.ground.indexOf(i),1)}}})}return l}
+    l.push(...g.oda?.kapilar()||[]);for(const i of this.ground){const p=i.m.position;if(Math.hypot(p.x-this.x,p.z-this.z)<3)l.push({id:'yer',pos:V(p.x,p.y+ITEMS[i.id].size[1]/2,p.z),r:.35,label:(ITEMS[i.id].acc||ITEMS[i.id].name)+' al',on:()=>!this._h,act:()=>{if(this.give(i.id)){g.scene.remove(i.m);this.ground.splice(this.ground.indexOf(i),1)}}})}return l}
   pick(){const c=this.g.cam.position,f=V(0,0,-1).applyQuaternion(this.g.cam.quaternion),v=V(0,0,0);let best=null,bk=1;
     for(const s of this.gather()){v.copy(s.pos).sub(c);const D=v.length();if(D>(s.max||2.4)||s.on&&!s.on(this.g))continue;const al=v.dot(f);if(al<=0)continue;const k=Math.sqrt(Math.max(0,D*D-al*al))/((s.r||.35)*1.15+.04);if(k<bk){bk=k;best=s}}return best}
   interact(dt){const g=this.g,down=this.press||!!g.keys.KeyE;this.n=(this.n||0)+1;
@@ -94,10 +99,11 @@ export class Walk{
     this.hit=false;const f=this.focus,l=f?(typeof f.label==='function'?f.label():f.label):null;if(l!==this.lab||k!==this.lk){this.lab=l;this.lk=k;g.hud?.focus?.(l,k)}}
   // main'in keydown'ı çağırır; true dönerse tuş tüketildi
   key(c){if(this.mode==='drive')return c==='KeyF'&&this.g.car.v<.6?this.exit(this.g.camMode??window.G?.mode??0):false;
-    if(this.mode==='out'){if(c==='KeyE')this.hit=true;else if(c==='Space')this.hop=true;else if(c==='KeyG')this.drop();else if(c==='KeyF'){const p=this.g.carG.worldToLocal(V(this.x,this.y,this.z));if(p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9)this.enter();else this.g.toast?.('Binmek için sürücü kapısına git.',2)}}
+    if(this.mode==='yolcu'&&c==='KeyF'){this.g.oda.in_();return true}
+    if(this.mode==='out'){if(c==='KeyE'||c==='KeyF'&&this.focus?.id.startsWith('yan'))this.hit=true;else if(c==='Space')this.hop=true;else if(c==='KeyG')this.drop();else if(c==='KeyF'){const p=this.g.carG.worldToLocal(V(this.x,this.y,this.z));const U=k=>Math.hypot(k.pos.x-this.x,k.pos.z-this.z),yan=(this.g.oda?.kapilar()||[]).sort((a,b)=>U(a)-U(b))[0];if(p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9)this.enter();else if(yan&&U(yan)<1.8)yan.act();else this.g.toast?.('Binmek için sürücü kapısına git.',2)}}
     return/^(Key[QEFGCHBWASD]|Arrow|Space|Shift)/.test(c)}
   update(dt){const g=this.g;for(const i of this.ground){const p=i.m.position;if(p.y>i.gy){i.vy-=9.8*dt;p.y=Math.max(i.gy,p.y+i.vy*dt)}}
-    if(this.mode==='drive')return;if(this.mode!=='out'){this.move(dt);if(this.mode==='exit'&&this.t>this.in+OUT*.6||this.mode==='enter'&&this.t<this.in+OUT*.4){const p=g.cam.position,q=g.road.project(p.x,p.z,g.car.s);g.traffic.ped={x:p.x,z:p.z,s:q.s,d:q.d,vd:0}}else g.traffic.ped=null;return}
+    if(this.mode==='drive')return;if(this.mode==='yolcu')return this.yolcu(dt);if(this.mode!=='out'){this.move(dt);if(this.mode==='exit'&&this.t>this.in+OUT*.6||this.mode==='enter'&&this.t<this.in+OUT*.4){const p=g.cam.position,q=g.road.project(p.x,p.z,g.car.s);g.traffic.ped={x:p.x,z:p.z,s:q.s,d:q.d,vd:0}}else g.traffic.ped=null;return}
     this.walk(dt);this.shake*=Math.exp(-4*dt);this.dip=(this.dip||0)*Math.exp(-7*dt);const c=g.cam,b=clamp(this.sp/2),ph=this.step*Math.PI,sh=this.shake*.09,j=()=>(Math.random()-.5)*sh,sx=Math.sin(ph)*.012*b;
     c.up.set(0,1,0);c.position.set(this.x-Math.cos(this.yaw)*sx+j(),this.y+EYE-this.dip-(this.air?0:Math.abs(Math.cos(ph))*.026*b)+j(),this.z+Math.sin(this.yaw)*sx+j());face(this.yaw,this.pitch,sx*.18+j()*.6,c.quaternion);c.updateMatrixWorld();
     const h=this._h;if(h){h.t=Math.min(1,h.t+dt*2.8);const k=1-smooth(0,1,h.t);h.lp=damp(h.lp??this.pitch,this.pitch,14,dt);h.ly=(h.ly??this.yaw)+wrapPi(this.yaw-(h.ly??this.yaw))*(1-Math.exp(-14*dt));h.rig.position.copy(c.position);h.rig.quaternion.copy(face(h.ly,h.lp*.75));h.rig.translateY(-k*.4+Math.sin(ph*2)*.008*b);h.rig.translateX(Math.sin(ph)*.012*b)}

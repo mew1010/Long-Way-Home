@@ -124,7 +124,7 @@ export class Cargo{
     if(h){if(F&&this.open)o.push({id:'trunkput',pos:g.carG.localToWorld(V((F.x0+F.x1)/2,F.y+.15,(F.z0*2+F.z1)/3)),r:.55,label:'Bagaja koy',max:2.6,act:()=>{const m=h.mesh;if(this.put(h.id,m?m.getWorldPosition(new T.Vector3()):g.cam.position)){m?.removeFromParent();g.walk.held=null}}});return o}
     if(F&&this.open)this.list.forEach(b=>{if(b.a)return;const s=ITEMS[b.id].size;o.push({id:'cargo'+b.id+this.list.indexOf(b),pos:g.carG.localToWorld(V(b.x,F.y+b.y+s[1]*.6,b.z)),r:Math.max(.1,Math.max(...s)*.45),label:ITEMS[b.id].acc+' al',max:2.6,act:()=>{const i=this.list.indexOf(b);if(i>=0){this.take(i);g.walk.give(b.id)}}})});
     return o}
-  update(dt){const g=this.g,F=this.F;this.attach();this.grp.visible=(g.rig?.parts?.trunk?.v||0)>.02;if(!F)return;
+  update(dt){const g=this.g,F=this.F;this.attach();this.grp.visible=!g.oda?.bindi&&(g.rig?.parts?.trunk?.v||0)>.02;if(!F)return;
     if(g.car&&this.list.length&&!this.list.some(b=>b.a))for(let t=Math.min(dt,.1);t>0;t-=.02)slide(this.list,F,g.car.ay||0,g.car.ax||0,Math.min(t,.02)); // sıra: +x sol (ay), +z ileri (ax)
     for(const b of this.list){const m=b.m,a=b.a,j=jig(b);if(!a){m.position.set(b.x,b.y,b.z);m.rotation.set(0,b.ry+j,0);continue}
       const t0=a.t;a.t+=dt;if(a.fly){const k=clamp(a.t/T1),e=k*k*(3-2*k),u=clamp((a.t-T1)/(T2-T1));m.position.set(lerp(a.x,b.x,e),lerp(a.y,b.y,k*k)+Math.sin(k*PI)*.28+Math.sin(u*PI)*.022*(1-u*.5),lerp(a.z,b.z,e));m.rotation.set(Math.sin(k*PI)*.18+Math.sin(u*2*PI)*.02*(1-u),lerp(a.ry,b.ry+j,e),0);if(t0<T1&&a.t>=T1)g.audio?.play('place',.8);if(a.t>=T2){b.a=null;g.quests?.on('trunk',b.id)}}

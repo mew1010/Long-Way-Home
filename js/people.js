@@ -244,9 +244,10 @@ export class People{
     else if(sit){const y=p.seat+.19;ik(B,3,4,11,A2,ARM[0],.115,y+.02,.27,1,-.3,-.6);
       if(p.cup){const c=(t+p.ph)%9;p.sip=sm(0,1,c)*sm(3.2,2.2,c);const s=p.sip,m=B[2].matrixWorld;_t.set(-.092,-.015,.172).applyMatrix4(m);const X=lerp(-.13,_t.x,s),Y=lerp(y+.13,_t.y,s),Z=lerp(.3,_t.z,s);ik(B,5,6,12,A2,ARM[1],X,Y-.02*Math.sin(s*3.14),Z+.05*Math.sin(s*3.14),-.6,-1,-.1,QF.setFromEuler(EU.set(-1.5,lerp(.3,1.25+p.look,s),0,'YXZ')))}
       else ik(B,5,6,12,A2,ARM[1],-.115,y+.02,.27,-1,-.3,-.6)}
+    else if(p.tasi){ik(B,3,4,11,A2,ARM[0],p.tasi,1.02,.32,1,-.7,-.5);ik(B,5,6,12,A2,ARM[1],-p.tasi,1.02,.32,-1,-.7,-.5)}
     else{rot(3,-swing+.02+br*.01,0,-.01+ws*.015);rot(4,-.16-sp*.25);rot(5,swing+.02+br*.01,0,.01+ws*.015);rot(6,-.16-sp*.25)}
     // el sallama (sürekli ya da selam)
-    const wv=ps==='wave'?1:p.cup||ps==='work'||ps==='lean'?0:hi;if(wv>.01){const a=B[5].quaternion.clone(),b=B[6].quaternion.clone(),c=B[12].quaternion.clone(),s=Math.sin(t*7.5),H=ps==='wave'?1.66:1.5;ik(B,5,6,12,A2,ARM[1],-.33-s*.05,H,.17,-.7,-1,-.1,QF.copy(WAVE).premultiply(_r.setFromEuler(EU.set(0,0,s*.28))));B[5].quaternion.slerpQuaternions(a,B[5].quaternion.clone(),wv);B[6].quaternion.slerpQuaternions(b,B[6].quaternion.clone(),wv);B[12].quaternion.slerpQuaternions(c,B[12].quaternion.clone(),wv)}}
+    const wv=ps==='wave'?1:p.cup||p.tasi||ps==='work'||ps==='lean'?0:hi;if(wv>.01){const a=B[5].quaternion.clone(),b=B[6].quaternion.clone(),c=B[12].quaternion.clone(),s=Math.sin(t*7.5),H=ps==='wave'?1.66:1.5;ik(B,5,6,12,A2,ARM[1],-.33-s*.05,H,.17,-.7,-1,-.1,QF.copy(WAVE).premultiply(_r.setFromEuler(EU.set(0,0,s*.28))));B[5].quaternion.slerpQuaternions(a,B[5].quaternion.clone(),wv);B[6].quaternion.slerpQuaternions(b,B[6].quaternion.clone(),wv);B[12].quaternion.slerpQuaternions(c,B[12].quaternion.clone(),wv)}}
   pet(p,see){
     const B=p.B,t=p.t,cat=p.kind==='cat',sit=p.pose==='sit',sp=p.pose==='walk'?p.sp||0:0,h=B[0],L=.19,br=Math.sin(t*(cat?2:3.2))*.004;let e=0;
     if(sit){h.position.set(0,.16,-.13);e=.72;h.rotation.x=-e}h.position.y+=br+sp*.008*Math.sin(p.gait*18);B[1].rotation.x=sit?.12:0;

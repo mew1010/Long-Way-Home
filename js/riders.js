@@ -20,6 +20,7 @@ const G1='#141517',LOOK={
   m1:{hair:'#2a1c15',style:'short',beard:1,top:'#4a2f22',bot:'#2c3a55',helm:'#22242a',trim:'#33211a',shades:1},
   m2:{top:'#39424c',bot:'#23262b',helm:'#eceae4',full:1,trim:'#e3a72f'},
   m3:{fem:1,hair:'#4a2a1a',style:'bob',top:'#7a2430',bot:'#1f2024',helm:'#efe2c4',trim:'#efe2c4',glass:1},
+  musteri0:KINDS.musteri0,musteri1:KINDS.musteri1,musteri2:KINDS.musteri2,
   m4:{belly:.4,hair:'#6d6661',style:'short',mus:1,top:'#53604a',bot:'#4a4238',helm:'#2f5d8a',trim:'#c9b37a'}};
 const DR=['emre','selin','hasan','fatma','kemal','deniz','zeynep','murat'],MO=['m0','m1','m2','m3','m4'],KID=['can','elif'];
 const gE=s=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V(0,s,0),V(0,0,-1),V(-s,0,0))); // gidonu üstten kavrayan el
@@ -108,8 +109,8 @@ export function board(v,r){const old=v.mesh.userData.crew;old?.removeFromParent(
   M??=mat({snow:.1});const G=new T.Group(),L=[],put=(n,mode,x,y,z,sz=1)=>L.push(body(G,n,mode,x,y,z,sz,r));
   if(moto){const n=r.pick(MO),h=make(n,'m',1).hp;put(n,'m',h.x,h.y,h.z);v.spin=m.spokes.map(z=>{const w=new T.Mesh(MW,M);w.position.set(0,.32,z);w.castShadow=true;G.add(w);return w})}
   else if(tr){const h=make('ciftci','t',1).hp;put('ciftci','t',0,1.5+(h.y-.95)*.92,-.78,.92)}
-  else{const y=k=>s.y-.265*k,d=v.k==='police'?'polis':r.pick(DR),k=.94;put(d,'d',s.x,y(k),s.z,k);if(v.k==='police'||r.chance(.5)){const n=v.k==='police'?'polis':r.pick(['selin','hasan','fatma','emre','zeynep'].filter(q=>q!==d));put(n,'y',-s.x,y(.92),s.z,.92)}
-    if(s.rear!==undefined&&v.k!=='police'&&r.chance(.35))put(r.pick(KID),'y',r.chance(.5)?.32:-.32,Math.min(s.belt+.1,s.y-.2),s.rear,.74)}
+  else{const y=k=>s.y-.265*k,d=v.kim||(v.k==='police'?'polis':r.pick(DR)),k=.94;put(d,'d',s.x,y(k),s.z,k);if(!v.kim&&(v.k==='police'||r.chance(.5))){const n=v.k==='police'?'polis':r.pick(['selin','hasan','fatma','emre','zeynep'].filter(q=>q!==d));put(n,'y',-s.x,y(.92),s.z,.92)}
+    if(s.rear!==undefined&&!v.kim&&v.k!=='police'&&r.chance(.35))put(r.pick(KID),'y',r.chance(.5)?.32:-.32,Math.min(s.belt+.1,s.y-.2),s.rear,.74)}
   v.wv=null;v.met=false;v.roll=0;v.mesh.add(G);v.mesh.userData.crew=G;v.crew={G,L}}
 const smo=(a,b,x)=>sm(0,.35,x-a)*sm(0,.35,b-x);
 // v: araç, far: kamera uzaklığının karesi, t: trafik saati, k: yol eğriliği (araç yönünde, sol +)
