@@ -227,7 +227,7 @@ const istasyon=k=>{const b=(...a)=>k.b(...a),D=-19.3,TW='#8d9996',FY='#99a19e',I
   k.shop({x:0,z:-11,w:22,d:8.3,h:3.2,dx:0,dw:2,wall:'#d9d5ca',trim:'#a8322a',floor:'#a5a094',roof:0});k.c.low.push({...k.wl(0,-15.1),h:k.ry,hw:11,hl:4.2,t:k.y+.05});
   k.text('MARKET',-6.4,2.62,-10.86,2.6,.42,'#f4f1e6','#a8322a');k.text('WC',7.9,2.62,-10.86,1.1,.42,'#1f5fa8','#fff');k.text('ÇAY · TOST · KAHVE',-2.9,2.62,-10.86,2.6,.42,'#a8322a','#fff');
   // market bölümü ile tuvalet arası duvar, geçiş ağzı önde
-  const wall=(x,z,w,d,cl=IN)=>{k.solid(x,.04,z,w,3.1,d,cl,7)};wall(4.9,-16.4,.12,5.8);b(4.9,2.2,-12.4,.12,.95,2.3,IN,7);k.text('TUVALETLER  →',4.82,2.6,-12.4,1.7,.4,'#1f5fa8','#fff',-Math.PI/2);
+  const wall=(x,z,w,d,cl=IN)=>{k.solid(x,.04,z,w,3.16,d,cl,7)};wall(4.9,-16.4,.12,5.8);b(4.9,2.2,-12.25,.12,.98,2.5,IN,7);k.text('TUVALETLER  →',4.82,2.6,-12.4,1.7,.4,'#1f5fa8','#fff',-Math.PI/2);
   // araba ürünleri: sol duvar
   k.shelf(-10.5,-15.2,6.6,4,1,1,[1,2]);const A=(id,t,z,y,n)=>k.item(id,t,-10.42,y,z,n,Math.PI/2);A('oil','Motor yağı al',-13,1.02,4);A('antifreeze','Antifriz al',-14.7,1.02,4);A('washer','Cam suyu al',-16.3,1.02,4);A('halat','Çekme halatı al',-13.1,.58,1);A('bidon','Dolu benzin bidonu al',-14.8,.58,2);A('water','Su al',-16.6,.58,4);k.text('OTO BAKIM',-10.55,2.25,-15.2,2.4,.4,'#a8322a','#fff',Math.PI/2);
   // orta raflar, arka duvar, içecek dolabı
