@@ -89,43 +89,44 @@ export const innerMat=()=>new T.ShaderMaterial({side:T.BackSide,transparent:true
     if(uWipe.w>.5&&r>=.1&&r<=.575&&n>=0.&&n<=1.){float x=acos(1.-2.*n)/3.1416*uWipe.z*.5,a=uWipe.x-uWipe.z+x,b=uWipe.x-x;s=min(s,a>=0.?a:b>=0.?b:uWipe.x+uWipe.y-uWipe.z+x);}}}return vec2(clamp(s/2.8,0.,1.),arcEdge);}
   ${DROP}${PILE}
   #ifndef LITE
-  // akan yağmur damlası + ince su izi (hızla ön camda yukarı/yan camda arkaya sürüklenir)
-  vec3 flowDrops(vec2 uv,float dens,float spd,float t){
+  // akan yağmur damlası + ince su izi (hızla ön camda yukarı, yan camda rüzgârla arkaya sürüklenir)
+  vec3 flowDrops(vec2 uv,float dens,float spd,float t,float front){
     if(dens<.02)return vec3(0.);
-    vec2 sc=vec2(15.,5.8),p=uv*sc;
-    float dir=mix(-1.,1.,smoothstep(6.,22.,spd)); // dururken yerçekimiyle aşağı, hızlıyken hava akımıyla yukarı
-    float vy=mix(.42,1.55,smoothstep(2.,26.,spd))*dir;
-    vec2 colId=floor(vec2(p.x,0.));
+    vec2 sc=front>.5?vec2(26.,10.5):vec2(10.5,24.);
+    vec2 p=uv*sc;
+    float dir=front>.5?mix(-1.,1.,smoothstep(7.,22.,spd)):-1.;
+    float vy=mix(.38,1.45,smoothstep(2.,26.,spd))*dir;
+    vec2 colId=front>.5?floor(vec2(p.x,0.)):floor(vec2(0.,p.y));
     vec4 hc=textureLod(uN,(colId*vec2(17.,31.)+.5)/256.,0.);
-    p.y-=t*vy*(.65+.7*hc.r)+hc.g*12.;
+    if(front>.5)p.y-=t*vy*(.65+.7*hc.r)+hc.g*12.;else p.x-=t*vy*(.65+.7*hc.r)+hc.g*12.;
     vec2 id=floor(p),f=fract(p)-.5;
     vec4 h=textureLod(uN,(id*vec2(11.,23.)+.5)/256.,0.);
-    float ok=step(1.-dens*.72,h.r);if(ok<.5)return vec3(0.);
-    float wig=sin((uv.y*16.+h.b*6.28))*0.16;
-    float yOff=sin(t*(1.8+h.g*2.)+h.b*6.28)*.18;
-    vec2 dp=(f-vec2((h.g-.5)*.45+wig,yOff))*vec2(1.,sc.x/sc.y);
-    float rad=mix(.14,.26,h.a);
-    float dropM=smoothstep(rad,rad*.52,length(dp));
-    // damlanın arkasında kalan ıslak ince iz
-    float behind=(f.y-yOff)*(-dir);
-    float trail=smoothstep(rad*.52,rad*.1,abs(dp.x))*smoothstep(0.,.06,behind)*smoothstep(.58,.02,behind)*.42;
+    if(h.r<1.-dens*.72)return vec3(0.);
+    float wig=sin(((front>.5?uv.y:uv.x)*22.+h.b*6.28))*.14;
+    float off=sin(t*(1.7+h.g*1.8)+h.b*6.28)*.16;
+    vec2 dp=front>.5?(f-vec2((h.g-.5)*.42+wig,off))*vec2(1.,sc.x/sc.y):(f-vec2(off,(h.g-.5)*.42+wig))*vec2(sc.y/sc.x,1.);
+    float rad=mix(.11,.19,h.a);
+    float dropM=smoothstep(rad,rad*.45,length(dp));
+    float behind=((front>.5?f.y:f.x)-off)*(-dir);
+    float crossD=front>.5?abs(dp.x):abs(dp.y);
+    float trail=smoothstep(rad*.46,rad*.08,crossD)*smoothstep(0.,.05,behind)*smoothstep(.62,.02,behind)*.36;
     float m=max(dropM,trail);
-    vec2 nrm=mix(vec2(dp.x*.4,0.),dp/max(rad,.05),dropM);
+    vec2 nrm=mix(front>.5?vec2(dp.x*.35,0.):vec2(0.,dp.y*.35),dp/max(rad,.04),dropM);
     return vec3(nrm,m);
   }
   // karda sıcak cama düşüp eriyen kar tanesi (beyaz buz çekirdeği -> eriyen şeffaf damla)
   vec4 meltSnow(vec2 uv,float amt,float t){
     if(amt<.02)return vec4(0.);
-    vec2 q=uv*22.,id=floor(q),f=fract(q)-.5;
+    vec2 q=uv*26.,id=floor(q),f=fract(q)-.5;
     vec4 h=textureLod(uN,(id*vec2(19.,13.)+.5)/256.,0.);
     if(h.r<1.-amt*.62)return vec4(0.);
     float life=fract(t*(.18+.16*h.g)+h.b); // 0..0.38 taze kar, 0.38..0.88 eriyip damla olur, 0.88..1 kayar
     vec2 p=f-(vec2(h.g,h.a)-.5)*.38;p.y+=max(0.,life-.45)*.35;
     float r=length(p),ang=atan(p.y,p.x)+h.b*6.28;
-    float icyR=mix(.24,.08,smoothstep(.2,.7,life))*(.82+.18*cos(ang*6.));
-    float wetR=mix(.18,.28,smoothstep(.25,.75,life))*smoothstep(1.,.82,life);
+    float icyR=mix(.22,.07,smoothstep(.2,.7,life))*(.82+.18*cos(ang*6.));
+    float wetR=mix(.16,.24,smoothstep(.25,.75,life))*smoothstep(1.,.82,life);
     float ice=smoothstep(icyR,icyR*.25,r)*(1.-smoothstep(.35,.72,life));
-    float wet=smoothstep(wetR,wetR*.55,r)*smoothstep(.18,.48,life);
+    float wet=smoothstep(wetR,wetR*.52,r)*smoothstep(.18,.48,life);
     return vec4(p/max(wetR,.05),wet,ice);
   }
   #endif
@@ -138,26 +139,28 @@ export const innerMat=()=>new T.ShaderMaterial({side:T.BackSide,transparent:true
     float rainAmt=max(uRain,uWet*(1.-uSnow)*.72);
     if(rainAmt>.04){
       float clearK=smoothstep(.02,.16,wp);
-      vec2 spUv=vF>.5?vL.xy:vec2(vL.x-uTime*min(uSpeed,25.)*.012,vL.y);
-      vec3 q=drops(spUv+vec2(0.,-uTime*.004),rainAmt*.85*wp);
+      vec2 spUv=vF>.5?vL.xy:vec2(vL.x-uTime*min(uSpeed,25.)*.01,vL.y);
+      vec3 q=drops(spUv*1.35+vec2(0.,-uTime*.003),rainAmt*.78*wp);
       #ifndef LITE
-      vec3 fl=flowDrops(vF>.5?vL.xy:vec2(vL.y,vL.x),rainAmt*smoothstep(.06,.35,wp),vF>.5?uSpeed:uSpeed*.65,uTime);
-      vec3 q2=drops(spUv*1.65+vec2(.37,-uTime*.003),rainAmt*.55*wp);
-      float dm=clamp(max(max(q.z,fl.z),q2.z*.75)*clearK,0.,1.);
-      vec2 dn=fl.z>q.z?fl.xy:(q.z>=q2.z*.75?q.xy:q2.xy);
+      vec3 fl=flowDrops(vL.xy,rainAmt*smoothstep(.05,.32,wp),uSpeed,uTime,vF);
+      vec3 q2=drops(spUv*2.15+vec2(.37,-uTime*.002),rainAmt*.52*wp);
+      float dm=clamp(max(max(q.z*.85,fl.z),q2.z*.65)*clearK,0.,1.);
+      vec2 dn=fl.z>q.z*.85?fl.xy:(q.z*.85>=q2.z*.65?q.xy:q2.xy);
       // silecek geçtikten hemen sonraki ince buğu şeridi ve yay kenarı su çizgisi
-      float smear=vF>.5&&uWipe.w>.5?exp(-wp*14.)*.14*rainAmt:0.;
-      float ridge=arcEdge*rainAmt*.48;
-      // damla içi optik kırılma: altta parlak gökyüzü/far kostiği, üstte koyu kenar + keskin yansıma
-      float lensHi=smoothstep(.18,.88,dn.y),lensLo=smoothstep(-.2,-.88,dn.y),spec=smoothstep(.76,.98,1.-length(dn-vec2(-.22,-.34)));
-      vec3 refrDay=mix(uHor*.16,uHor*1.12+uTop*.22,lensHi)+uSC*spec*.7*(1.-uNight);
-      vec3 refrNight=vec3(.06,.08,.12)*(1.-lensHi)+vec3(1.,.86,.62)*(.55*lensHi+.75*spec)+vec3(.75,.88,1.)*lensLo*.25;
+      float smear=vF>.5&&uWipe.w>.5?exp(-wp*14.)*.11*rainAmt:0.;
+      float ridge=arcEdge*rainAmt*.34;
+      // saydam su damlası mercek kırılması: kara benek değil, parlak kenar + gök/far parlaması
+      float rimK=smoothstep(.35,.95,length(dn));
+      float lensHi=smoothstep(.12,.88,dn.y),spec=smoothstep(.72,.98,1.-length(dn-vec2(-.22,-.32)));
+      vec3 refrDay=mix(uHor*.58,uHor*1.18+vec3(.14),lensHi*.75+rimK*.25)+mix(vec3(.92),uSC,.5)*spec*.78*(1.-uNight);
+      vec3 refrNight=vec3(.09,.12,.17)*(1.-lensHi)+vec3(1.,.88,.66)*(.62*lensHi+.88*spec)+vec3(.65,.82,1.)*rimK*.22;
       vec3 dropCol=mix(refrDay,refrNight,uNight)*uEnv;
-      float l=dm*.66+ridge*.42+smear;
-      c+=dropCol*(dm*.66)+(uHor*.75+vec3(.6,.52,.38)*uNight)*uEnv*(ridge*.42+smear);
+      float da=dm*mix(.34,.52,rimK*.5+spec*.5+uNight*.25);
+      float l=da+ridge*.32+smear;
+      c+=dropCol*da+(uHor*.85+vec3(.7,.58,.42)*uNight)*uEnv*(ridge*.32+smear);
       a+=l;
       #else
-      float l=q.z*.5*clearK;vec3 rim=mix(uHor*.95,uHor*.12,smoothstep(-.7,.8,q.y))+vec3(.35,.26,.16)*uNight*smoothstep(.35,.9,q.y);c+=rim*uEnv*l;a+=l;
+      float l=q.z*.45*clearK;vec3 rim=mix(uHor*.95,uHor*.4,smoothstep(-.7,.8,q.y))+vec3(.35,.26,.16)*uNight*smoothstep(.35,.9,q.y);c+=rim*uEnv*l;a+=l;
       #endif
     }
     if(uSnow>.05){

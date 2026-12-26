@@ -543,4 +543,125 @@ export class GFX{
   }
   dispose(){this.env?.dispose();this.refl?.dispose();this.post?.dispose();U.uPlanarAmt.value=0;U.uBloom.value=0;U.uReflTex.value=dummyTex()}
 }
+// 6) Tek InstancedMesh ile tekerlek su/kar savrulması (kendi araba + trafik) ve soğukta egzoz buharı
+const _spPos=V();
+export class Spray{
+  constructor(scene,tier){
+    this.max=tier==='low'?0:tier==='high'?320:180;
+    this.list=[];this.acc=0;this.exAcc=0;this.trAcc=0;
+    if(!this.max){this.mesh=null;return}
+    const g=new T.PlaneGeometry(1,1);
+    this.aPos=new Float32Array(this.max*3);
+    this.aDat=new Float32Array(this.max*4); // (age01, kind: 0 su / 1 kar / 2 buhar, size, rot)
+    this.aTint=new Float32Array(this.max*3);
+    g.setAttribute('aPos',new T.InstancedBufferAttribute(this.aPos,3).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('aDat',new T.InstancedBufferAttribute(this.aDat,4).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('aTint',new T.InstancedBufferAttribute(this.aTint,3).setUsage(T.DynamicDrawUsage));
+    this.mat=new T.ShaderMaterial({
+      transparent:true,depthWrite:false,fog:false,
+      uniforms:{uN:U.uN,uHor:U.uHor,uNight:U.uNight,uEnv:U.uEnv,uOff:{value:V()}},
+      vertexShader:`attribute vec3 aPos,aTint;attribute vec4 aDat;uniform vec3 uOff;varying vec2 vUv;varying vec4 vDat;varying vec3 vTint;varying float vDist;
+      void main(){
+        vUv=uv;vDat=aDat;vTint=aTint;
+        float age=aDat.x,sz=aDat.z*(.48+age*1.38),ang=aDat.w+age*1.4;
+        float c=cos(ang),s=sin(ang);vec2 q=vec2(position.x*c-position.y*s,position.x*s+position.y*c)*sz;
+        vec4 mv=viewMatrix*vec4(aPos+uOff,1.);vDist=-mv.z;
+        mv.xy+=q;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`uniform sampler2D uN;uniform vec3 uHor;uniform float uNight,uEnv;varying vec2 vUv;varying vec4 vDat;varying vec3 vTint;varying float vDist;
+      void main(){
+        float age=vDat.x,kind=vDat.y;
+        vec2 p=vUv-.5;float r=length(p);if(r>.5)discard;
+        float nz=texture2D(uN,vUv*.85+vec2(vDat.w*.17,age*.22)).g;
+        float wisp=smoothstep(.5,.06,r*(.86+.32*nz));
+        float envA=smoothstep(0.,.14,age)*pow(max(0.,1.-age),kind>1.5?1.35:1.6);
+        float nearF=smoothstep(.9,2.2,vDist),farF=smoothstep(105.,35.,vDist);
+        float baseOp=kind>1.5?.34:kind>.5?.52:.38;
+        float a=wisp*envA*nearF*farF*baseOp;
+        if(a<.008)discard;
+        vec3 baseC=kind>1.5?vec3(.88,.91,.95):kind>.5?vec3(.86,.9,.96):vec3(.72,.78,.84);
+        vec3 col=baseC*mix(max(uHor,vec3(.32)),vec3(.13,.16,.22),uNight)*uEnv+vTint;
+        gl_FragColor=vec4(col,a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+    });
+    this.mesh=new T.InstancedMesh(g,this.mat,this.max);
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=6;this.mesh.count=0;
+    scene.add(this.mesh);
+  }
+  emit(x,y,z,vx,vy,vz,life,size,kind,tr=0,tg=0,tb=0){
+    if(this.list.length>=this.max)this.list.shift();
+    this.list.push({x,y,z,vx,vy,vz,t:0,life,size,kind,rot:Math.random()*6.283,tr,tg,tb});
+  }
+  update(dt,car,rig,traffic,sky,cam,carG){
+    if(!this.mesh)return;
+    const wet=sky.wet||0,snow=sky.cover||0,spray=Math.max(wet,snow),isSnow=snow>wet*.75?1:0;
+    const temp=sky.info?.temp??15,cold=temp<=7||sky.cold||snow>.1;
+    const nt=U.uNight.value,tun=!!car.road?.tun;
+    if(dt>0){
+      // 1) Kendi aracımızın tekerlek su/kar savrulması
+      const sp=Math.abs(car.vf||0);
+      if(!tun&&spray>.16&&sp>4.2){
+        const rate=clamp((sp-4.2)/18)*spray*(this.max>200?46:26);
+        this.acc+=dt*rate;
+        const s=Math.sin(car.h),c=Math.cos(car.h),tailGlow=nt*(car.brk>.1?.32:car.lights?.11:0);
+        while(this.acc>=1){
+          this.acc-=1;
+          const wi=Math.random()<.68?(Math.random()<.5?2:3):(Math.random()<.5?0:1);
+          const w=rig.wheels[wi];if(!w)break;
+          const lx=w.x+(Math.random()-.5)*.14,lz=w.z-.28-Math.random()*.18;
+          const wx=car.x+lx*c+lz*s,wz=car.z-lx*s+lz*c,wy=(car.wy?car.wy[wi]:car.y)+.12+Math.random()*.1;
+          const side=Math.sign(w.x)*(.25+Math.random()*.65),back=sp*.42;
+          this.emit(wx,wy,wz,car.vx*.42+side*c-s*back*.12,.55+sp*.055+Math.random()*.55,car.vz*.42-side*s-c*back*.12,.38+Math.random()*.28,(.55+sp*.024)*(isSnow?.92:1.12),isSnow,wi>=2?tailGlow:0,0,0);
+        }
+      }
+      // 2) Trafik araçlarının (özellikle ağır TIR/otobüslerin) tekerlek savrulması
+      if(!tun&&spray>.18&&traffic?.v?.length){
+        this.trAcc+=dt*(this.max>200?36:18)*spray;
+        while(this.trAcc>=1){
+          this.trAcc-=1;
+          const cand=traffic.v.filter(v=>v.P&&!v.gizli&&!v.free&&v.v>5.5&&(v.P.x-cam.x)**2+(v.P.z-cam.z)**2<68*68);
+          if(!cand.length)break;
+          const v=cand[Math.random()*cand.length|0],P=v.P,s=Math.sin(P.h),c=Math.cos(P.h);
+          const hv=v.heavy?1:0,side=(Math.random()<.5?1:-1)*(v.W*.46),rear=-(v.tr?v.hitch+v.tr.back*.82:v.m.L*.36);
+          const wx=P.x+side*c+rear*s,wz=P.z-side*s+rear*c,wy=P.y+.18+Math.random()*(hv?.35:.12);
+          const k=clamp(v.v/24);
+          this.emit(wx,wy,wz,s*v.v*.32+(Math.random()-.5)*1.2,.6+k*(hv?1.8:.9)+Math.random()*.5,c*v.v*.32+(Math.random()-.5)*1.2,.45+hv*.35+Math.random()*.25,(.75+hv*.95+k*.65),isSnow,nt*(v.brake?.18:.05),0,0);
+        }
+      }
+      // 3) Soğuk havada kendi aracımızın egzoz buharı (rölantide yoğun ve yükselen, hızda geriye uzayan)
+      const engOn=car.rpm>420&&car.hp>0&&car.fuel>0;
+      if(cold&&engOn&&carG){
+        const cAmt=clamp((8-temp)/9+snow*.4,.25,1),idle=clamp(1-sp/10);
+        this.exAcc+=dt*(5.5+idle*6.5)*cAmt;
+        while(this.exAcc>=1){
+          this.exAcc-=1;
+          _spPos.set(-.5,.23,-2.34).applyMatrix4(carG.matrixWorld);
+          const s=Math.sin(car.h),c=Math.cos(car.h),jet=1.2+idle*.8+(car.thr||0)*1.6;
+          this.emit(_spPos.x,_spPos.y,_spPos.z,car.vx*.35-s*jet+(Math.random()-.5)*.35,.48+idle*.52+Math.random()*.3,car.vz*.35-c*jet+(Math.random()-.5)*.35,.65+idle*.55+Math.random()*.3,.26+idle*.18,2,nt*(car.brk?.14:car.lights?.06:0),0,0);
+        }
+      }
+      // parçacık fiziği: hava direnci, hafif yükselme/sürüklenme
+      const drag=Math.exp(-2.6*dt);
+      for(let i=this.list.length-1;i>=0;i--){
+        const p=this.list[i];p.t+=dt;
+        if(p.t>=p.life){this.list.splice(i,1);continue}
+        p.vx*=drag;p.vz*=drag;
+        p.vy+=(p.kind===2?.55:-2.4)*dt;
+        p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+      }
+    }
+    const n=this.list.length;
+    this.mat.uniforms.uOff.value.set(cam.x,cam.y,cam.z);
+    for(let i=0;i<n;i++){
+      const p=this.list[i],o3=i*3,o4=i*4;
+      this.aPos[o3]=p.x-cam.x;this.aPos[o3+1]=p.y-cam.y;this.aPos[o3+2]=p.z-cam.z;
+      this.aDat[o4]=p.t/p.life;this.aDat[o4+1]=p.kind;this.aDat[o4+2]=p.size;this.aDat[o4+3]=p.rot;
+      this.aTint[o3]=p.tr;this.aTint[o3+1]=p.tg;this.aTint[o3+2]=p.tb;
+    }
+    this.mesh.count=n;this.mesh.visible=n>0;
+    if(n>0){this.mesh.geometry.attributes.aPos.needsUpdate=this.mesh.geometry.attributes.aDat.needsUpdate=this.mesh.geometry.attributes.aTint.needsUpdate=true}
+  }
+  dispose(){if(!this.mesh)return;this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mat.dispose();this.mesh.dispose();this.mesh=null;this.list.length=0}
+}
 if(typeof document!=='undefined'){U.uPBR.value=makePBR();U.uReflTex.value=dummyTex()}

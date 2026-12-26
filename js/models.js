@@ -20,11 +20,11 @@ const lamps=(g,o)=>{const{L,W,yl,lw=.36,lh=.17,ty=yl,tw=lw,th=lh,round}=o,f=L/2+
 // plaka sacı; yazı js/plate.js'ten gelir. Dönen liste araç yerelinde plaka yerleri
 const plate=(g,L,y,o=.03,dz=0)=>[1,-1].map(e=>{const z=e*(L/2+o+dz);g.box(0,y-.012,z-e*.004,.67,.164,.02,'#17181a');g.box(0,y,z+e*.004,.64,.14,.016,'#eeeee8');return[0,y+.07,z+e*.0145,e>0?0:Math.PI,.64]});
 // tekerlek yuvası: o ana kadarki sacı çamurluk kemeriyle keser, içine koyu davlumbaz koyar
-function wells(g,ws,W,low=.3){const n=12,seen=new Set();for(const w of ws){if(seen.has(w.z))continue;seen.add(w.z);const R=w.r*1.13,cy=w.r*.95,H=[[1,0,R],[-1,0,R],...Array.from({length:n},(_,i)=>{const t=(i+.5)/n*Math.PI;return[Math.cos(t),Math.sin(t),R*Math.cos(Math.PI/n/2)]})],P=g.p,N=g.n,C=g.c,E=g.e;g.p=[];g.n=[];g.c=[];g.e=[];
+function wells(g,ws,W,low=.3,pad=.12){const n=12,seen=new Set();for(const w of ws){if(seen.has(w.z))continue;seen.add(w.z);const R=w.r*1.13,cy=w.r*.95,H=[[1,0,R],[-1,0,R],...Array.from({length:n},(_,i)=>{const t=(i+.5)/n*Math.PI;return[Math.cos(t),Math.sin(t),R*Math.cos(Math.PI/n/2)]})],P=g.p,N=g.n,C=g.c,E=g.e;g.p=[];g.n=[];g.c=[];g.e=[];
     const put=(v,i)=>{for(let k=1;k<v.length-1;k++)for(const q of[v[0],v[k],v[k+1]]){g.p.push(...q);g.n.push(N[i*3],N[i*3+1],N[i*3+2]);g.c.push(C[i*3],C[i*3+1],C[i*3+2]);g.e.push(E[i])}};
     const cut=(v,[a,b,c],s)=>{const d=v.map(q=>s*(a*(q[2]-w.z)+b*(q[1]-cy)-c)),o=[];v.forEach((q,i)=>{const j=(i+1)%v.length;if(d[i]>=0)o.push(q);if(d[i]*d[j]<0){const t=d[i]/(d[i]-d[j]);o.push(q.map((x,k)=>x+(v[j][k]-x)*t))}});return o};
     for(let i=0;i<E.length;i+=3){const T0=[0,1,2].map(k=>P.slice((i+k)*3,(i+k)*3+3));let v=T0;const out=[];for(const h of H){const a=cut(v,h,1);if(a.length>2)out.push(a);v=cut(v,h,-1);if(v.length<3)break}if(v.length<3)put(T0,i);else for(const a of out)put(a,i)}}
-  for(const w of ws){const s=Math.sign(w.x),R=w.r*1.13,cy=w.r*.95,x0=s*(W/2-.004),x1=s*(W/2-w.w-.12),K=[[R,low-cy],...Array.from({length:n+1},(_,i)=>[Math.cos(i/n*Math.PI)*R,Math.sin(i/n*Math.PI)*R]),[-R,low-cy]],q=(k,x)=>V(x,cy+k[1],w.z+k[0]);
+  for(const w of ws){const s=Math.sign(w.x),R=w.r*1.13,cy=w.r*.95,x0=s*(W/2-.004),x1=s*(W/2-w.w-pad),K=[[R,low-cy],...Array.from({length:n+1},(_,i)=>[Math.cos(i/n*Math.PI)*R,Math.sin(i/n*Math.PI)*R]),[-R,low-cy]],q=(k,x)=>V(x,cy+k[1],w.z+k[0]);
     for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1];g.quad(q(a,x0),q(b,x0),q(b,x1),q(a,x1),'#0d0e10',0,q([(a[0]+b[0])*3,(a[1]+b[1])*3],x0));g.tri(V(x1,cy,w.z),q(a,x1),q(b,x1),'#0a0b0c',0,V(0,cy,w.z))}}}
 const tubeZ=(g,x,y,z0,z1,r,col,n=10,ex=0)=>{disc(g,x,y,z0,r,z1,r,col,ex,n);for(const[z,o]of[[z0,1],[z1,-1]])for(let i=0;i<n;i++){const p=t=>V(x+Math.cos(t/n*6.2832)*r,y+Math.sin(t/n*6.2832)*r,z);g.tri(p(i),p(i+1),V(x,y,z),col,ex,V(x,y,z+o*Math.sign(z1-z0)))}};
 const ringZ=(g,x,y,z,e,r0,r1,col,ex=0,n=14)=>{for(let i=0;i<n;i++){const p=(t,r)=>V(x+Math.cos(t/n*6.2832)*r,y+Math.sin(t/n*6.2832)*r,z);g.quad(p(i,r0),p(i+1,r0),p(i+1,r1),p(i,r1),col,ex,V(x,y,z-e))}};
@@ -88,13 +88,13 @@ export function car(o){
   const g=new Geo(),{L,W,H,hood,belt,trunk=belt,clear=.24,c,r=.32,f=L*.31,b=-L*.29,roof='#ffffff',roofEx=5}=o,h=L/2;
   const st=[[-h,.93,trunk-.15],[-h+.1,.975,trunk-.03],[-h+.45,1,trunk],[c[0],1,belt],[c[3],1,belt],[h-.75,.99,hood],[h-.16,.97,hood-.06],[h,.925,hood-.17]];
   const zs=st.map(s=>s[0]),fk=curve(zs,st.map(s=>s[1])),fy=curve(zs,st.map(s=>s[2])),f0=curve(zs,st.map((s,i)=>i==0||i==7?clear+.1:clear)),body=z=>ring(W/2*fk(z),f0(z),fy(z));
-  const ws=wheels(L,W,r,f,b,o.ww),N=!o.rig;ws.forEach(w=>w.k=o.rim||0);g.loft(densify(zs).map(z=>({z,ring:body(z)})),'#ffffff',5);if(N)wells(g,ws,W,clear+.02);
+  const ws=wheels(L,W,r,f,b,o.ww),N=!o.rig;ws.forEach(w=>w.k=o.rim||0);g.loft(densify(zs).map(z=>({z,ring:body(z)})),'#ffffff',5);wells(g,ws,W,clear+.02,o.rig?-.01:.12);
   // kapı, kaput ve bagaj aralıkları
   if(o.rig)for(const z of[c[3]-.16,(c[0]+c[3])/2-.12,...(o.win===1?[]:[c[0]+.34])]){const A=body(z-.007),B=body(z+.007);for(const s of[1,-1])for(let k=1;k<6;k++)g.quad(V(s*(A[k][0]+.004),A[k][1],z-.007),V(s*(A[k+1][0]+.004),A[k+1][1],z-.007),V(s*(B[k+1][0]+.004),B[k+1][1],z+.007),V(s*(B[k][0]+.004),B[k][1],z+.007),'#0e0f11',0,V(0,A[k][1],z))}
   const strip=(x0,x1,z0,z1,col,ex=0,n=8)=>{for(let i=0;i<n;i++){const a=z0+(z1-z0)*i/n,b=z0+(z1-z0)*(i+1)/n,y=z=>fy(z)+.012;g.quad(V(x0,y(a),a),V(x1,y(a),a),V(x1,y(b),b),V(x0,y(b),b),col,ex,V(0,-9,0))}};
   for(const s of[1,-1])strip(s*W*.4-.006,s*W*.4+.006,c[3]+.04,h-.3,'#0e0f11');
   cabin(g,c,W,belt-.02,H,roof,roofEx,o);
-  arches(g,ws,W,'#ffffff',N);
+  arches(g,ws,W,'#ffffff',1);
   const bc=o.chrome?CH:N?'#ffffff':'#2a2d31',bx5=N&&!o.chrome?5:0;for(const e of[1,-1]){const pr=[[-.02,-.06],[.045,0],[.05,.07],[.04,.13],[-.02,.165]],bx=(u,k)=>{const a=Math.abs(u),q=Math.max(0,a-.8)/.2;return V(Math.sign(u)*W/2*(Math.min(a,.8)*1.03+.2*Math.sin(q*1.4)*1.03),clear+.04+pr[k][1],e*(h+.05+pr[k][0]-.36*q*q*q))},n=16,o=V(0,clear+.1,0);
     for(let i=0;i<n;i++)for(let k=0;k<4;k++){const a=i/n*2-1,b=(i+1)/n*2-1;g.quad(bx(a,k),bx(b,k),bx(b,k+1),bx(a,k+1),bc,bx5,o)}
     for(let i=0;i<n;i++){const a=i/n*2-1,b=(i+1)/n*2-1,t=e*.16;g.quad(bx(a,4),bx(b,4),bx(b,4).add(V(0,0,-t)),bx(a,4).add(V(0,0,-t)),bc,bx5,V(0,-9,0))}}
@@ -236,8 +236,8 @@ export function wheelGeo(k=0){const g=new Geo(),n=k===4?28:24,P=[[.65,.44],[.69,
     else if(k===4){ // klasik derin krom çemberli 8 delikli çelik/alaşım jant + fren diski ve kaliperi
       band(s,[.57,.45],[.53,.28],'#b8bec5',V(s*.35,0,0),11);band(s,[.53,.28],[.51,.14],'#141517');band(s,[.45,.17],[.18,.17],'#868c92',O,11);
       g.box(s*.21,.22,.28,.12,.22,.14,'#4d2420'); // fren kaliperi
-      band(s,[.53,.29],[.22,.43],'#cdd3d9',O,11);band(s,[.22,.43],[.18,.48],CH,O,11);band(s,[.18,.48],[0,.505],CH,O,11);
-      for(let i=0;i<8;i++){const a=i/8*6.2832,q=(r,t,x)=>V(s*x,Math.sin(a+t)*r,Math.cos(a+t)*r);g.quad(q(.29,-.15,.402),q(.29,.15,.402),q(.48,.19,.318),q(.48,-.19,.318),'#121316',0,O)}
+      band(s,[.53,.29],[.22,.43],'#d8dde3',O,11);band(s,[.22,.43],[.18,.48],CH,O,11);band(s,[.18,.48],[0,.505],CH,O,11);
+      for(let i=0;i<8;i++){const a=i/8*6.2832,q=(r,t,x)=>V(s*x,Math.sin(a+t)*r,Math.cos(a+t)*r);g.quad(q(.33,-.085,.387),q(.33,.085,.387),q(.47,.105,.324),q(.47,-.105,.324),'#15171a',0,O)}
       for(let i=0;i<5;i++)spot(s,.235,i*1.2566,.024,.445,'#646a70',6,11);spot(s,0,0,.1,.515,'#1c1e22',12);spot(s,0,0,.072,.52,CH,12,11)}
     else{band(s,[.54,.12],[.36,.14],RC,O,11);band(s,[.36,.14],[.28,.4],RC,V(s*.2,0,0),11);band(s,[.28,.4],[0,.42],RC,O,11);for(let i=0;i<8;i++){spot(s,.455,i*.7854,.05,.145,'#0b0c0d');spot(s,.225,i*.7854+.39,.026,.43,'#4c5054',6,11)}spot(s,0,0,.12,.45,'#8d9399',10,11)}}
   return g.smooth(.8).build()}
