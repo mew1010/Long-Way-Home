@@ -31,6 +31,8 @@ const ARCH=[[-.855,.34],[-.875,.42],[-.92,.527],[-1,.624],[-1.08,.68]];
 const DOOR={ // hücreler (z,y), cam çerçevesi (z,v), kol konumu
   f:{cells:s=>[cell(s,[[.82,.34],[-.34,.34],[-.34,1],[.82,1]],[1,1,0,1])],glass:[[-.34,0],[.82,0],[.3,.9],[-.34,.9]],hz:-.23,z0:-.34,z1:.82,axis:.81},
   r:{cells:s=>[cell(s,[[-.34,.34],[-.855,.34],[-.855,1],[-.34,1]],[1,0,0,1]),...ARCH.slice(1).map((q,i)=>cell(s,[ARCH[i],q,[q[0],1],[ARCH[i][0],1]],[1,i===3?1:0,0,0]))],glass:[[-1.08,0],[-.34,0],[-.34,.9],[-.82,.9]],hz:-.95,z0:-1.08,z1:-.34,axis:-.35}};
+const SM={x:.96,y:1.035,z:.675,a:.16,rx:.078,ry:.05};
+function sideMirrorGeo(){const n=24,pos=[],nrm=[],uv=[],idx=[];pos.push(0,0,-.0265);nrm.push(0,0,-1);uv.push(.5,.5);for(let i=0;i<=n;i++){const t=i/n*6.2832,c=Math.cos(t),s=Math.sin(t),x=Math.sign(c)*Math.abs(c)**.6*SM.rx,y=Math.sign(s)*Math.abs(s)**.6*SM.ry;pos.push(x,y,-.0265);nrm.push(0,0,-1);uv.push(.5+x/(2*SM.rx),.5+y/(2*SM.ry))}for(let i=1;i<=n;i++)idx.push(0,i+1,i);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nrm,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return g}
 function door(ext,int,s,f){const d=DOOR[f?'f':'r'],o=V(0,1.15,-.2),X=s*IX;
   {const g=new Geo();pane(g,int,o,...d.glass.map(([z,v])=>S(s,z,v)),V(s*.012,.003,0),.05,.09,.028);add(ext,g.subdivide(.4).smooth())}
   // iç panel: alt cep, kumaş orta, kolçak, kol, cam kolu
@@ -46,7 +48,7 @@ function door(ext,int,s,f){const d=DOOR[f?'f':'r'],o=V(0,1.15,-.2),X=s*IX;
   hw.box(s*.853,.785,d.hz,.012,.05,.2,'#2a0b08');hose(hw,[[s*.848,.812,d.hz-.088],[s*.876,.814,d.hz-.078],[s*.884,.814,d.hz],[s*.876,.814,d.hz+.078],[s*.848,.812,d.hz+.088]],.0095,CH,12,8);hw.tube(s*.875,.814,d.hz+.055,.013,.03,12,CH);if(f){hw.tube(s*.862,.752,d.hz+.055,.013,.02,12,CH);hw.box(s*.873,.744,d.hz+.055,.002,.016,.004,K)}
   {const q=(z,v)=>{const p=S(s,z,v);return[p.x+s*.015,p.y+.002,p.z]},G=d.glass,a=.05;for(let i=0;i<4;i++){const j=(i+1)%4,c=G.reduce((t,p)=>[t[0]+p[0]/4,t[1]+p[1]/4],[0,0]),k=p=>q(lerp(p[0],c[0],a),lerp(p[1],c[1],a*1.6));hose(hw,[k(G[i]),k(G[j])],.0055,CH,3,5)}
     if(f){hose(hw,[q(.44,.05),q(.44,.63)],.009,RL,3,6);hose(hw,[q(.445,.05),q(.445,.63)].map(p=>[p[0]+s*.006,p[1],p[2]]),.0045,CH,3,5);hose(int,[q(.47,.1),q(.47,.17)].map(p=>[p[0]-s*.04,p[1],p[2]]),.008,CH,2,6)}} // kelebek cam
-  if(f){hose(hw,[[s*.8,.95,.7],[s*.86,.975,.7],[s*.93,1.0,.695]],.011,CH,6,8);const cx=s*.955,cy=1.03,n=24,R=[[.076,.054,.652],[.08,.058,.66],[.08,.058,.69],[.066,.047,.716],[.036,.026,.73],[0,0,.734]],p=([a,b,z],i)=>{const t=i/n*6.2832,c=Math.cos(t),y=Math.sin(t);return V(cx+Math.sign(c)*Math.abs(c)**.6*a,cy+Math.sign(y)*Math.abs(y)**.6*b,z)};for(let k=0;k<5;k++)for(let i=0;i<n;i++)hw.quad(p(R[k],i),p(R[k],i+1),p(R[k+1],i+1),p(R[k+1],i),CH,0,V(cx,cy,.68));face(hw,Array.from({length:n},(_,i)=>p([.07,.048,.651],i)),[0,0,-1],'#9fb4c4',10);face(hw,Array.from({length:n},(_,i)=>p([.076,.054,.6525],i)),[0,0,-1],K)}
+  if(f){hose(hw,[[s*.8,.95,.71],[s*.86,.978,.705],[s*.93,1.005,.695]],.011,CH,6,8);const ca=Math.cos(s*SM.a),sa=Math.sin(s*SM.a),n=24,R=[[.084,.056,-.024],[.088,.06,-.016],[.088,.06,.016],[.073,.049,.042],[.04,.028,.056],[0,0,.06]],mPt=(lx,ly,lz)=>V(s*SM.x+lx*ca+lz*sa,SM.y+ly,SM.z-lx*sa+lz*ca),p=([a,b,z],i)=>{const t=i/n*6.2832,c=Math.cos(t),y=Math.sin(t);return mPt(Math.sign(c)*Math.abs(c)**.6*a,Math.sign(y)*Math.abs(y)**.6*b,z)},cn=mPt(0,0,.008),nf=[-sa,0,-ca];for(let k=0;k<5;k++)for(let i=0;i<n;i++)hw.quad(p(R[k],i),p(R[k],i+1),p(R[k+1],i+1),p(R[k+1],i),CH,0,cn);face(hw,Array.from({length:n},(_,i)=>p([SM.rx,SM.ry,-.025],i)),nf,'#8ea4b5',10);face(hw,Array.from({length:n},(_,i)=>p([.084,.056,-.0235],i)),nf,K)}
   add(ext,hw.smooth());
   // dikişler, cep ağzı
   for(const y of[.697,.862])stitch(int,[X-s*.0075,y,d.z0+.08],[X-s*.0075,y,d.z1-.1],ins,f?44:22);stitch(int,[s*.752,.9365,d.z0+.03],[s*.752,.9365,d.z1-.03],[0,1,0],f?44:28);if(f)stitch(int,[s*.69,.49,-.02],[s*.69,.49,.62],ins,26);
@@ -68,11 +70,16 @@ function interior(){const g=new Geo(),q=(P,f,c)=>face(g,P,f,c);
   g.box(0,.33,.12,.2,.17,1.2,CARPET,0,.75,1);g.box(0,.49,-.06,.17,.05,.42,L,0,.9,.96);g.box(0,.49,.35,.15,.03,.28,B);
   // vites, el freni, pedallar, direksiyon mili
   g.box(0,.513,.36,.13,.01,.13,CH,0,.94,.94);for(let i=0;i<4;i++)g.cyl(0,.52+i*.013,.36,.05-i*.008,.043-i*.008,.014,16,'#17181a');hose(g,[[0,.56,.36],[0,.7,.335]],.0065,CH,3,8);g.cyl(0,.695,.336,.011,.015,.012,12,CH);g.blob(0,.728,.331,.026,.028,.026,'#17130f',2,0);g.cyl(0,.754,.331,.012,.009,.003,12,'#efe9d8');stitch(g,[.075,.541,-.25],[.075,.541,.13],[0,1,0],18);stitch(g,[-.075,.541,-.25],[-.075,.541,.13],[0,1,0],18);hose(g,[[.05,.54,-.02],[.05,.6,.16]],.012,CH,2,6);hose(g,[[.05,.57,.07],[.05,.61,.18]],.017,B,2,6);
-  for(const[x,w,h]of[[.21,.05,.13],[.35,.08,.07],[.47,.08,.07]]){g.mat(new T.Matrix4().makeRotationX(-.45).setPosition(x,.4,.84));g.box(0,0,0,w,h,.018,K);for(let i=0;i<3;i++)g.box(0,h*(.2+i*.28),-.012,w*.8,.007,.006,CH);g.mat(null);hose(g,[[x,.46,.84],[x,.62,.96]],.008,G1,2,4)}hose(g,[[.36,.84,.48],[.36,.66,.9]],.03,B,2,8);for(const[s,y]of[[1,.0],[-1,-.01]]){hose(g,[[.36+s*.03,.82+y,.52],[.36+s*.12,.832+y,.51],[.36+s*.2,.845+y,.5]],.0055,CH,6,7);hose(g,[[.36+s*.185,.842+y,.502],[.36+s*.232,.85+y,.496]],t=>.008+.004*t,K,3,9);g.blob(.36+s*.232,.85+y,.496,.012,.012,.012,K,1,0)}
-  // torpido: gövde, üst, gösterge kutusu, torpido gözü, radyo, havalandırma
-  g.box(0,.62,.815,1.53,.3,.37,L,0,1,.8);g.box(0,.9,.79,1.55,.035,.4,B);g.box(.36,.91,.76,.46,.17,.26,B,0,.9,.8);g.box(-.38,.7,.624,.44,.14,.02,CR);g.box(-.38,.85,.622,.44,.006,.02,CH);g.box(-.38,.81,.612,.05,.018,.02,CH);
+  for(const[x,w,h]of[[.21,.05,.13],[.35,.08,.07],[.47,.08,.07]]){g.mat(new T.Matrix4().makeRotationX(-.45).setPosition(x,.4,.84));g.box(0,0,0,w,h,.018,K);for(let i=0;i<3;i++)g.box(0,h*(.2+i*.28),-.012,w*.8,.007,.006,CH);g.mat(null);hose(g,[[x,.46,.84],[x,.62,.96]],.008,G1,2,4)}hose(g,[[.36,.815,.47],[.36,.65,.9]],.03,B,2,8);for(const[s,y]of[[1,.0],[-1,-.01]]){hose(g,[[.36+s*.03,.8+y,.51],[.36+s*.12,.812+y,.5],[.36+s*.2,.825+y,.49]],.0055,CH,6,7);hose(g,[[.36+s*.185,.822+y,.492],[.36+s*.232,.83+y,.486]],t=>.008+.004*t,K,3,9);g.blob(.36+s*.232,.83+y,.486,.012,.012,.012,K,1,0)}
+  // torpido: gövde, üst siperlik, gömme gösterge yuvası, torpido gözü, radyo, havalandırma
+  g.box(0,.62,.815,1.53,.29,.37,L,0,1,.8);g.box(0,.9,.79,1.55,.034,.4,B);for(const x of[-.36,.36])g.box(x,.935,.91,.42,.004,.04,'#141517');
+  // gömme gösterge yuvası: üst siperlik, yan duvarlar, krom çerçeve ve arka duvar (ekran kesinlikle dışarı taşmaz)
+  g.box(.36,.82,.81,.44,.21,.22,B,0,.95,.85);g.box(.36,1.018,.755,.45,.024,.30,B,0,.92,.85);for(const s of[1,-1])g.box(.36+s*.214,.835,.745,.026,.195,.25,B,0,.9,.85);
+  g.box(.36,.825,.695,.39,.014,.04,B);g.box(.36,1.008,.69,.39,.012,.03,'#1a1c1f');for(const s of[1,-1])g.box(.36+s*.192,.835,.69,.01,.175,.025,'#2a2d30');
+  g.box(-.38,.7,.624,.44,.14,.02,CR);g.box(-.38,.85,.622,.44,.006,.02,CH);g.box(-.38,.81,.612,.05,.018,.02,CH);
   g.box(0,.63,.63,.26,.25,.05,B);for(const x of[-.62,-.08,.08,.68]){g.box(x,.8,.605,.13,.075,.02,'#0e0e0f');for(let i=0;i<4;i++)g.box(x,.808+i*.017,.594,.115,.005,.012,'#4a4a4c')}
-  g.box(0,.72,.602,.2,.05,.012,K);g.box(0,.732,.595,.09,.026,.006,'#7fb58a',6);for(const x of[-.08,.08])g.tube(x,.745,.592,.013,.03,8,CH);for(let i=0;i<5;i++)g.box(-.05+i*.025,.722,.595,.018,.007,.008,'#8d9399');g.box(0,.636,.604,.215,.066,.006,'#26282b');for(let i=0;i<2;i++){const y=.65+i*.028;g.box(0,y,.6,.17,.005,.004,'#050505');g.box([.035,-.045][i],y-.007,.594,.016,.019,.016,CH,0,.8,.8);g.box(.094,y-.002,.6,.012,.009,.003,'#b3261c');g.box(-.094,y-.002,.6,.012,.009,.003,'#2b63b8')}
+  g.box(0,.72,.602,.2,.054,.012,K);g.box(0,.736,.595,.094,.022,.005,'#6b9e76',6);g.box(0,.718,.596,.082,.008,.004,'#1a1b1d');for(const x of[-.08,.08])g.tube(x,.745,.592,.013,.03,8,CH);for(let i=0;i<5;i++)g.box(-.05+i*.025,.722,.595,.018,.007,.008,'#8d9399');g.box(.082,.77,.596,.022,.016,.008,'#a8241c',6);
+  g.box(0,.636,.604,.215,.066,.006,'#26282b');for(let i=0;i<2;i++){const y=.65+i*.028;g.box(0,y,.6,.17,.005,.004,'#050505');g.box([.035,-.045][i],y-.007,.594,.016,.019,.016,CH,0,.8,.8);g.box(.094,y-.002,.6,.012,.009,.003,'#b3261c');g.box(-.094,y-.002,.6,.012,.009,.003,'#2b63b8')}
   stitch(g,[-.74,.936,.6],[.12,.936,.6],[0,1,0],60);stitch(g,[-.585,.832,.6135],[-.175,.832,.6135],[0,0,-1],30);stitch(g,[-.585,.71,.6135],[-.175,.71,.6135],[0,0,-1],30,'#7a6a48');g.box(-.38,.874,.603,.5,.02,.01,'#6b3f22');
   seat(g,.36);seat(g,-.36);
   // arka koltukta katlı ekose battaniye, kitap; tavanda dikiş payları
@@ -84,8 +91,11 @@ function interior(){const g=new Geo(),q=(P,f,c)=>face(g,P,f,c);
   // tavan döşemesi (sunroof deliği çevresinde), iç lamba
   const X=WT*.98,y=1.35,hz=[-.26,.16],hx=.32;for(const[a,b,c,d]of[[-X,X,-.88,hz[0]],[-X,X,hz[1],.3],[-X,-hx,...hz],[hx,X,...hz]])q([[a,y,c],[b,y,c],[b,y,d],[a,y,d]],[0,-1,0],'#d2c8b2');
   for(const s of[1,-1])hose(g,[[s*.6,1.335,-.5],[s*.6,1.3,-.52],[s*.6,1.3,-.68],[s*.6,1.335,-.7]],.009,'#8f8676',8,5);g.box(0,1.315,.285,1.2,.035,.03,'#a0957f');g.box(0,1.334,-.4,.12,.016,.07,'#efe9d8',6);
-  // sabit direklerin iç yüzü
-  for(const s of[1,-1]){const o=V(s*.02,.0,0),P=(z,v)=>S(s,z,v).sub(o);for(const Q of[[[.98,0],[.82,0],[.3,.9],[.368,.9]],[[.368,.9],[.3,1],[-.88,1],[-.934,.9]],[[-1.42,0],[-1.08,0],[-.82,.9],[-.934,.9]]])q(Q.map(a=>P(...a)),[-s,-.3,0],'#9a907d')}
+  // sabit direklerin iç yüzü ve A-direği kenar fitilleri (kabinden ışık sızmaz)
+  for(const s of[1,-1]){const o=V(s*.02,0,0),P=(z,v)=>S(s,z,v).sub(o),O=(z,v)=>S(s,z,v);for(const Q of[[[.98,0],[.82,0],[.3,.9],[.368,.9]],[[.368,.9],[.3,1],[-.88,1],[-.934,.9]],[[-1.42,0],[-1.08,0],[-.82,.9],[-.934,.9]]])q(Q.map(a=>P(...a)),[-s,-.3,0],'#9a907d');
+    q([P(.82,0),O(.82,0),O(.3,.9),P(.3,.9)],[0,0,-1],K);q([O(.98,0),P(.98,0),P(.368,.9),O(.368,.9)],[0,0,1],K);hose(g,[P(.82,0).toArray(),P(.3,.9).toArray()],.011,K,2,5)}
+  // iç dikiz aynası ayağı: tavan ön kenarından ayna gövdesine bağlanır
+  g.box(0,1.324,.32,.042,.014,.045,K);hose(g,[[0,1.328,.33],[0,1.295,.31],[0,1.272,.29]],.0085,K,4,6);g.blob(0,1.272,.292,.015,.014,.015,K,1,0);
   return g}
 // motor bölmesi. ext: boyalı sac; fan ayrı döner
 function bay(g,fan){const q=(P,f,c,ex)=>face(g,P,f,c,ex);
@@ -217,12 +227,15 @@ export class Rig{
     const tank=(x,z,c)=>{const b=new T.BoxGeometry(1,1,1).translate(0,.5,0),fm=new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.12}),sm0=new T.MeshLambertMaterial({color:'#f4f1e4',transparent:true,opacity:.34,depthWrite:false}),f=new T.Mesh(b,fm);this.ownG.push(b);this.ownM.push(fm,sm0);f.position.set(x,.575,z);f.scale.set(.142,.1,.222);const s=new T.Mesh(b,sm0);s.position.set(x,.572,z);s.scale.set(.152,.22,.232);bay.add(f,s);return f};
     this.cool=tank(-.5,1.72,'#39b56a');this.wash=tank(.5,1.72,'#2f86e0');
     const rg=new T.CylinderGeometry(.007,.007,.82,6).translate(0,.41,0),rm=new T.MeshLambertMaterial({color:'#b9bec3'});this.ownG.push(rg);this.ownM.push(rm);this.rod=new T.Mesh(rg,rm);this.rod.position.set(-.64,.83,1.93);bay.add(this.rod);
-    // direksiyon, gösterge, iç dikiz aynası (uzak arkadaş arabasında ayna/gösterge dokusu açılmaz)
-    const w=this.wheel=new T.Group();w.position.set(.36,.85,.46);w.rotation.x=.42;root.add(w);const wmat=mat({ex:false,snow:0});this.ownM.push(wmat);const wm=new T.Mesh(M.wheel,wmat);w.add(wm);this.hands=new T.Mesh(M.hands,wmat);wm.add(this.hands);
+    // direksiyon, gömme gösterge paneli, iç dikiz aynası (uzak arkadaş arabasında ayna/gösterge dokusu açılmaz)
+    const w=this.wheel=new T.Group();w.position.set(.36,.825,.45);w.rotation.x=.38;root.add(w);const wmat=mat({ex:false,snow:0});this.ownM.push(wmat);const wm=new T.Mesh(M.wheel,wmat);w.add(wm);this.hands=new T.Mesh(M.hands,wmat);wm.add(this.hands);
     if(!g.remote){
-      this.screenTex=new T.CanvasTexture(document.getElementById('gauge'));this.screenTex.colorSpace=T.SRGBColorSpace;const sg=new T.PlaneGeometry(.33,.211),smat=new T.MeshBasicMaterial({map:this.screenTex,transparent:true});this.ownG.push(sg);this.ownM.push(smat);const s=this.screen=new T.Mesh(sg,smat);s.position.set(.36,1.02,.6);s.rotation.set(-.2,Math.PI,0,'YXZ');root.add(s);
-      this.mirror=new T.WebGLRenderTarget(512,146);const fg=new T.BoxGeometry(.32,.1,.02),fmat=new T.MeshLambertMaterial({color:'#1d1a19'}),mg=new T.PlaneGeometry(.3,.086),mmat=new T.MeshBasicMaterial({map:this.mirror.texture,side:T.DoubleSide});this.ownG.push(fg,mg);this.ownM.push(fmat,mmat);const fr=new T.Mesh(fg,fmat);fr.position.set(0,1.262,.285);const mm=this.mirrorMesh=new T.Mesh(mg,mmat);mm.position.set(0,1.262,.27);mm.rotation.y=Math.PI;mm.scale.x=-1;root.add(fr,mm);
-    }else{this.screen={visible:false};this.mirrorMesh={visible:false}}
+      this.screenTex=new T.CanvasTexture(g.hud?.dash||document.getElementById('gauge'));this.screenTex.colorSpace=T.SRGBColorSpace;const sg=new T.PlaneGeometry(.368,.155),smat=this.screenMat=new T.MeshBasicMaterial({map:this.screenTex});this.ownG.push(sg);this.ownM.push(smat);const s=this.screen=new T.Mesh(sg,smat);s.position.set(.36,.924,.682);s.rotation.set(-.18,Math.PI,0,'YXZ');root.add(s);
+      const mw=g.q?.lite?384:512,mh=g.q?.lite?110:146;this.mirror=new T.WebGLRenderTarget(mw,mh);const fg=new T.BoxGeometry(.292,.092,.018),fmat=new T.MeshLambertMaterial({color:'#1d1a19'}),mg=new T.PlaneGeometry(.274,.078),mmat=new T.MeshBasicMaterial({map:this.mirror.texture,side:T.DoubleSide});this.ownG.push(fg,mg);this.ownM.push(fmat,mmat);const fr=new T.Mesh(fg,fmat);fr.position.set(0,1.272,.285);const mm=this.mirrorMesh=new T.Mesh(mg,mmat);mm.position.set(0,1.272,.274);mm.rotation.y=Math.PI;mm.scale.x=-1;root.add(fr,mm);
+      // kabin kamerasında gerçek yan aynalar: kapı grubuna bağlanır, düşük ayarda ek geçiş açılmaz
+      this.sideMirrors=null;this.sideMirrorMeshes=[];
+      if(!g.q?.lite){const sw=g.q?.view>6?320:256,sh=Math.round(sw*SM.ry/SM.rx),smg=sideMirrorGeo();this.ownG.push(smg);this.sideMirrors=[1,-1].map(sd=>{const rt=new T.WebGLRenderTarget(sw,sh),mt=new T.MeshBasicMaterial({map:rt.texture}),ms=new T.Mesh(smg,mt);this.ownM.push(mt);ms.position.set(sd*SM.x,SM.y,SM.z);ms.rotation.y=sd*SM.a;ms.visible=false;this.parts[sd>0?'fl':'fr'].inn.add(ms);this.sideMirrorMeshes.push(ms);return rt})}
+    }else{this.screen={visible:false};this.mirrorMesh={visible:false};this.sideMirrors=null;this.sideMirrorMeshes=[]}
     // silecekler: mil ön camın alt kenarında, y ekseni cam boyunca yukarı
     const wpm=mat({snow:0});this.ownM.push(wpm);this.wipers=[.52,-.08].map(x=>{const p=new T.Group(),a=new T.Group(),k=new Geo();k.box(0,-.012,.012,.03,.03,.02,'#17181a');k.box(0,0,.022,.014,.36,.008,'#1d1f22');k.box(0,.11,.004,.011,.46,.012,'#0c0d0e');k.box(0,.11,.016,.006,.46,.006,'#33373b');const bg=k.build();this.ownG.push(bg);const m=new T.Mesh(bg,wpm);m.castShadow=false;a.add(m);p.add(a);p.position.set(x,.935,.985);p.rotation.x=-.976;root.add(p);return a});
     this.ww={t:0,on:false,n:0};
@@ -242,7 +255,7 @@ export class Rig{
   play(n){this.g.audio?.play?.(n,.7)}
   side(w){return this.g.carG.worldToLocal(this.g.cam.position.clone()).x*Math.sign(w.x)>.6} // tekere gövdenin içinden bakılmasın
   lamps(v,rev){this.ext.uLamp.value.copy(v);this.ext.uRev.value=rev?1:0}
-  setCockpit(b){this.cockpit=b;this.hands.visible=b;this.head.visible=!b;this.mirrorMesh.visible=b}
+  setCockpit(b){this.cockpit=b;this.hands.visible=b;this.head.visible=!b;this.mirrorMesh.visible=b;for(const m of this.sideMirrorMeshes)m.visible=b}
   // kapı, kaput, bagaj ve tavan camının hareketi
   kapak(dt){const P=this.parts;
     for(const k in P){const p=P[k],[ax,a,kk,cc]=SW[k];if(dt)for(let n=Math.ceil(dt/.012),h=Math.min(dt,.1)/n;n--;){p.vel+=((p.to-p.v)*kk-p.vel*cc)*h;p.v+=p.vel*h;if(p.v<=.004&&!p.to){if(!p.rest&&k!=='sunroof')this.play(this.snd(k)+'_close');p.rest=true;p.v=p.vel=0}}
@@ -265,7 +278,7 @@ export class Rig{
   dent(lx,ly,lz,dx,dz,k){this.pile.shed(.35+k*.5);const c=this.g.car,R=.45+k*.75;for(const m of this.dm){const s=m.g.boundingSphere;if(Math.hypot(s.center.x-lx,(s.center.y-ly)*.8,s.center.z-lz)<s.radius+R)crumple(m.g,m.b[0],lx,ly,lz,dx,dz,k)}(c.dents=c.dents||[]).push([lx,ly,lz,dx,dz,k].map(v=>+v.toFixed(2)));if(c.dents.length>14)c.dents.shift()}
   restore(l){for(const d of[...l||[]])this.dent(...d)}
   fix(){for(const m of this.dm)['position','color','normal'].forEach((k,i)=>{const a=m.g.attributes[k];a.array.set(m.b[i]);a.needsUpdate=true});if(this.g.car)this.g.car.dents=[]}
-  dispose(){for(const m of this.dm)m.g.dispose();for(const g of this.ownG)g.dispose();for(const m of this.ownM)m.dispose();this.mirror?.dispose();this.plateMat.map?.dispose();this.plateMat.dispose();this.screenTex?.dispose();this.extMat.dispose();this.snowMat.dispose();this.intMat.dispose();this.gm?.dispose();this.root.removeFromParent()}
+  dispose(){for(const m of this.dm)m.g.dispose();for(const g of this.ownG)g.dispose();for(const m of this.ownM)m.dispose();this.mirror?.dispose();for(const r of this.sideMirrors||[])r.dispose();this.plateMat.map?.dispose();this.plateMat.dispose();this.screenTex?.dispose();this.extMat.dispose();this.snowMat.dispose();this.intMat.dispose();this.gm?.dispose();this.root.removeFromParent()}
   save(){return Object.keys(this.parts).filter(k=>this.isOpen(k))}
   load(d){for(const k of d||[])if(this.parts[k])Object.assign(this.parts[k],{v:1,to:1,rest:false});this.update(0)}
   spots(){const g=this.g,P=this.parts,has=l=>l.includes(g.walk?.held?.id)&&g.walk.held.id;
