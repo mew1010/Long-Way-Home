@@ -1,7 +1,7 @@
 import {lobi,sozler,etiket,davet} from './lobi.js';
 import {RENK} from './oda.js';
 import {T,V,U} from './geo.js';
-import {GFX,volConeGeo,volBeamMat} from './fx.js';
+import {GFX,volConeGeo,volBeamMat,headlightMap} from './fx.js';
 import {Rig} from './rig.js';
 import {Walk} from './walk.js';
 import {Care} from './care.js';
@@ -62,12 +62,12 @@ function park(p){const S=road.stops.find(t=>t.start),o=g.oda?.acik?S?.yerler[g.o
 const lane=(s,d=1.75)=>d+(road.shift?.(s)||0); // göbek ve refüjde şerit dışa kayar
 function place(s,d){const p=road.pose(s,d,{});car.s=s;car.reset(p.x,p.y,p.z,p.h);car.d=d;car.road=road.at(s,{});car.fwdRoad=0}
 const eye=new T.PerspectiveCamera();let lotK=1,kerbT=0,lookY=0,lookP=0,lookT=9,ldrag=null,redL=null,fines=0,endC=0,wasFoot=false,endK=0,bits,lv,ov,ovc,tailK=0,scrape=0,farlar=[],ycam;
-function arkadasFar(nt){if(!farlar.length)return;if(!g.oda){for(const G of farlar)G.spot.intensity=0;return}const l=g.oda.digerleri.map(p=>p.v).filter(v=>v?.P&&(v.isik||v.flash)&&!v.gizli).sort((a,b)=>Math.abs(a.s-car.s)-Math.abs(b.s-car.s));farlar.forEach((G,i)=>{const v=l[i];if(v){const d=Math.max(nt,road.at(v.s,{}).tun?.7:0);G.spot.intensity=((v.isik?lerp(12,110,d):0)+(v.flash?85:0))*(1-.4*sky.cover);G.position.copy(v.P);G.rotation.set(-Math.atan(v.P.g),v.P.h,0,'YXZ')}else G.spot.intensity=0})}
+function arkadasFar(nt){if(!farlar.length)return;if(!g.oda){for(const G of farlar)G.spot.intensity=0;return}const l=g.oda.digerleri.map(p=>p.v).filter(v=>v?.P&&(v.isik||v.flash)&&!v.gizli).sort((a,b)=>Math.abs(a.s-car.s)-Math.abs(b.s-car.s));farlar.forEach((G,i)=>{const v=l[i];if(v){const d=Math.max(nt,road.at(v.s,{}).tun?.7:0);G.spot.intensity=((v.isik?lerp(10,72,d):0)+(v.flash?65:0))*(1-.4*sky.cover);G.position.copy(v.P);G.rotation.set(-Math.atan(v.P.g),v.P.h,0,'YXZ')}else G.spot.intensity=0})}
 function buildCar(){
   carG=new T.Group();carG.rotation.order='YXZ';Object.assign(g,{scene,car,carG,road,world,sky,q});rig=g.rig=new Rig(g);
   mirror=rig.mirror;mcam=new T.PerspectiveCamera(20,384/110,.3,6000);ycam=new T.PerspectiveCamera(34,1.56,.24,2500);
-  const far=()=>{const s=new T.SpotLight('#ffe9c2',0,95,.56,1,1.06);s.position.set(0,1.9,1.6);s.target.position.set(0,-1.9,34);return s};spot=far();carG.add(spot,spot.target);
-  if(!q.lite){const vm=volBeamMat('#fff0ce',.52,false);carVol=new T.Group();carVol.mat=vm;for(const x of[.61,-.61]){const c=new T.Mesh(volConeGeo(),vm);c.position.set(x,.71,2.22);c.rotation.x=.048;c.scale.set(2.85,1.72,26);c.renderOrder=5;carVol.add(c)}carVol.visible=false;carG.add(carVol)}
+  const far=()=>{const s=new T.SpotLight('#ffe9c2',0,105,.66,.48,1.06);s.map=headlightMap();s.position.set(0,.98,2.05);s.target.position.set(0,-.35,36);return s};spot=far();carG.add(spot,spot.target);
+  if(!q.lite){const vm=volBeamMat('#fff0ce',.48,false);carVol=new T.Group();carVol.mat=vm;for(const x of[.61,-.61]){const c=new T.Mesh(volConeGeo(),vm);c.position.set(x,.68,2.24);c.rotation.x=.042;c.scale.set(2.9,1.75,26);c.renderOrder=5;c.layers.set(1);carVol.add(c)}carVol.visible=false;carG.add(carVol)}
   scene.add(carG);
   // arkadaşların farı da yolu aydınlatır; sayı sonradan değişmez, yoksa bütün malzemeler yeniden derlenir
   farlar=g.oda?.acik?Array.from({length:q.lite?1:3},()=>{const G=new T.Group(),s=far();G.add(s,s.target);scene.add(G);G.spot=s;return G}):[];ov=new T.Scene();ovc=new T.OrthographicCamera(-1,1,1,-1,-1,1);{const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:mirror.texture,side:T.DoubleSide,depthTest:false}));m.scale.x=-1;ov.add(m)}
@@ -129,7 +129,10 @@ const IPUCU=['Mavi çizgili P yerine park edersen dinlenirsin.','Önündeki yava
 function yukle(on){const y=$('yuk');if(on){$('ipucu').textContent=IPUCU[Math.random()*(touch.on?4:IPUCU.length)|0];y.hidden=false;y.className='';return}requestAnimationFrame(()=>requestAnimationFrame(()=>{y.className='bit';setTimeout(()=>{if(y.className)y.hidden=true},700)}))}
 function begin(d){cancelEnd();audio.start();audio.mute(false);$('fade').style.cssText='opacity:0';yukle(true);setTimeout(()=>{try{endK=endC=0;tips={};pumpOn=0;
     town=d?d.town||'':opt.town;if(d){if(d.v!==2&&d.mods?.walk)Object.assign(d.mods.walk,{out:null,ground:[]});setup(d.seed,d.home||Infinity,d.s,d);({trip,playT,refuels,lastSt,arrived}=d);fines=0}else{setup(g.oda?.yol?.seed??(Math.random()*1e9)|0,opt.len?opt.len*1000+800:Infinity,LOT,null);park();trip=playT=refuels=fines=0;lastSt=LOT+46;arrived=false}
-    if(g.oda&&!d?.mods?.cargo&&g.cargo.put('halat',null,1))g.cargo.list.at(-1).a=null;hud.needle=0;state='play';mode=store.get('cam',0);show(null);if(g.oda)g.oda.neredeyim=()=>{if(inLot())return{};let s=arrived?Math.max(LOT+60,road.home-120):Math.max(LOT+60,car.s-45);for(const q of road.events)if(!q.cleared&&s>q.s0-25&&s<q.s1+25)s=Math.max(LOT+60,q.s0-35);return{s,day:sky.t,w:sky.type}};yukle(false);if(d?.net){g.start=null;if(d.yeni)g.walk.load({out:g.home.cikis(),cam:mode});g.walk.lock();g.gun.basla()}else{g.start=new Start(g);d?g.start.resume():g.start.open(mode)}}catch(e){if(!d){yukle(false);throw e}console.error(e);if(d.net){yukle(false);const t=tatil(g);t.cur=null;store.set('tatil',t);return secim()}store.set('save',null);begin(null);hud.toast('Eski kayıt açılamadı, yeni yolculuk başladı.',5)}},60)}
+    if(g.oda&&!d?.mods?.cargo&&g.cargo.put('halat',null,1))g.cargo.list.at(-1).a=null;
+    const hasChair=g.cargo.list.some(b=>b.id==='chair')||g.walk.held?.id==='chair'||g.walk.chair||g.walk.ground.some(i=>i.id==='chair');
+    if(!hasChair&&g.cargo.put('chair',null,1))g.cargo.list.at(-1).a=null;
+    hud.needle=0;state='play';mode=store.get('cam',0);show(null);if(g.oda)g.oda.neredeyim=()=>{if(inLot())return{};let s=arrived?Math.max(LOT+60,road.home-120):Math.max(LOT+60,car.s-45);for(const q of road.events)if(!q.cleared&&s>q.s0-25&&s<q.s1+25)s=Math.max(LOT+60,q.s0-35);return{s,day:sky.t,w:sky.type}};yukle(false);if(d?.net){g.start=null;if(d.yeni)g.walk.load({out:g.home.cikis(),cam:mode});g.walk.lock();g.gun.basla()}else{g.start=new Start(g);d?g.start.resume():g.start.open(mode)}}catch(e){if(!d){yukle(false);throw e}console.error(e);if(d.net){yukle(false);const t=tatil(g);t.cur=null;store.set('tatil',t);return secim()}store.set('save',null);begin(null);hud.toast('Eski kayıt açılamadı, yeni yolculuk başladı.',5)}},60)}
 function menu(){cancelEnd();if(g.oda?.acik){release();g.oda.cik();history.replaceState(null,'',location.pathname);setTimeout(()=>location.reload(),300);return}save();g.needs?.hide();g.start?.close();g.start=null;document.documentElement.classList.remove('intro','yolcu');g.walk.unlock();g.walk.mode='drive';touch.walk=false;hud.walk(wasFoot=false);phone.toggle(false);state='menu';show('home');audio.mute(true);audio.on?.('compressor',0);audio.on?.('air_hiss',0);if(store.get('tatil')?.son){store.set('tatil',null);store.set('save',null)}const s=store.get('save');const h=store.get('tatil');$('bCont').hidden=!s;$('bNew').textContent=s?'Yeni yolculuk':'Tek oyunculu';$('bNew').className=s?'':'main';if(s)$('bCont').textContent=h?.cur?`${h.cur.no}. güne devam et`:s.arrived?`${(h?.bit.length||0)+2}. güne başla`:'Yola devam et'}
 function secim(){release();document.exitPointerLock?.();state='menu';audio.mute(true);kartlar(g,id=>basla(g,id));show('sec')}
 function devam(){const s=store.get('save'),h=store.get('tatil');if(h?.cur){g.begin(veri(g,h))}else if(s?.arrived)secim();else begin(s)}
@@ -147,6 +150,7 @@ g.begin=begin;$('skip').onclick=()=>g.start?.end();$('bNew').onclick=()=>intro(o
 $('bLast').onclick=()=>road.net?begin((t=>{const v=veri(g,t);return{...v,hp:1,dent:[],fuel:Math.max(20,v.fuel),konum:null,mods:{...v.mods,care:undefined,rig:undefined}}})(tatil(g))):begin({v:2,town,seed,home:isFinite(road.home)?road.home:0,s:Math.max(LOT+46,lastSt),fuel:Math.max(car.fuel,car.tank*.6),hp:1,dent:[],trip,playT,day:sky.t,w:sky.type,refuels,lastSt,arrived,mods:{...Object.fromEntries(MODS.map(k=>[k,g[k].save?.()])),care:undefined,rig:undefined,walk:{...g.walk.save(),out:null}}});
 // --- kare ---
 function step(dt){
+  if(Math.abs(cam.aspect-innerWidth/innerHeight)>1e-4)size();
   const paused=state==='pause';
   if(paused||state==='play'&&g.start?.hold)dt=0; // duraklatma ya da öğretici açıkken tüm animasyonlar donar
   if(dt>0){frame++;t+=dt;recT-=dt}const play=state==='play',drive=play||state==='dead',foot=g.walk.active;
@@ -193,7 +197,7 @@ function step(dt){
   if(state==='dead'){car.dt=(car.dt||0)+dt;if(car.dt>3){state='over';car.dt=0;g.walk.unlock();$('overT').textContent=`${km(trip)} kilometre yol yaptın. Arabayı tamir ettirip son kayıt noktasından devam edebilirsin.`;show('over');audio.mute(true)}}
   // araba görünümü
   carG.position.set(car.x,car.y,car.z);carG.rotation.set(car.gp+car.pitch,car.h,-car.gr*-1+car.roll,'YXZ');carG.updateMatrixWorld();const nt=U.uNight.value,bl=t%.8<.42,L=rig;flashK=((g.oda?.pasif?g.oda.oFlash:inp.flash)&&play)?1:0;
-  rig.ext.uLamp.value.set(flashK?1.6:car.lights?1:.1,car.brk>.1&&!foot?1:car.lights?.35:0,(car.sig===1||car.haz)&&bl?1:0,(car.sig===-1||car.haz)&&bl?1:0);rig.ext.uRev.value=car.rev?1:0;carG.updateMatrixWorld();rig.update(dt);spot.intensity=((car.lights?lerp(14,155,Math.max(nt,car.road?.tun?.7:0)):0)+flashK*105)*(1-.4*sky.cover);arkadasFar(nt);
+  rig.ext.uLamp.value.set(flashK?1.6:car.lights?1:.1,car.brk>.1&&!foot?1:car.lights?.35:0,(car.sig===1||car.haz)&&bl?1:0,(car.sig===-1||car.haz)&&bl?1:0);rig.ext.uRev.value=car.rev?1:0;carG.updateMatrixWorld();rig.update(dt);spot.intensity=((car.lights?lerp(14,165,Math.max(nt,car.road?.tun?.7:0)):0)+flashK*115)*(1-.36*sky.cover);spot.target.position.y=flashK?.35:-.35;arkadasFar(nt);
   if(carVol){const tun=!!car.road?.tun,on=(car.lights||flashK>0)&&(nt>.04||tun||sky.w.fog>.16||sky.w.rain>.18||sky.w.snow>.18);carVol.visible=on;if(on){const d=Math.max(nt,tun?.85:0);carVol.mat.uniforms.uStr.value=lerp(.22,.56,d)*(1+flashK*.85);const lz=flashK?38:26;for(const c of carVol.children)c.scale.z=lz}}
   // görünen dönüş hızı sınırlı: 60 karede jant kolları geri dönüyor gibi görünmesin
   if(dt>0)spin+=clamp(car.vf/.33,-19,19)*dt;
@@ -213,15 +217,15 @@ function step(dt){
     // kamera binanın içine giriyorsa arabaya yaklaşır
     {let k=1;const X=cam.position.x-car.x,Z=cam.position.z-car.z;if(state==='play')for(const o of world.cols(car.s,car.x,car.z,120)){if(!(o.hw>1.8&&o.hl>1.8)||Math.abs(o.x-car.x)>40||Math.abs(o.z-car.z)>40)continue;const c=Math.cos(o.h),s=Math.sin(o.h);for(let t=.3;t<k+.01;t+=.1){const x=car.x+X*t-o.x,z=car.z+Z*t-o.z;if(Math.abs(x*c-z*s)<o.hw+.35&&Math.abs(x*s+z*c)<o.hl+.35){k=Math.max(.3,t-.1);break}}}kamK=k<kamK?damp(kamK,k,18,dt):damp(kamK,k,3,dt);cam.position.x=car.x+X*kamK;cam.position.z=car.z+Z*kamK}
     {const e=clamp(Math.abs(lookP)*2+1-cy);cam.position.y=Math.max(cam.position.y,car.y+.5);cam.lookAt(car.x+Math.sin(a)*4*(1-e),car.y+(touch.on?.15:1.15)-car.gp*3*(look?-1:1)*cy,car.z+Math.cos(a)*4*(1-e))}tf=60+car.v*.27}
-  else{const p=mode===1?loc(0,1.2,cam.aspect<1?1.15:.98):loc(.36*g.koltuk+car.ay*-.004,1.13+sy*.4,-.24-car.ax*.004),A=lookY+(look?Math.PI:0),f=loc((mode===1?0:.34*g.koltuk)+Math.sin(A)*20,(mode===1?.95:cam.aspect<.75?.88:.98)-Math.tan(lookP)*20,Math.cos(A)*20);cam.position.copy(p);if(mode===1)cam.position.y+=sy*.4;const up=V(0,1,0).applyQuaternion(carG.quaternion);cam.up.lerpVectors(V(0,1,0),up,.6).normalize();const lead=look?0:car.r*1.6;f.x+=cs*lead*2;f.z-=sn*lead*2;cam.lookAt(f);tf=mode===1?64+car.v*.22:66}
-  fov=damp(fov,tf,4,dt);const vf=cam.aspect<1?clamp(2*Math.atan(.45/cam.aspect)*57.3,fov,inside?84:88):fov;if(Math.abs(cam.fov-vf)>.02){cam.fov=vf;cam.updateProjectionMatrix()}
+  else{const p=mode===1?loc(0,1.2,cam.aspect<1?1.15:.98):loc(.36*g.koltuk+car.ay*-.004,1.15+sy*.4,-.24-car.ax*.004),A=lookY+(look?Math.PI:0),f=loc((mode===1?0:.34*g.koltuk)+Math.sin(A)*20,(mode===1?.95:cam.aspect<.75?.94:1.0)-Math.tan(lookP)*20,Math.cos(A)*20);cam.position.copy(p);if(mode===1)cam.position.y+=sy*.4;const up=V(0,1,0).applyQuaternion(carG.quaternion);cam.up.lerpVectors(V(0,1,0),up,.6).normalize();const lead=look?0:car.r*1.6;f.x+=cs*lead*2;f.z-=sn*lead*2;cam.lookAt(f);tf=mode===1?64+car.v*.22:66}
+  fov=damp(fov,tf,4,dt);const vf=cam.aspect<1?clamp(2*Math.atan(.45/cam.aspect)*57.3,fov,inside?78:88):fov;if(Math.abs(cam.fov-vf)>.02){cam.fov=vf;cam.updateProjectionMatrix()}
   if(!g.walk.active){g.walk.update(dt);g.walk.ease(dt)}
   hud.mark(cam,car,play&&foot&&g.walk.mode==='out');
   // varışta kamera arabadan eve döner: kapı açılır, aile çıkar
   document.documentElement.classList.toggle('fin',endK>0||state==='end');if(endK>0||state==='end'){endC+=dt;const k=smooth(.3,3,endC),B=g.gun?.bak,P=B?V(B[0],B[1]+Math.min(endC,16)*.5,B[2]):g.home.w(0,2.1,-4.6-Math.min(endC,14)*.2),L=B?V(car.x,car.y+1+Math.min(endC,16)*.25,car.z):g.home.w(-.2,1.75,-15);cam.position.lerp(P,k);eye.position.copy(cam.position);eye.up.set(0,1,0);eye.lookAt(L);cam.quaternion.slerp(eye.quaternion,k)}else endC=0;
   if(!paused)g.stops.update(dt);
   if(frame%30===0)for(const o of[...road.stops||[],...road.stations,...world.sites||[]]){const near=(road.net?Math.hypot(o.o.x-car.x,o.o.z-car.z)<150:Math.abs((o.s0??o.s)-car.s)<260)&&o.people?.length;if(near&&o.shown!==o.people){o.pid?.forEach(i=>g.people.remove(i));o.shown=o.people;o.pid=o.people.map(x=>g.people.add(x))}else if(!near&&o.pid){o.pid.forEach(i=>g.people.remove(i));o.pid=o.shown=null}}
-  U.uCar.value.set(car.x,car.z,Math.sin(car.h),Math.cos(car.h));
+  U.uCar.value.set(car.x,car.z,Math.sin(car.h),Math.cos(car.h));U.uSpeed.value=Math.abs(car.vf||0);sky.flashK=flashK;
   sky.update(paused||state==='over'||state==='end'?0:dt,cam.position,car,!!road.at(car.s,{}).tun,opt,foot&&g.walk.mode==='out'?[g.walk.vx,g.walk.vz]:null);traffic.render(car,{wheels:wl,M:carG.matrixWorld,lit:car.lights||flashK,foot:g.walk.mode==='out',dim:sky.w.rain>.5||sky.w.fog>.5||sky.w.snow>.5,volDim:sky.w.fog>.16||sky.w.rain>.18||sky.w.snow>.18},nt,cam.position,dt);
   flurry(dt);fly(dt);
   // duman
@@ -233,7 +237,7 @@ function step(dt){
   if(em&&em.D<300){const P=em.v.P;let k=0;for(const t of[.25,.5,.75]){const x=lerp(lx,P.x,t),z=lerp(lz,P.z,t);if(groundY(road,x,z,road.project(x,z,lerp(ls,em.v.s,t)))>lerp(foot?cam.position.y:car.y,P.y,t)+1.8)k=1}em.perde=perdeK=damp(perdeK,k,3,dt)}
   if(state!=='menu')audio.update(car,{dt,inside:inside,out:foot&&!inside,D:foot?cam.position.distanceTo(carG.position):0,wet:sky.wet,snow:sky.cover,rain:sky.w.rain,tun:car.road?.tun,near:nr,truck,siren:state==='play'?em:null,dirt:car.road?.dirt||0,cob:car.road?.cob||0,horn:inp.horn&&play,pump,scrape,...amb()});scrape*=Math.exp(-30*dt);
   if(state!=='menu')hud.update(dt,car,road,traffic,{t,pump,hi:flashK,night:nt,trip,day:sky.t,inside});
-  if(inside&&rig.screenMat){rig.screenMat.color.setScalar(lerp(.86,car.lights?1.08:.34,nt));if(hud.dDirty){rig.screenTex.needsUpdate=true;hud.dDirty=0}}
+  if(inside&&rig.screenMat){rig.screenMat.color.setScalar(lerp(.92,car.lights?1.24:.32,nt));if(hud.dDirty){rig.screenTex.needsUpdate=true;hud.dDirty=0}}
   // aynalar sırayla tazelenir, her karede en çok biri çizilir (ayna geçişinde düzlemsel yansıma ve hacimsel hüzme kapalı)
   const hadPl=U.uPlanarAmt.value,hadTV=traffic.vol?.visible,carUp=V(0,1,0).applyQuaternion(carG.quaternion);U.uPlanarAmt.value=0;if(carVol)carVol.visible=false;if(traffic.vol)traffic.vol.visible=false;
   const sideOn=inside&&!!rig.sideMirrors,slot=sideOn?frame%3:(frame%2?1:0);

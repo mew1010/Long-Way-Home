@@ -191,16 +191,45 @@ export class PlanarRefl{
 }
 const World_pool_ref=w=>w?.constructor?.pool||null;
 
-// 4) 3B Hacimsel ışık konisi (araba farı, sokak lambası, benzinlik)
-let _coneGeo=null;
+// 4) 3B Hacimsel ışık konisi (araba farı, sokak lambası, benzinlik) + derinliğe göre yumuşak kesişim + gerçek far kesim deseni
+let _coneGeo=null,_hlTex=null;
+export const VOL_U={uDepthTex:{value:null},uCamNF:{value:new T.Vector2(.12,7000)},uVolRes:{value:new T.Vector2(640,360)},uHasDepth:{value:0}};
+// Avrupa/ECE kısa far kesim çizgisi dokusu (tek SpotLight.map): solda alçak yatay kesim, sağ kenarda +15° tabela aydınlatması, çift odak
+export function headlightMap(){
+  if(_hlTex||typeof document==='undefined')return _hlTex;
+  const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),img=g.createImageData(N,N),d=img.data;
+  const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const u=x/(N-1),v=1-y/(N-1); // u: 0 sol (karşı şerit), 1 sağ (banket); v: 1 üst, 0 alt (yakın yol)
+    const r=Math.hypot(u-.5,v-.5);
+    const rad=1-sm(.36,.495,r); // kare kenar sınırı kesinlikle görünmesin
+    // asimetrik kesim çizgisi: sol/orta yatay (v=0.54), sağ banket 15° yükselir (0.68'e kadar)
+    const cut=0.54+clamp((u-.50)*.48,0.,.14);
+    const below=1-sm(cut-.018,cut+.048,v);
+    // kesim çizgisinin hemen altında çift sıcak far odağı + geniş yakın yol yayılımı
+    const lobeL=Math.exp(-(((u-.37)/.17)**2+((v-.43)/.11)**2));
+    const lobeR=Math.exp(-(((u-.63)/.19)**2+((v-.46)/.12)**2));
+    const wash=Math.exp(-(((u-.5)/.36)**2+((v-.34)/.22)**2))*.58;
+    const beam=(lobeL*.85+lobeR*.95+wash)*below;
+    // kesim üstü çok hafif optik dağılma (tünelde sert siyah çizgi bırakmaz)
+    const scatter=Math.exp(-(((u-.5)/.34)**2+((v-.56)/.14)**2))*.065;
+    const val=clamp((beam+scatter)*rad*1.12,0,1);
+    // kesim kenarında hafif sıcak/serin mercek renk tonu
+    const edge=sm(cut-.03,cut+.005,v)*(1-sm(cut+.005,cut+.045,v))*rad;
+    const R=clamp(val*(1.02-.04*edge),0,1),G=clamp(val*(.98-.01*edge),0,1),B=clamp(val*(.90+.12*edge),0,1);
+    const k=(y*N+x)*4;d[k]=Math.round(R*255);d[k+1]=Math.round(G*255);d[k+2]=Math.round(B*255);d[k+3]=255;
+  }
+  g.putImageData(img,0,0);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+  return _hlTex=t;
+}
 export function volConeGeo(){
   if(_coneGeo)return _coneGeo;
   // +z boyunca uzanan kesik koni (z: 0..1, r0=0.14 -> r1=1.0), uç noktası açık
-  const seg=16,pos=[],nrm=[],uv=[],idx=[];
+  const seg=18,pos=[],nrm=[],uv=[],idx=[];
   for(let j=0;j<=1;j++)for(let i=0;i<=seg;i++){
     const a=i/seg*Math.PI*2,c=Math.cos(a),s=Math.sin(a),r=lerp(.14,1,j);
     pos.push(c*r,s*r,j);
-    // salt radyal normal: koninin yan kenarlarında dot(N,V) tam 0'a iner, sert çizgi kalmaz
     nrm.push(c,s,0);
     uv.push(i/seg,j);
   }
@@ -216,7 +245,7 @@ export function volConeGeo(){
 export function volBeamMat(col='#ffe8be',strength=1,down=false){
   const m=new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,
-    uniforms:{uCol:{value:new T.Color(col)},uStr:{value:strength},uNight:U.uNight,uFog:U.uFog,uRain:U.uRain,uSnow:U.uSnow,uTime:U.uTime,uN:U.uN},
+    uniforms:{uCol:{value:new T.Color(col)},uStr:{value:strength},uNight:U.uNight,uFog:U.uFog,uRain:U.uRain,uSnow:U.uSnow,uTime:U.uTime,uN:U.uN,uDepthTex:VOL_U.uDepthTex,uCamNF:VOL_U.uCamNF,uVolRes:VOL_U.uVolRes,uHasDepth:VOL_U.uHasDepth},
     vertexShader:`varying vec3 vN,vV,vW;varying float vT;
     void main(){vT=uv.y;
       #ifdef USE_INSTANCING
@@ -227,24 +256,30 @@ export function volBeamMat(col='#ffe8be',strength=1,down=false){
       vec4 wp=mm*vec4(position,1.);vW=wp.xyz;
       vN=normalize(mat3(mm)*normal);vV=cameraPosition-wp.xyz;
       gl_Position=projectionMatrix*viewMatrix*wp;}`,
-    fragmentShader:`uniform vec3 uCol;uniform float uStr,uNight,uFog,uRain,uSnow,uTime;uniform sampler2D uN;
+    fragmentShader:`uniform vec3 uCol;uniform float uStr,uNight,uFog,uRain,uSnow,uTime,uHasDepth;uniform sampler2D uN,uDepthTex;uniform vec2 uCamNF,uVolRes;
     varying vec3 vN,vV,vW;varying float vT;
+    float linZ(float d){return (uCamNF.x*uCamNF.y)/(uCamNF.y-d*(uCamNF.y-uCamNF.x));}
     void main(){
+      float softD=1.;
+      if(uHasDepth>.5){
+        float sd=texture2D(uDepthTex,clamp(gl_FragCoord.xy/uVolRes,0.001,0.999)).r;
+        float dz=linZ(sd)-linZ(gl_FragCoord.z);
+        if(dz<=0.)discard;
+        // derinliğe göre yumuşak kesişim: yol, bariyer, araç ve duvarla sert çizgi bırakmadan erir
+        softD=smoothstep(0.,${down?'1.8':'2.8'},dz);
+      }
       float dist=length(vV);vec3 V=vV/max(dist,.001);
-      // kenarları tamamen eriten açı sönümü (radyal normal sayesinde silüet kenarında tam 0'a iner)
-      float edge=pow(abs(dot(normalize(vN),V)),${down?'1.65':'1.75'});
-      float along=smoothstep(0.,.18,vT)*pow(1.-vT,${down?'1.55':'1.8'});
-      // kabin kamerası koni içine girince ekranı beyaza boyamasın
-      float nearF=smoothstep(${down?'1.4,4.8':'2.8,6.5'},dist);
+      float edge=pow(abs(dot(normalize(vN),V)),${down?'1.85':'2.05'});
+      float along=smoothstep(0.,.22,vT)*pow(1.-vT,${down?'1.7':'2.05'});
+      float nearF=smoothstep(${down?'1.4,4.8':'2.6,6.8'},dist);
       float farF=smoothstep(230.,60.,dist);
-      // sis, yağmur ve karda hüzme belirginleşir; hareketli pus dokusu
-      float air=${down?'clamp(.28+uFog*1.1+uRain*.55+uSnow*.72,.24,1.45)':'clamp(.36+uFog*1.2+uRain*.6+uSnow*.8,.32,1.6)'};
-      float mist=.74+.44*texture2D(uN,vW.xz*.07+vec2(uTime*.035,-uTime*.025+vW.y*.06)).g;
-      float a=edge*along*nearF*farF*air*mist*uStr;
-      if(a<.002)discard;
+      float air=${down?'clamp(.24+uFog*1.05+uRain*.52+uSnow*.68,.2,1.35)':'clamp(.30+uFog*1.15+uRain*.55+uSnow*.75,.26,1.45)'};
+      float mist=.76+.4*texture2D(uN,vW.xz*.065+vec2(uTime*.032,-uTime*.024+vW.y*.055)).g;
+      float a=edge*along*nearF*farF*air*mist*softD*uStr;
+      if(a<.0015)discard;
       gl_FragColor=vec4(uCol*a,a);}`
   });
-  m.toneMapped=false; // HDR buffer'a doğrusal eklenir, kompozisyonda ton eğrisi uygulanır
+  m.toneMapped=false;
   return m;
 }
 
@@ -254,11 +289,11 @@ export class PostFX{
     this.ren=ren;this.tier=tier;this.ok=false;this.w=0;this.h=0;this.quad=quadGeo();
     this.cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
     this.sc=new T.Scene();this.mesh=new T.Mesh(this.quad,null);this.mesh.frustumCulled=false;this.sc.add(this.mesh);
-    this.mips=[];this.sunRT=null;this.sceneRT=null;this.half=true;
+    this.mips=[];this.sunRT=null;this.sceneRT=null;this.volRT=null;this.half=true;this.useDepth=false;
     try{
       const gl=ren.getContext(),isGL2=ren.capabilities.isWebGL2;
       const canHF=isGL2&&(!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float'));
-      this.half=canHF;
+      this.half=canHF;this.useDepth=isGL2;
       this.buildMats();
       this.ok=true;
     }catch(e){console.warn('PostFX kurulamadı, düz çizime dönülüyor',e);this.dispose()}
@@ -304,8 +339,8 @@ export class PostFX{
           acc+=s*skyM*dec;dec*=.9;}
         gl_FragColor=vec4(acc*uSunCol*uAmt*.055,1.);}`,
       {tSrc:{value:null},uSunPos:{value:new T.Vector2(.5,.5)},uSunCol:{value:new T.Color('#ffd09a')},uAmt:{value:0}});
-    // Son bileşik geçiş: hafif FXAA + emissive bloom + güneş huzmesi + filmik ton eğrisi + saat/hava renk düzeltme + vinyet + ince gren
-    this.mComp=mk(`uniform sampler2D tSrc,tBloom,tSun;uniform vec2 uTexel;uniform float uBloomAmt,uSunAmt,uExp,uNight,uDusk,uSnow,uRain,uFog,uTime,uFxaa;varying vec2 vUv;
+    // Son bileşik geçiş: hafif FXAA + derinlik-yumuşak hacimsel ışık + emissive bloom + güneş huzmesi + filmik ton eğrisi + saat/hava renk düzeltme + vinyet + ince gren
+    this.mComp=mk(`uniform sampler2D tSrc,tBloom,tSun,tVol;uniform vec2 uTexel;uniform float uBloomAmt,uSunAmt,uVolAmt,uExp,uNight,uDusk,uSnow,uRain,uFog,uTime,uFxaa;varying vec2 vUv;
       float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
       vec3 fxaa(vec2 uv){
         vec3 m=texture2D(tSrc,uv).rgb;if(uFxaa<.5)return m;
@@ -332,6 +367,7 @@ export class PostFX{
       }
       void main(){
         vec3 c=fxaa(vUv);
+        if(uVolAmt>.001)c+=texture2D(tVol,vUv).rgb*uVolAmt;
         c+=texture2D(tBloom,vUv).rgb*uBloomAmt;
         if(uSunAmt>.001)c+=texture2D(tSun,vUv).rgb*uSunAmt;
         c*=uExp*mix(1.,1.12,uNight);
@@ -362,7 +398,7 @@ export class PostFX{
         float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*97.,vec2(12.9898,78.233)))*43758.5453)-.5;
         c+=g*mix(.011,.017,uNight)*smoothstep(.015,.14,l2)*(1.-smoothstep(.62,.95,l2));
         gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
-      {tSrc:{value:null},tBloom:{value:null},tSun:{value:dummyTex()},uTexel:{value:new T.Vector2()},uBloomAmt:{value:.35},uSunAmt:{value:0},uExp:{value:1.15},uNight:{value:0},uDusk:{value:0},uSnow:{value:0},uRain:{value:0},uFog:{value:0},uTime:{value:0},uFxaa:{value:1}});
+      {tSrc:{value:null},tBloom:{value:null},tSun:{value:dummyTex()},tVol:{value:dummyTex()},uTexel:{value:new T.Vector2()},uBloomAmt:{value:.35},uSunAmt:{value:0},uVolAmt:{value:0},uExp:{value:1.15},uNight:{value:0},uDusk:{value:0},uSnow:{value:0},uRain:{value:0},uFog:{value:0},uTime:{value:0},uFxaa:{value:1}});
   }
   ensure(w,h){
     if(!this.ok)return false;
@@ -371,8 +407,11 @@ export class PostFX{
     const type=this.half?T.HalfFloatType:T.UnsignedByteType;
     const opt={type,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false};
     try{
-      this.sceneRT=new T.WebGLRenderTarget(w,h,{type,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false});
+      const dt=this.useDepth?new T.DepthTexture(w,h,T.UnsignedIntType):null;
+      if(dt){dt.minFilter=T.NearestFilter;dt.magFilter=T.NearestFilter}
+      this.sceneRT=new T.WebGLRenderTarget(w,h,{type,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false,depthTexture:dt});
       this.sceneRT.texture.colorSpace=T.LinearSRGBColorSpace;
+      if(this.useDepth){this.volRT=new T.WebGLRenderTarget(Math.max(64,w>>1),Math.max(36,h>>1),opt);this.volRT.texture.colorSpace=T.LinearSRGBColorSpace}
       const hi=this.tier==='high',cnt=hi?5:4;let mw=Math.max(32,w>>(hi?1:2)),mh=Math.max(32,h>>(hi?1:2));
       for(let i=0;i<cnt;i++){
         const rt=new T.WebGLRenderTarget(mw,mh,opt);rt.texture.colorSpace=T.LinearSRGBColorSpace;
@@ -385,6 +424,7 @@ export class PostFX{
       const st=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
       this.ren.setRenderTarget(prev);
       if(st!==gl.FRAMEBUFFER_COMPLETE){
+        if(this.useDepth){this.useDepth=false;return this.ensure(w,h)}
         if(this.half){this.half=false;return this.ensure(w,h)}
         throw new Error('FBO incomplete '+st);
       }
@@ -399,11 +439,25 @@ export class PostFX{
   render(scene,cam,sky,tun){
     const sz=this.ren.getDrawingBufferSize(new T.Vector2()),w=sz.x|0,h=sz.y|0;
     if(!this.ok||w<4||h<4||!this.ensure(w,h)){this.ren.setRenderTarget(null);this.ren.render(scene,cam);return}
-    const prevAC=this.ren.autoClear,prevSh=this.ren.shadowMap.autoUpdate;
-    // 1) Ana sahneyi doğrusal HDR hedefe çiz
+    const prevAC=this.ren.autoClear,prevSh=this.ren.shadowMap.autoUpdate,prevMask=cam.layers.mask;
+    // 1) Ana sahneyi doğrusal HDR hedefe (+ derinlik dokusuna) çiz; hacimsel ışık (katman 1) derinlikle yumuşak kesişim için ayrı yarı-çözünürlükte çizilir
+    const useVol=!!(this.volRT&&this.sceneRT.depthTexture);
+    if(useVol)cam.layers.set(0);else cam.layers.enable(1);
+    VOL_U.uHasDepth.value=0;VOL_U.uDepthTex.value=dummyTex();
     this.ren.setRenderTarget(this.sceneRT);this.ren.autoClear=true;
     this.ren.render(scene,cam);
     this.ren.shadowMap.autoUpdate=false;this.ren.autoClear=false;
+    if(useVol){
+      cam.layers.set(1);
+      VOL_U.uDepthTex.value=this.sceneRT.depthTexture;VOL_U.uCamNF.value.set(cam.near,cam.far);
+      VOL_U.uVolRes.value.set(this.volRT.width,this.volRT.height);VOL_U.uHasDepth.value=1;
+      const pCC=this.ren.getClearColor(new T.Color()),pCA=this.ren.getClearAlpha();
+      this.ren.setRenderTarget(this.volRT);this.ren.setClearColor(0,0);this.ren.clear(true,false,false);
+      this.ren.render(scene,cam);
+      this.ren.setClearColor(pCC,pCA);
+      VOL_U.uHasDepth.value=0;VOL_U.uDepthTex.value=dummyTex();
+    }
+    cam.layers.mask=prevMask;
     const nt=U.uNight.value,wr=sky?.w||{rain:0,snow:0,fog:0,cloud:0};
     // gün batımı/doğumu ağırlığı (güneş ufka yakınken)
     const sunY=sky?.dir?.y??.5,dusk=smooth(.34,.06,Math.abs(sunY-.06))*(1-nt)*(1-wr.cloud*.6);
@@ -451,16 +505,17 @@ export class PostFX{
     const cu=this.mComp.uniforms;
     cu.tSrc.value=this.sceneRT.texture;cu.tBloom.value=this.mips[0].texture;
     cu.tSun.value=this.sunRT?this.sunRT.texture:dummyTex();
+    cu.tVol.value=useVol?this.volRT.texture:dummyTex();
     cu.uTexel.value.set(1/w,1/h);
     cu.uBloomAmt.value=lerp(.22,.56,nt)*(1+wr.rain*.28+wr.fog*.22);
-    cu.uSunAmt.value=sunAmt;cu.uExp.value=this.ren.toneMappingExposure||1.18;
+    cu.uSunAmt.value=sunAmt;cu.uVolAmt.value=useVol?1:0;cu.uExp.value=this.ren.toneMappingExposure||1.18;
     cu.uNight.value=nt;cu.uDusk.value=dusk;cu.uSnow.value=U.uSnow.value;cu.uRain.value=wr.rain;cu.uFog.value=wr.fog;
     cu.uTime.value=U.uTime.value;cu.uFxaa.value=this.tier==='high'?1:0;
-    this.ren.setRenderTarget(null);this.ren.setViewport(0,0,innerWidth,innerHeight);
+    const lsz=this.ren.getSize(new T.Vector2());this.ren.setRenderTarget(null);this.ren.setViewport(0,0,lsz.x,lsz.y);
     this.pass(this.mComp,null,true);
     this.ren.autoClear=prevAC;this.ren.shadowMap.autoUpdate=prevSh;
   }
-  dropRTs(){this.sceneRT?.dispose();this.sceneRT=null;this.sunRT?.dispose();this.sunRT=null;for(const m of this.mips)m.dispose();this.mips.length=0}
+  dropRTs(){this.sceneRT?.depthTexture?.dispose();this.sceneRT?.dispose();this.sceneRT=null;this.volRT?.dispose();this.volRT=null;this.sunRT?.dispose();this.sunRT=null;for(const m of this.mips)m.dispose();this.mips.length=0}
   dispose(){this.dropRTs();this.quad.dispose();for(const m of[this.mPref,this.mDown,this.mUp,this.mSun,this.mComp])m?.dispose()}
 }
 
@@ -484,7 +539,7 @@ export class GFX{
       this.refl.render(scene,cam,road,car,walk,world,traffic,marks,hideRefl,sz.x,sz.y,dt);
     }else{U.uPlanarAmt.value=0;U.uReflTex.value=dummyTex()}
     if(this.post?.ok)this.post.render(scene,cam,sky,tun);
-    else{this.ren.setRenderTarget(null);this.ren.render(scene,cam)}
+    else{const pm=cam.layers.mask;cam.layers.enable(1);VOL_U.uHasDepth.value=0;this.ren.setRenderTarget(null);this.ren.render(scene,cam);cam.layers.mask=pm}
   }
   dispose(){this.env?.dispose();this.refl?.dispose();this.post?.dispose();U.uPlanarAmt.value=0;U.uBloom.value=0;U.uReflTex.value=dummyTex()}
 }

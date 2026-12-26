@@ -79,12 +79,36 @@ export const ITEMS={
   toy:I('Oyuncak','Oyuncağı',[.3,.2,.2],.9,g=>{g.box(0,0,0,.28,.17,.17,'#f7c531');two(g,'toy',.085,.2,.13,.0865);top(g,'toy',.1715,.2,.12);for(const s of[1,-1])g.box(s*.125,-.0,0,.02,.171,.171,'#e0453a')},FL),
   blanket:I('Battaniye','Battaniyeyi',[.42,.2,.32],1.8,g=>{for(let i=0;i<4;i++){pillow(g,.39-.006*(i%2),.047,.29-.005*(i%3),i%2?'#6f2529':'#8f2f2f',i*.044);const y=i*.044+.0235;for(const s of[1,-1])lab(g,'plaid',V(0,y,s*.1465),V(s*.17,0,0),V(0,.017,0))}top(g,'plaid',.1805,.35,.25)},FL),
   bidon:I('Benzin bidonu','Benzin bidonunu',[.29,.36,.17],8.4,g=>{const c='#b3231c',d='#8f1a15';g.box(0,.008,0,.25,.24,.15,c);g.box(0,0,0,.235,.008,.135,d);g.box(0,.248,0,.25,.035,.15,c,0,.86,.7);for(const s of[1,-1]){for(const e of[1,-1]){rod(g,V(-.1*e,.035,s*.077),V(.1*e,.225,s*.077),.007,6,d)}g.box(0,.12,s*.0765,.09,.045,.004,'#e8c23a')}for(const s of[1,-1])g.box(-.02+s*.055,.283,0,.02,.045,.03,d);rod(g,V(-.095,.332,0),V(.055,.332,0),.012,8,d);rod(g,V(.085,.27,0),V(.108,.318,0),.022,10,c);rod(g,V(.104,.31,0),V(.114,.33,0),.027,10,'#1b1d21')},FL),
-  halat:I('Çekme halatı','Çekme halatını',[.34,.09,.34],2.2,g=>{for(let i=0;i<4;i++)torus(g,V(0,.018+i*.016,0),.13-(i%2)*.014,.013,26,6,(a,b)=>(a+b)%5?'#d9731f':'#e9a25c');for(const s of[1,-1]){g.box(s*.125,.0,0,.05,.082,.03,'#2a2d31');torus(g,V(s*.045,.05,.06*s),.028,.007,12,6,'#aeb4bb')}},SO)};
+  halat:I('Çekme halatı','Çekme halatını',[.34,.09,.34],2.2,g=>{for(let i=0;i<4;i++)torus(g,V(0,.018+i*.016,0),.13-(i%2)*.014,.013,26,6,(a,b)=>(a+b)%5?'#d9731f':'#e9a25c');for(const s of[1,-1]){g.box(s*.125,.0,0,.05,.082,.03,'#2a2d31');torus(g,V(s*.045,.05,.06*s),.028,.007,12,6,'#aeb4bb')}},SO),
+  // en sona eklenir: eski çok oyunculu sürümlerdeki 0..31 eşya indeksleri değişmez
+  chair:I('Kamp sandalyesi','Kamp sandalyesini',[.16,.16,.74],3.2,g=>{const FR='#34383d',CV='#3b5a42',C2='#2f4a36',ST='#c8aa74',DK='#1b1d20';
+    for(const sx of[-.048,.048])for(const sy of[.026,.118]){rod(g,V(sx,sy,-.335),V(sx,sy,.335),.0085,7,FR);g.cyl(sx,sy-.012,-.352,.011,.011,.024,7,DK);g.cyl(sx,sy-.012,.332,.012,.012,.024,7,DK)}
+    pillow(g,.134,.118,.52,CV,.022);g.box(0,.028,-.01,.138,.102,.34,C2,0,.96,.95);
+    for(const z of[-.15,.13]){g.box(0,.018,z,.142,.126,.024,ST);g.box(0,.142,z,.03,.01,.028,'#26282b')}
+    rod(g,V(-.06,.145,-.12),V(-.06,.145,.12),.006,6,ST)},FL)};
 function pillow(g,w,h,d,col,y0=0){const n=28,q=(p,e)=>Math.sign(p)*Math.abs(p)**e,P=(i,t)=>{const a=i/n*2*PI,k=[.86,.985,1,.985,.86][t];return V(q(Math.cos(a),.35)*w/2*k,y0+h*[0,.2,.5,.8,1][t],q(Math.sin(a),.35)*d/2*k)};for(let i=0;i<n;i++){for(let t=0;t<4;t++)g.quad(P(i,t),P(i+1,t),P(i+1,t+1),P(i,t+1),col,0,V(0,y0+h/2,0));g.tri(P(i,4),P(i+1,4),V(0,y0+h,0),col,0,V(0,y0,0));g.tri(P(i,0),P(i+1,0),V(0,y0,0),col,0,V(0,y0+h,0))}}
 function leaves0(g){for(let i=0;i<9;i++){const a=i/9*2*PI;g.blob(.13,.12+Math.cos(a)*.092,Math.sin(a)*.092,.035,.03,.03,i%2?GREEN:'#55943a',1,.35)}}
 const geos={};let M,AT;
 export const itemGeo=id=>{if(!geos[id]){const g=new Geo();g.u=[];ITEMS[id].f(g);geos[id]=g.smooth(.75).build()}return geos[id]};
 export function itemMesh(id){if(!M||M.userData._lite!==FX.lite){M?.dispose();M=mat({map:AT||(AT=atlas()),snow:0,side:T.DoubleSide,shadowSide:T.BackSide})}const m=new T.Mesh(itemGeo(id),M);m.castShadow=m.receiveShadow=true;m.userData.item=id;return m}
+// açılıp kapanabilen kamp sandalyesi (t: 0 katlı, 1 kurulu; +z oturma yönü)
+let CG=null,CM=null;
+function chairParts(){if(CG)return CG;const FR='#34383d',CV='#3b5a42',TR='#d2c198',DK='#1b1d20',mk=f=>{const g=new Geo();f(g);return g.smooth(.7).build()};
+  // ön bacak + makas ekseni (pivot y=0.22)
+  const front=mk(g=>{for(const s of[1,-1]){rod(g,V(s*.24,-.22,.22),V(s*.24,.21,-.18),.011,7,FR);rod(g,V(s*.24,-.22,-.18),V(s*.24,.21,.22),.011,7,FR);g.cyl(s*.24,-.22,.22,.015,.015,.02,7,DK);g.cyl(s*.24,-.22,-.18,.015,.015,.02,7,DK)}rod(g,V(-.24,-.12,.14),V(.24,-.12,.14),.008,6,FR);rod(g,V(-.24,.21,.22),V(.24,.21,.22),.009,6,FR)});
+  // sırtlık direkleri + kumaş sırt (pivot y=0.43, z=-0.19)
+  const back=mk(g=>{for(const s of[1,-1]){rod(g,V(s*.24,0,0),V(s*.245,.45,-.09),.0115,7,FR);g.blob(s*.245,.45,-.09,.015,.015,.015,DK,1,0)}
+    g.mat(new T.Matrix4().makeRotationX(-.2).setPosition(0,.25,-.048));g.box(0,-.15,0,.47,.34,.024,CV,0,.97,.95);for(const s of[1,-1])g.box(s*.235,-.15,0,.018,.34,.028,TR);g.box(0,.185,0,.48,.018,.028,TR);g.mat(null)});
+  // oturak kumaşı + yan destek çubukları (pivot y=0.43, z=0)
+  const seat=mk(g=>{g.box(0,-.012,.01,.47,.026,.41,CV,0,.98,.98);for(const s of[1,-1]){rod(g,V(s*.235,0,-.19),V(s*.235,0,.21),.0095,6,FR);g.box(s*.235,.006,.01,.016,.016,.41,TR)}g.box(0,.008,.21,.47,.014,.018,TR)});
+  // kolçaklar + sağda bardaklık (pivot y=0.43, z=-0.18)
+  const arms=mk(g=>{for(const s of[1,-1]){rod(g,V(s*.245,0,.38),V(s*.25,.2,.38),.01,6,FR);g.box(s*.25,.19,.18,.052,.024,.44,CV,0,.92,.95);g.box(s*.25,.202,.36,.054,.016,.11,DK)}
+    g.cyl(-.27,.14,.35,.038,.04,.07,10,'#202422');g.cyl(-.27,.205,.35,.043,.043,.01,10,DK)});
+  return CG={front,back,seat,arms}}
+export function campChairMesh(){if(!CM||CM.userData._lite!==FX.lite){CM?.dispose();CM=mat({snow:.06,side:T.DoubleSide})}const P=chairParts(),G=new T.Group(),add=(geo,y,z)=>{const m=new T.Mesh(geo,CM);m.castShadow=m.receiveShadow=true;m.position.set(0,y,z);G.add(m);return m};
+  const fr=add(P.front,.22,0),bk=add(P.back,.43,-.19),st=add(P.seat,.43,0),ar=add(P.arms,.43,-.18);
+  const setOpen=t=>{const u=clamp(t),e=u*u*(3-2*u);fr.scale.set(lerp(.32,1,e),lerp(1.22,1,e),lerp(.22,1,e));fr.position.y=lerp(.27,.22,e);st.scale.set(lerp(.32,1,e),1,lerp(.18,1,e));st.rotation.x=lerp(1.25,0,e);st.position.set(0,lerp(.36,.43,e),lerp(-.06,0,e));bk.scale.set(lerp(.34,1,e),1,1);bk.rotation.x=lerp(.24,0,e);bk.position.set(0,lerp(.32,.43,e),lerp(-.05,-.19,e));ar.scale.set(lerp(.32,1,e),1,lerp(.15,1,e));ar.position.set(0,lerp(.34,.43,e),lerp(-.04,-.18,e))};
+  setOpen(1);return{group:G,setOpen}}
 // --- yerleştirme: kutular x,z merkez, y taban; zemin F={x0,x1,z0,z1,h} ---
 const GAP=.015,EPS=1e-4,turn=r=>Math.abs(Math.sin(r))>.5;
 export const dims=(id,ry)=>{const[a,h,b]=ITEMS[id].size;return turn(ry)?[b,h,a]:[a,h,b]};

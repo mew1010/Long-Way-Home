@@ -7,10 +7,14 @@ const LET='ABCDEFGHJKLMNPRSTUVYZ';
 export function randPlate(r){const a=r(),L=n=>Array.from({length:n},()=>LET[r()*LET.length|0]).join(''),N=n=>String(1+(r()*(10**n-1)|0)).padStart(n,'0');
   return String(1+(r()*81|0)).padStart(2,'0')+' '+(a<.25?L(1)+' '+N(4):a<.65?L(2)+' '+N(3+(r()*2|0)):L(3)+' '+N(2+(r()*2|0)))}
 export function drawPlate(c,text,x=0,y=0){c.save();c.translate(x,y);c.fillStyle='#0c0d0e';c.fillRect(0,0,PW,PH);
-  c.fillStyle='#f4f4ef';c.fillRect(6,6,PW-12,PH-12);c.fillStyle='#1d3f97';c.fillRect(6,6,48,PH-12);
+  const bg=c.createLinearGradient(0,6,0,PH-6);bg.addColorStop(0,'#f7f7f2');bg.addColorStop(1,'#e7e7e0');c.fillStyle=bg;c.fillRect(6,6,PW-12,PH-12);
+  c.strokeStyle='#c9cac2';c.lineWidth=2;c.strokeRect(8,8,PW-16,PH-16);
+  c.fillStyle='#1b3d94';c.fillRect(6,6,48,PH-12);
   c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle='#fff';c.font='bold 27px Arial,sans-serif';c.fillText('TR',30,PH-17);
-  c.fillStyle='#0b0c0d';c.font='bold 98px "Arial Narrow","Liberation Sans Narrow","Roboto Condensed",Arial,sans-serif';
-  const w=c.measureText(text).width,k=Math.min(1,432/w);c.save();c.translate(279,PH-21);c.scale(k,1);c.lineWidth=3;c.strokeStyle='#0b0c0d';c.strokeText(text,0,0);c.fillText(text,0,0);c.restore();
+  c.font='bold 98px "Arial Narrow","Liberation Sans Narrow","Roboto Condensed",Arial,sans-serif';
+  const w=c.measureText(text).width,k=Math.min(1,432/w);c.save();c.translate(279,PH-21);c.scale(k,1);
+  // hafif kabartma kenarı: pres baskı alüminyum hissi
+  c.lineWidth=4;c.strokeStyle='#ffffffb0';c.strokeText(text,-1.5,-1.5);c.fillStyle='#0b0c0d';c.lineWidth=3;c.strokeStyle='#0b0c0d';c.strokeText(text,0,0);c.fillText(text,0,0);c.restore();
   for(const u of[66,PW-14]){c.fillStyle='#8d9194';c.beginPath();c.arc(u,PH/2,4,0,7);c.fill();c.fillStyle='#4c5053';c.fillRect(u-3,PH/2-.7,6,1.4)}
   c.restore()}
 const tex=(w,h,f)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;f(cv.getContext('2d'));const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};

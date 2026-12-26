@@ -54,11 +54,36 @@ export class Sky{
         float al=clamp(max(mix(.5,1.,F),smoothstep(90.,420.,dist))+sp+cap,0.,1.),f=1.-exp(-fd*fd*dist*dist*.3);gl_FragColor=vec4(mix(c,hor,f),al);
       #include <colorspace_fragment>
       }`}));this.sea.renderOrder=-5;this.sea.frustumCulled=false;scene.add(this.sea);
-    // kar iki katman: geniş hacim ve arabanın çevresinde iri taneli yakın katman (B: kutu boyu)
+    // kar iki katman: geniş hacim ve yakın iri taneler (kabin içi kesilir, rüzgârda savrulur, far hüzmesinde parlar, yakında yumuşak bokeh)
     const mk=(snow,B=60,H=30)=>{const N=q.drops*(snow?B<60?q.lite?2:3:q.lite?9:16:1),p=new Float32Array(N*(snow?1:2)*3),e=new Float32Array(N*(snow?1:2));const r=rng(5);for(let i=0;i<N;i++){const a=[r()*B,r()*H,r()*B];if(snow)p.set(a,i*3);else{p.set(a,i*6);p.set(a,i*6+3);e[i*2+1]=1}}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('e',new T.BufferAttribute(e,1));
-      const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{cam:{value:V(0,0,0)},fall:{value:V(0,0,0)},streak:{value:V(0,0,0)},op:{value:0},col:{value:new T.Color('#dfeaf5')}},
-        vertexShader:`attribute float e;uniform vec3 cam,fall,streak;varying float a;void main(){vec3 b=vec3(${B}.,${H}.,${B}.);vec3 q=mod(position+fall-cam,b)-b*.5;a=1.-smoothstep(${(B*.3).toFixed(1)},${(B*.48).toFixed(1)},length(q.xz));q+=streak*e;vec4 m=viewMatrix*vec4(q+cameraPosition,1.);gl_Position=projectionMatrix*m;${snow?'a*=smoothstep(1.3,2.6,-m.z);':''}gl_PointSize=${snow?'clamp('+(B<60?100:75)+'./-m.z,1.3,11.)*(.45+1.1*pow(fract(position.x*7.3),2.))':'1.'};}`,
-        fragmentShader:`uniform float op;uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col,op*a${snow?'*smoothstep(.5,.12,length(gl_PointCoord-.5))':''});
+      const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{cam:{value:V(0,0,0)},fall:{value:V(0,0,0)},streak:{value:V(0,0,0)},op:{value:0},col:{value:new T.Color('#dfeaf5')},uTime:U.uTime,uCar:U.uCar,uNight:U.uNight,carY:{value:0},lit:{value:0}},
+        vertexShader:snow?`attribute float e;uniform vec3 cam,fall,streak;uniform vec4 uCar;uniform float uTime,carY,lit;varying float a,vSeed,vBok,vLit;
+        void main(){vec3 b=vec3(${B}.,${H}.,${B}.);vSeed=fract(sin(dot(position.xz,vec2(12.9898,78.233)))*43758.5453);
+          float sp=.72+.58*vSeed;vec3 q=mod(position+fall*sp-cam,b)-b*.5;
+          // rüzgâr ve türbülansla savrulma
+          float sw=uTime*(1.1+.9*vSeed)+vSeed*6.283;q.x+=sin(sw)*.42;q.z+=cos(sw*.85+1.3)*.36;q+=streak*(.18+.32*vSeed);
+          a=1.-smoothstep(${(B*.3).toFixed(1)},${(B*.48).toFixed(1)},length(q.xz));
+          vec3 wp=q+cameraPosition;vec2 dc=wp.xz-uCar.xy;vec2 lc=vec2(dc.x*uCar.w-dc.y*uCar.z,dc.x*uCar.z+dc.y*uCar.w);float ly=wp.y-carY;
+          // kabin ve kaput hacmine kar tanesi girmez
+          if(abs(lc.x)<.95&&lc.y>-1.65&&lc.y<1.18&&ly>.2&&ly<1.56){a=0.;gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
+          // far hüzmesi aydınlanması
+          float beam=lit*smoothstep(1.6,4.5,lc.y)*smoothstep(44.,10.,lc.y)*smoothstep(.85+lc.y*.29,.12+lc.y*.11,abs(lc.x))*smoothstep(-.5,.15,ly)*smoothstep(1.8+lc.y*.24,.6+lc.y*.06,ly);
+          vLit=beam;vec4 m=viewMatrix*vec4(wp,1.);gl_Position=projectionMatrix*m;
+          float d=-m.z;a*=smoothstep(.9,2.1,d);vBok=smoothstep(4.8,1.2,d);
+          gl_PointSize=clamp(${B<60?115:82}./max(d,.8),1.4,${q.lite?9:13}.)*(.4+1.05*pow(vSeed,1.6))*(1.+vBok*.55);}`:
+        `attribute float e;uniform vec3 cam,fall,streak;uniform vec4 uCar;uniform float carY;varying float a;void main(){vec3 b=vec3(${B}.,${H}.,${B}.);vec3 q=mod(position+fall-cam,b)-b*.5;a=1.-smoothstep(${(B*.3).toFixed(1)},${(B*.48).toFixed(1)},length(q.xz));vec3 wp=q+cameraPosition;vec2 dc=wp.xz-uCar.xy;vec2 lc=vec2(dc.x*uCar.w-dc.y*uCar.z,dc.x*uCar.z+dc.y*uCar.w);float ly=wp.y-carY;if(abs(lc.x)<.94&&lc.y>-1.55&&lc.y<1.12&&ly>.2&&ly<1.55)a=0.;q+=streak*e;vec4 m=viewMatrix*vec4(q+cameraPosition,1.);gl_Position=projectionMatrix*m;}`,
+        fragmentShader:snow?`uniform float op,uTime,uNight;uniform vec3 col;varying float a,vSeed,vBok,vLit;
+        void main(){if(a<.01)discard;vec2 p=gl_PointCoord-.5;float ang=atan(p.y,p.x)+uTime*(vSeed-.5)*2.4+vSeed*6.283,r=length(p);
+          // düz daire/konfeti değil: organik 6-kol / yumuşak buz tanesi ve yakında optik bulanıklık
+          float lobes=mix(.36+.065*cos(ang*6.)+.04*sin(ang*3.+vSeed*9.),.46,vBok);
+          float shape=smoothstep(lobes,lobes*mix(.18,.02,vBok),r);
+          float alpha=op*a*shape*mix(1.,.48,vBok)*(1.+vLit*.65);
+          if(alpha<.012)discard;
+          vec3 baseC=col*mix(1.,.42,uNight)+vec3(1.,.92,.75)*vLit*1.35;
+          gl_FragColor=vec4(baseC,min(1.,alpha));
+        #include <colorspace_fragment>
+        }`:
+        `uniform float op;uniform vec3 col;varying float a;void main(){if(a<.01)discard;gl_FragColor=vec4(col,op*a);
         #include <colorspace_fragment>
         }`});const o=snow?new T.Points(g,m):new T.LineSegments(g,m);o.frustumCulled=false;o.visible=false;o.renderOrder=8;scene.add(o);return o};
     this.rain=mk(false);this.snow=mk(true);this.snow2=mk(true,20,12);this.fr=V(0,0,0);this.fs=V(0,0,0);this.f2=V(0,0,0)}
@@ -81,7 +106,7 @@ export class Sky{
     const D=this.dome.material.uniforms;D.sc.value.copy(this.sun.color);D.cl.value=w.cloud;D.fogA.value=clamp(w.fog*1.3+w.rain*.25+w.snow*.35);this.dome.position.copy(cam);
     this.sea.position.set(cam.x,0,cam.z);const s=this.sea.material.uniforms;s.off.value.set(cam.x%3000,cam.z%3000);s.fd.value=fd;s.sc.value.copy(this.sun.color);
     U.uTime.value=(U.uTime.value+dt)%3600;U.uWet.value=Math.max(this.wet,this.cover*.42);U.uSnow.value=this.cover;U.uRain.value=w.rain;U.uFog.value=w.fog;U.uEnv.value=tun?.12:1;World.pool.opacity=n*lerp(.66,.36,this.cover);World.beam.opacity=n*lerp(.3,.16,this.cover);
-    const vx=vel?vel[0]:c.vx||0,vz=vel?vel[1]:c.vz||0;for(const[o,k,fall,op,vy]of[[this.rain,w.rain,this.fr,.42,-22],[this.snow,w.snow,this.fs,1,-2.6],[this.snow2,w.snow,this.f2,.8,-3.4]]){o.visible=k>.03&&!tun;fall.y=(fall.y+vy*dt)%60;fall.x=(fall.x+(vy<-5?2:1.6)*dt)%60;const m=o.material.uniforms;m.op.value=op*k*lerp(1,.6,n);m.fall.value.copy(fall);m.cam.value.set(((cam.x%60)+60)%60,((cam.y%60)+60)%60,((cam.z%60)+60)%60);m.streak.value.set(2-vx,vy,-vz).multiplyScalar(-.028)}
+    const vx=vel?vel[0]:c.vx||0,vz=vel?vel[1]:c.vz||0,lit=(c.lights?1:0)+(this.flashK||0)*.7;for(const[o,k,fall,op,vy]of[[this.rain,w.rain,this.fr,.42,-22],[this.snow,w.snow,this.fs,1,-2.6],[this.snow2,w.snow,this.f2,.8,-3.4]]){o.visible=k>.03&&!tun;fall.y=(fall.y+vy*dt)%60;fall.x=(fall.x+(vy<-5?2:1.6)*dt)%60;const m=o.material.uniforms;m.op.value=op*k*lerp(1,.6,n);m.fall.value.copy(fall);m.cam.value.set(((cam.x%60)+60)%60,((cam.y%60)+60)%60,((cam.z%60)+60)%60);m.streak.value.set(2-vx,vy,-vz).multiplyScalar(-.028);m.carY.value=c.y||0;m.lit.value=lit}
   }
   // göstergede yazan hava; kar yalnız soğuk yolculuklarda (cold) yağar
   get info(){const w=this.w,k=w.snow>.25?'snow':w.rain>.12?'rain':w.fog>.45?'fog':w.cloud>.65?'cloudy':'clear',h=this.t*24;

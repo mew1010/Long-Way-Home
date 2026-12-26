@@ -4,7 +4,7 @@ import {Ag,kodYap,kodOk} from './ag.js';
 import {Oda,RENK,KIM} from './oda.js';
 import {SOZ,GOSTER} from './birlik.js';
 import {nameOk} from './intro.js';
-import {itemMesh,ITEMS} from './cargo.js';
+import {itemMesh,campChairMesh,ITEMS} from './cargo.js';
 import {ILLER,townOk} from './memleket.js';
 export const SITE='https://mew1010.github.io/Long-Way-Home/';
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
@@ -45,8 +45,12 @@ export function sozler(g){const e=$('soz'),gonder=i=>{kapat();g.oda?.bir.soyle(i
     if(n&&!e.hidden){gonder(n-1);return true}return false}}
 // arkadaşların isim etiketi ve arabadan inmiş hali; her karede
 export function etiket(g){const o=g.oda;if(!o)return;const gor=g.state==='play'||g.state==='dead';for(const p of o.digerleri){
-    if(!p.et){p.et=el('div','isim');p.et.style.setProperty('--r',RENK[p.no]);p.et.append(el('b','',p.ad),el('small'));$('hud').append(p.et);p.sil=()=>{p.et.remove();if(p.fig)p.fg.people.remove(p.fig)};
-      p.yuru=(f,dt,id,o)=>{if(p.fig&&(p.fg.people!==g.people||!f||p.fo!==o)){if(p.fg.people===g.people)g.people.remove(p.fig);p.fig=0;p.elde=null}if(!f)return;const[x,y,z,yaw,sp]=f;if(!p.fig){p.fg={people:g.people};p.fig=g.people.add({x,y,z,h:yaw,kind:KIM[p.no],pose:o?'sit':'walk',cup:o===2});p.fo=o;p.kisi=g.people.l.at(-1);p.kisi.elle={sp:0}}const G=p.kisi.G,k=1-Math.exp(-9*dt),P=G.position;if(Math.hypot(P.x-x,P.z-z)>6)P.set(x,y,z);P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;G.rotation.y+=Math.atan2(Math.sin(yaw-G.rotation.y),Math.cos(yaw-G.rotation.y))*k;p.kisi.elle.sp=sp;
+    if(!p.et){p.et=el('div','isim');p.et.style.setProperty('--r',RENK[p.no]);p.et.append(el('b','',p.ad),el('small'));$('hud').append(p.et);p.sil=()=>{p.et.remove();if(p.fig)p.fg.people.remove(p.fig);p.sandalye?.group.removeFromParent();p.sandalye=null};
+      p.yuru=(f,dt,id,o,ks)=>{
+        // arkadaşın yere kurduğu kamp sandalyesi (eski sürüm ks göndermezse oluşmaz)
+        if(ks&&g.scene&&Math.hypot(ks[0]-g.cam.position.x,ks[2]-g.cam.position.z)<140){if(!p.sandalye||p.sandalye.group.parent!==g.scene){p.sandalye?.group.removeFromParent();p.sandalye=campChairMesh();g.scene.add(p.sandalye.group)}p.sandalye.group.position.set(ks[0],ks[1],ks[2]);p.sandalye.group.rotation.y=ks[3]}
+        else if(p.sandalye){p.sandalye.group.removeFromParent();p.sandalye=null}
+        if(p.fig&&(p.fg.people!==g.people||!f||p.fo!==o)){if(p.fg.people===g.people)g.people.remove(p.fig);p.fig=0;p.elde=null}if(!f)return;const[x,y,z,yaw,sp]=f;if(!p.fig){p.fg={people:g.people};p.fig=g.people.add({x,y,z,h:yaw,kind:KIM[p.no],pose:o?'sit':'walk',seat:o===3?.43:.45,cup:o===2});p.fo=o;p.kisi=g.people.l.at(-1);p.kisi.elle={sp:0}}const G=p.kisi.G,k=1-Math.exp(-9*dt),P=G.position;if(Math.hypot(P.x-x,P.z-z)>6)P.set(x,y,z);P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;G.rotation.y+=Math.atan2(Math.sin(yaw-G.rotation.y),Math.cos(yaw-G.rotation.y))*k;p.kisi.elle.sp=sp;
         // elindeki eşya iki elinin arasında durur
         if((p.elde?.userData.item||null)!==(id||null)){p.elde?.removeFromParent();p.elde=null;p.kisi.tasi=0;if(id){const m=p.elde=itemMesh(id),[w,h,l]=ITEMS[id].size;p.kisi.tasi=Math.min(.3,Math.max(.06,w/2+.02));m.position.set(0,1.03-Math.min(h*.45,.16),.26+l/2);G.add(m)}}}}
     const v=p.v,w=p.fig&&p.d?.f?p.kisi.G.position:v?.P,e=p.et,ad=[p,...(p.fig?[]:o.digerleri.filter(q=>q.y?.[0]===p.no))].map(q=>q.ad).join(', ');if(e.firstChild.textContent!==ad)e.firstChild.textContent=ad;if(!gor||!w||p.bitti||p.y||o.bindi?.no===p.no&&!p.fig){e.hidden=true;continue}
