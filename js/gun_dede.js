@@ -148,7 +148,7 @@ function cek(d,dt){const c=d.g.car,A=d.kA,r=uc(c,-1,2.2),f=uc(A,1,LK),g=D_(r,f);
 // iterek çıkarma: araç önce sallanır, sonra yola tırmanır; oyuncu arkasından yürür
 function it(d){const N=d.g.road,A=d.kA,x0=A.x,z0=A.z,h0=A.h,e=N.pose(A.s0+11,2.1,{}),w=d.g.walk,s=d.spot({...uc(A,-1,LK+.1),y:.95,r:.75,max:3,sure:10,ses:'gravel',aralik:1.1,label:'Arabayı it (basılı tut)',act:d=>{d.data.d=9}}),f=s.hold;let t=0,laf=0;
   s.hold=dt=>{const k=f(dt);t+=dt;const u=smooth(.38,1,k),b=k<.42?.16*Math.sin(t*4.2)*smooth(0,.1,k):0,a0=uc(A,-1,LK);A.tasi(x0+(e.x-x0)*u+Math.sin(h0)*b,z0+(e.z-z0)*u+Math.cos(h0)*b,h0+wrapPi(e.h+.2*(1-u)-h0)*smooth(0,.5,u));A.me.rotation.z=-.07*(1-u);const a1=uc(A,-1,LK);w.x+=a1.x-a0.x;w.z+=a1.z-a0.z;w.track();const p=uc(A,-1,LK+.1);s.pos.x=p.x;s.pos.z=p.z;
-    if(!laf&&k>.18){laf=1;d.g.audio.play('skid',.4);d.soyle([['Kadir Amca','Patinaj yapıyor! Kar yüzüne geldi değil mi? Az daha dayan!',2.6]])}return k}}
+    if(!laf&&k>.18){laf=1;d.g.audio.play('gravel',.65,1.3,1.35);d.soyle([['Kadir Amca','Patinaj yapıyor! Kar yüzüne geldi değil mi? Az daha dayan!',2.6]])}return k}}
 
 // --- tavuklar ---
 let HN=[];

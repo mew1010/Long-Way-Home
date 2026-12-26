@@ -59,7 +59,7 @@ export class Gun extends Quests{
   temizle(all){this.spotL=this.spotL.filter(s=>s.kal&&!all);const k=(l,f)=>l.filter(o=>o.kal&&!all||f(o));this.kisiler=k(this.kisiler,p=>void this.g.people.remove(p.id));this.araclar=k(this.araclar,a=>void this.aracSil(a));this.nesne=k(this.nesne,m=>void this.scene.remove(m))}
   zemin(x,z){const N=this.g.road;return N.gy(x,z,N.project(x,z))}
   // etkileşim noktası: act(d) bir kez; sure verilirse basılı tutulur
-  spot({x,z,y=1,label,sure,act,...o}){const s={id:'gun'+(++this.kap),r:.45,max:2.8,...o,pos:V(x,this.zemin(x,z)+y,z),label};if(sure){s.k=0;s.hold=dt=>{s.k+=dt/sure;if(o.ses&&(s.st=(s.st||0)-dt)<0){s.st=o.aralik||.9;this.g.audio.play(o.ses,.6)}if(s.k>=1){this.spotSil(s);act?.(this)}return s.k}}else s.act=()=>act?.(this,s);this.spotL.push(s);return s}
+  spot({x,z,y=1,label,sure,act,...o}){const s={id:'gun'+(++this.kap),r:.45,max:2.8,...o,pos:V(x,this.zemin(x,z)+y,z),label};if(sure){s.k=0;s.hold=dt=>{s.k+=dt/sure;if(o.ses&&(s.st=(s.st||0)-dt)<0){const ar=o.aralik||.9;s.st=ar;this.g.audio.play(o.ses,.6,this.g.audio.len?.[o.ses]?Math.max(.35,ar-.1):0)}if(s.k>=1){this.spotSil(s);act?.(this)}return s.k}}else s.act=()=>act?.(this,s);this.spotL.push(s);return s}
   spotSil(s){const i=this.spotL.indexOf(s);if(i>=0)this.spotL.splice(i,1)}
   spots(){return this.konusuyor&&this.soru?[]:this.spotL}
   kisi({x,z,h=0,kind,pose='stand',ad,kal,y,...o}){const id=this.g.people.add({x,y:y??this.zemin(x,z),z,h,kind,pose,...o}),p={id,x,z,ad,kal,o:this.g.people.l.at(-1)};this.kisiler.push(p);return p}

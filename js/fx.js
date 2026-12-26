@@ -90,21 +90,21 @@ export class EnvProbe{
         vec3 sky=mix(hor,top,pow(smoothstep(0.,.75,max(y,0.)),.6));
         float sd=max(dot(d,normalize(sun)),0.);
         sky+=sc*(pow(sd,10.)*.35+pow(sd,90.)*1.2)*(1.-cl*.65)*(1.-night*.85);
-        // gece ufukta sıcak kasaba/yol ışığı yansıması: boya ve kromda derinlik verir
-        sky+=vec3(.18,.11,.05)*exp(-abs(y)*7.)*night*(1.-cl*.35)*(.6+.4*sin(atan(d.x,d.z)*4.));
-        vec3 gr=gnd*mix(1.,.55,wet)+hor*.16;
+        // gece ufukta hafif sıcak kasaba/yol ışığı yansıması: geceyi aydınlatmadan boya ve kromda derinlik verir
+        sky+=vec3(.018,.011,.005)*exp(-abs(y)*8.)*night*(1.-cl*.35)*(.6+.4*sin(atan(d.x,d.z)*4.));
+        vec3 gr=gnd*mix(.34,.025,night)*mix(1.,.55,wet)+hor*.12;
         vec3 col=mix(gr,sky,smoothstep(-.06,.05,y))*env;
         gl_FragColor=vec4(col,1.);}`});
     this.mesh=new T.Mesh(new T.SphereGeometry(20,24,14),this.m);this.sc.add(this.mesh);
     this.rt=null;this.last=-9;this.sig='';
   }
   update(sky,scene,force){
-    const k=[sky.t*40|0,sky.w.cloud*10|0,sky.w.fog*10|0,sky.wet*5|0,U.uEnv.value*5|0].join(',');
+    const k=[sky.t*40|0,U.uNight.value*20|0,Math.round(sky.hor.r*40),Math.round(sky.hor.g*40),Math.round(sky.hor.b*40),sky.w.cloud*10|0,sky.w.fog*10|0,sky.wet*5|0,U.uEnv.value*5|0].join(',');
     const now=U.uTime.value;
     if(!force&&this.rt&&k===this.sig&&(now-this.last+3600)%3600<1.8)return;
     this.sig=k;this.last=now;
     const u=this.u;u.top.value.copy(sky.top);u.hor.value.copy(sky.hor);u.sun.value.copy(sky.dir);
-    u.sc.value.copy(sky.sun.color);u.gnd.value.copy(sky.hemi.groundColor).multiplyScalar(.5);
+    u.sc.value.copy(sky.sun.color);u.gnd.value.copy(sky.hemi.groundColor);
     u.night.value=U.uNight.value;u.cl.value=sky.w.cloud;u.wet.value=U.uWet.value;u.env.value=U.uEnv.value;
     const prev=this.rt,ac=this.ren.autoClear,sm=this.ren.shadowMap.autoUpdate;
     this.ren.autoClear=true;this.ren.shadowMap.autoUpdate=false;
@@ -155,7 +155,7 @@ export class PlanarRefl{
     _tgt.addScaledVector(_n,-2*_pl.distanceToPoint(_tgt));
     _up.set(0,1,0).applyQuaternion(cam.quaternion);
     _up.addScaledVector(_n,-2*_up.dot(_n));
-    const rc=this.cam;rc.fov=cam.fov;rc.aspect=cam.aspect;rc.near=cam.near;rc.far=Math.min(cam.far,1600);
+    const rc=this.cam;rc.fov=cam.fov;rc.aspect=cam.aspect;rc.near=cam.near;rc.far=Math.min(cam.far,420);
     rc.position.copy(_pos);rc.up.copy(_up);rc.lookAt(_tgt);rc.updateMatrixWorld();rc.updateProjectionMatrix();
     // Float64 CPU çarpımı: 60 km uzakta bile yansıma kaymaz/titremez
     U.uReflMat.value.multiplyMatrices(rc.projectionMatrix,rc.matrixWorldInverse).multiply(cam.matrixWorld);
@@ -168,16 +168,16 @@ export class PlanarRefl{
     _vpl.set(rp.normal.x,rp.normal.y,rp.normal.z,rp.constant);
     const pm=rc.projectionMatrix,e=pm.elements;
     _q.set((Math.sign(_vpl.x)+e[8])/e[0],(Math.sign(_vpl.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
-    _c4.copy(_vpl).multiplyScalar(2/_vpl.dot(_q));
-    e[2]=_c4.x;e[6]=_c4.y;e[10]=_c4.z+1;e[14]=_c4.w;
+    const den=_vpl.dot(_q);
+    if(Math.abs(den)>1e-4){_c4.copy(_vpl).multiplyScalar(2/den);e[2]=_c4.x;e[6]=_c4.y;e[10]=_c4.z+1;e[14]=_c4.w}
     // WebGL2 geri besleme döngüsünü önlemek için çizim sırasında sahte doku bağla ve yol yüzeyini/çıkartmaları gizle
     U.uReflTex.value=dummyTex();U.uPlanarAmt.value=0;
     const hid=[],hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o)}};
-    hide(marks?.o);hide(traffic?.ao);hide(traffic?.beam);
+    hide(marks?.o);hide(traffic?.ao);hide(traffic?.beam);hide(traffic?.vol);
     if(hideExtras)for(const o of hideExtras)hide(o);
-    // yalnız yol yüzeyi ve yol karı gizlenir (arazi ve binalar kalır)
-    const rm=world?.mStatic?.road,sm=world?.mStatic?.snow,lm=world?.mStatic?.line,hm=world?.mStatic?.hole,pm0=World_pool_ref(world);
-    if(world?.chunks)for(const ch of world.chunks.values())for(const o of ch.grp.children){const mt=o.material;if(mt===rm||mt===sm||mt===lm||mt===hm||mt===pm0)hide(o)}
+    // yol yüzeyi, kar, hacimsel koniler, ufak otlar ve uzak orman yansımada gizlenir (hem geri beslemeyi önler hem hızlandırır)
+    const rm=world?.mStatic?.road,sm=world?.mStatic?.snow,lm=world?.mStatic?.line,hm=world?.mStatic?.hole,pm0=World_pool_ref(world),vm0=world?.constructor?.volLamp;
+    if(world?.chunks)for(const ch of world.chunks.values())for(const o of ch.grp.children){const mt=o.material;if(mt===rm||mt===sm||mt===lm||mt===hm||mt===pm0||mt===vm0||o.small||o.off)hide(o)}
     const prevRT=this.ren.getRenderTarget(),shA=this.ren.shadowMap.autoUpdate;
     this.ren.shadowMap.autoUpdate=false;
     this.ren.setRenderTarget(this.rt);this.ren.clear();this.ren.render(scene,rc);
@@ -199,7 +199,8 @@ export function volConeGeo(){
   for(let j=0;j<=1;j++)for(let i=0;i<=seg;i++){
     const a=i/seg*Math.PI*2,c=Math.cos(a),s=Math.sin(a),r=lerp(.14,1,j);
     pos.push(c*r,s*r,j);
-    const nx=c,ny=s,nz=-.65,l=Math.hypot(nx,ny,nz);nrm.push(nx/l,ny/l,nz/l);
+    // salt radyal normal: koninin yan kenarlarında dot(N,V) tam 0'a iner, sert çizgi kalmaz
+    nrm.push(c,s,0);
     uv.push(i/seg,j);
   }
   const stride=seg+1;
@@ -229,15 +230,15 @@ export function volBeamMat(col='#ffe8be',strength=1,down=false){
     varying vec3 vN,vV,vW;varying float vT;
     void main(){
       float dist=length(vV);vec3 V=vV/max(dist,.001);
-      // kenarları tamamen eriten açı sönümü (sert koni çizgisi kalmaz)
-      float edge=pow(abs(dot(normalize(vN),V)),1.65);
-      float along=smoothstep(0.,.14,vT)*pow(1.-vT,1.75);
+      // kenarları tamamen eriten açı sönümü (radyal normal sayesinde silüet kenarında tam 0'a iner)
+      float edge=pow(abs(dot(normalize(vN),V)),${down?'1.65':'1.75'});
+      float along=smoothstep(0.,.18,vT)*pow(1.-vT,${down?'1.55':'1.8'});
       // kabin kamerası koni içine girince ekranı beyaza boyamasın
-      float nearF=smoothstep(${down?'1.5,5.':'2.6,6.8'},dist);
-      float farF=smoothstep(220.,60.,dist);
+      float nearF=smoothstep(${down?'1.4,4.8':'2.8,6.5'},dist);
+      float farF=smoothstep(230.,60.,dist);
       // sis, yağmur ve karda hüzme belirginleşir; hareketli pus dokusu
-      float air=${down?'clamp(.14+uFog*1.05+uRain*.48+uSnow*.65,.12,1.35)':'clamp(.16+uFog*1.15+uRain*.5+uSnow*.68,.14,1.45)'};
-      float mist=.72+.48*texture2D(uN,vW.xz*.07+vec2(uTime*.035,-uTime*.025+vW.y*.06)).g;
+      float air=${down?'clamp(.28+uFog*1.1+uRain*.55+uSnow*.72,.24,1.45)':'clamp(.36+uFog*1.2+uRain*.6+uSnow*.8,.32,1.6)'};
+      float mist=.74+.44*texture2D(uN,vW.xz*.07+vec2(uTime*.035,-uTime*.025+vW.y*.06)).g;
       float a=edge*along*nearF*farF*air*mist*uStr;
       if(a<.002)discard;
       gl_FragColor=vec4(uCol*a,a);}`
@@ -334,30 +335,32 @@ export class PostFX{
         if(uSunAmt>.001)c+=texture2D(tSun,vUv).rgb*uSunAmt;
         c*=uExp;
         c=filmic(c);
+        // doğrusal -> sRGB (renk düzeltme, S-eğrisi ve gren sRGB'de yapılır: koyu gölgeler ezilmez ve beyaz beneklenmez)
+        c=mix(c*12.92,pow(max(c,vec3(1e-6)),vec3(1./2.4))*1.055-.055,step(.0031308,c));
         // saat ve havaya göre sinematik tonlama (yazı ve yol okunurluğunu koruyan ölçülü oranlar)
         float l=lum(c);
-        vec3 shTint=vec3(.98,.99,1.02);vec3 hiTint=vec3(1.01,1.,.98);float sat=.90,con=1.03;
+        vec3 shTint=vec3(.98,.99,1.02);vec3 hiTint=vec3(1.01,1.,.98);float sat=.90,sCurv=.08;
         // gün batımı: sıcak altın parlaklık, serin morumsu gölge
-        shTint=mix(shTint,vec3(.95,.93,1.06),uDusk);hiTint=mix(hiTint,vec3(1.07,.99,.90),uDusk);sat=mix(sat,.96,uDusk);
-        // gece: derin lacivert gölge, sıcak sodyum/halojen vurgular
-        shTint=mix(shTint,vec3(.88,.94,1.10),uNight);hiTint=mix(hiTint,vec3(1.06,1.01,.93),uNight);con=mix(con,1.06,uNight);
-        // yağmur: hafif soğuk sinematik kontrast (yansımaları ortaya çıkarır)
-        shTint=mix(shTint,vec3(.92,.97,1.06),uRain*.7);con=mix(con,1.07,uRain*.6);
+        shTint=mix(shTint,vec3(.96,.94,1.05),uDusk);hiTint=mix(hiTint,vec3(1.06,.99,.91),uDusk);sat=mix(sat,.96,uDusk);sCurv=mix(sCurv,.11,uDusk);
+        // gece: derin lacivert gölge, sıcak halojen/sodyum vurgular (gökyüzü bulutlarını ezmeden)
+        shTint=mix(shTint,vec3(.91,.95,1.07),uNight);hiTint=mix(hiTint,vec3(1.05,1.01,.94),uNight);sCurv=mix(sCurv,.05,uNight);
+        // yağmur: hafif soğuk sinematik ton (ıslak yansımaları öne çıkarır)
+        shTint=mix(shTint,vec3(.94,.98,1.05),uRain*.65);sCurv=mix(sCurv,.10,uRain*.5);
         // kar: berrak gümüş-soğuk kış havası (çamur grisi olmasın)
-        shTint=mix(shTint,vec3(.95,.98,1.04),uSnow*.75);hiTint=mix(hiTint,vec3(.99,1.,1.02),uSnow*.7);sat=mix(sat,.86,uSnow*.5);
+        shTint=mix(shTint,vec3(.96,.99,1.03),uSnow*.7);hiTint=mix(hiTint,vec3(.99,1.,1.02),uSnow*.65);sat=mix(sat,.87,uSnow*.5);
         // sis: yumuşak atmosferik kontrast
-        con=mix(con,.97,uFog*.6);shTint=mix(shTint,vec3(.96,.99,1.02),uFog*.5);
-        c*=mix(shTint,hiTint,smoothstep(.12,.75,l));
-        c=clamp((c-.5)*con+.5,0.,1.);
+        sCurv=mix(sCurv,-.04,uFog*.65);shTint=mix(shTint,vec3(.97,.99,1.02),uFog*.5);
+        c*=mix(shTint,hiTint,smoothstep(.15,.78,l));
+        c=clamp(c,0.,1.);
+        // siyahı koruyan yumuşak filmik S-eğrisi (0 -> 0 korunur, gece bulutları kaybolmaz)
+        c=mix(c,c*c*(3.-2.*c),sCurv);
         float l2=lum(c);c=mix(vec3(l2),c,sat);
         // hafif optik vinyet
-        vec2 q=vUv-.5;float v=1.-dot(q,q)*mix(.34,.52,uNight);c*=smoothstep(.15,1.,v);
-        // ince film greni (gökyüzü bantlanmasını kırar, parlak alanlarda söner)
+        vec2 q=vUv-.5;float v=1.-dot(q,q)*mix(.30,.44,uNight);c*=smoothstep(.12,1.,v);
+        // sRGB uzayında ince film greni (koyu gölgelerde benek yapmaz, gökyüzü bantlanmasını kırar)
         float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*97.,vec2(12.9898,78.233)))*43758.5453)-.5;
-        c+=g*mix(.013,.022,uNight)*(1.-smoothstep(.55,.95,l2));
-        c=clamp(c,0.,1.);
-        // sRGB kodlama
-        gl_FragColor=vec4(mix(c*12.92,pow(max(c,vec3(1e-6)),vec3(1./2.4))*1.055-.055,step(.0031308,c)),1.);}`,
+        c+=g*mix(.011,.017,uNight)*smoothstep(.015,.14,l2)*(1.-smoothstep(.62,.95,l2));
+        gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
       {tSrc:{value:null},tBloom:{value:null},tSun:{value:dummyTex()},uTexel:{value:new T.Vector2()},uBloomAmt:{value:.35},uSunAmt:{value:0},uExp:{value:1.15},uNight:{value:0},uDusk:{value:0},uSnow:{value:0},uRain:{value:0},uFog:{value:0},uTime:{value:0},uFxaa:{value:1}});
   }
   ensure(w,h){
@@ -406,8 +409,8 @@ export class PostFX{
     // 2) Seçici Emissive Bloom: gündüz yüksek eşik (kar/gök patlamaz), gece & yağmurda zengin hale
     this.mPref.uniforms.tSrc.value=this.sceneRT.texture;
     this.mPref.uniforms.uTexel.value.set(1/w,1/h);
-    this.mPref.uniforms.uThr.value=lerp(1.42,.74,nt)+wr.snow*(1-nt)*.22;
-    this.mPref.uniforms.uKnee.value=lerp(.26,.38,nt);
+    this.mPref.uniforms.uThr.value=lerp(1.46,.62,nt)+wr.snow*(1-nt)*.26;
+    this.mPref.uniforms.uKnee.value=lerp(.25,.38,nt);
     this.pass(this.mPref,this.mips[0],true);
     for(let i=1;i<this.mips.length;i++){
       const p=this.mips[i-1];
@@ -448,11 +451,11 @@ export class PostFX{
     cu.tSrc.value=this.sceneRT.texture;cu.tBloom.value=this.mips[0].texture;
     cu.tSun.value=this.sunRT?this.sunRT.texture:dummyTex();
     cu.uTexel.value.set(1/w,1/h);
-    cu.uBloomAmt.value=lerp(.24,.46,nt)*(1+wr.rain*.25+wr.fog*.2);
+    cu.uBloomAmt.value=lerp(.22,.56,nt)*(1+wr.rain*.28+wr.fog*.22);
     cu.uSunAmt.value=sunAmt;cu.uExp.value=this.ren.toneMappingExposure||1.18;
     cu.uNight.value=nt;cu.uDusk.value=dusk;cu.uSnow.value=U.uSnow.value;cu.uRain.value=wr.rain;cu.uFog.value=wr.fog;
     cu.uTime.value=U.uTime.value;cu.uFxaa.value=this.tier==='high'?1:0;
-    this.ren.setViewport(0,0,innerWidth,innerHeight);
+    this.ren.setRenderTarget(null);this.ren.setViewport(0,0,innerWidth,innerHeight);
     this.pass(this.mComp,null,true);
     this.ren.autoClear=prevAC;this.ren.shadowMap.autoUpdate=prevSh;
   }
@@ -484,3 +487,4 @@ export class GFX{
   }
   dispose(){this.env?.dispose();this.refl?.dispose();this.post?.dispose();U.uPlanarAmt.value=0;U.uBloom.value=0;U.uReflTex.value=dummyTex()}
 }
+if(typeof document!=='undefined'){U.uPBR.value=makePBR();U.uReflTex.value=dummyTex()}

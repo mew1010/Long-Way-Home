@@ -28,9 +28,9 @@ while t<d: # derz aralığı ve taşın yüksekliği düzensiz
     for q,h in((0,1),(R.uniform(.024,.045),R.uniform(.3,.9))):add(o,md(.12,(74*f,26,1),(142*f,18,.8),(305*f,9,.4)),t+q,g*h*.7);add(o,grain(R.uniform(12,28),180,R.uniform(600,1200)),t+q,.4*g*h)
     t+=R.gamma(9,.0095)
 save('cobble',np.tanh(o*.8),1,.8)
-# sirenler: frekans eğrisi (Hz) -> megafondan çıkmış yumuşak kare dalga; toplam faz tam sayı
-def siren(k,f,vol=.8):
-    f=np.concatenate(f);c=f.sum()/SR;p=2*np.pi*np.cumsum(f)*round(c)/c/SR;x=np.sin(p)+.33*np.sin(3*p)+.16*np.sin(5*p)+.12*np.sin(2*p);save(k,eq(np.tanh(x*.9),lambda F:(F/450)**2/(1+(F/450)**2)/(1+(F/2600)**4)),1,vol)
+# sirenler: frekans eğrisi (Hz) -> megafondan çıkmış yumuşak harmonikli dalga; toplam faz tam sayı
+def siren(k,f,vol=.36):
+    f=np.concatenate(f);c=f.sum()/SR;p=2*np.pi*np.cumsum(f)*round(c)/c/SR;x=np.sin(p)+.16*np.sin(2*p+.2)+.22*np.sin(3*p)+.06*np.sin(5*p);save(k,eq(np.tanh(x*.78),lambda F:(F/420)**2/(1+(F/420)**2)/(1+(F/2050)**4)*(1+.35*np.exp(-((F-1050)/380)**2))),1,vol)
 def wail(d,a,b,up=.45): # yükselip alçalan tek tur
     u=np.linspace(0,1,int(d*SR),endpoint=False);k=np.where(u<up,1-(1-np.minimum(u/up,1))**2,(1-np.clip((u-up)/(1-up),0,1))**1.4);return a*(b/a)**k
 hl=lambda d,*fs:np.concatenate([np.full(int(d*SR),float(f)) for f in fs])
@@ -45,5 +45,5 @@ def one(n,*l):
 save('kerb',np.tanh(one(.5,(md(.45,(52,75,1),(88,50,.8),(165,24,.45)),1,0),(grain(40,90,480),.6,0),(md(.1,(410,10,1),(690,7,.5)),.16,.035),(md(.3,(60,60,1)),.35,.13))*1.3),0,.9)
 save('land',one(.32,(md(.25,(82,38,1),(140,22,.5)),1,0),(grain(45,120,900),.55,0),(grain(35,150,1100),.3,.045)),0,.5)
 n=int(.6*SR);u=np.linspace(0,1,n);rub=band(.6,220,750)*np.sin(np.pi*u)**.8*(1+.18*np.sin(2*np.pi*23*u)) # lastiğin ıslak camda kayması
-save('wiper',one(.72,(rub/abs(rub).max(),.7,0),(md(.1,(105,22,1),(190,14,.4)),.5,.58)),0,.22)
+save('wiper',one(.72,(rub/abs(rub).max(),.7,0),(md(.1,(105,22,1),(190,14,.4)),.5,.58)),0,.62)
 open(J,'w').write(json.dumps(L))

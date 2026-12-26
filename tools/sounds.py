@@ -11,8 +11,8 @@ def save(k,x,lp,pk=.89,br='64k'):
     if lp:
         n=int(.12*SR);x=np.concatenate([x[-n:],x,x[:n]])
     subprocess.run(['ffmpeg','-v','quiet','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a',br,f'snd/{k}.mp3'],input=x.astype(np.float32).tobytes(),check=True)
-def eq(x,g): # g(frekans) -> kazanç
-    return np.fft.irfft(np.fft.rfft(x)*g(np.fft.rfftfreq(len(x),1/SR)),len(x))
+def eq(x,g): # g(frekans) -> kazanç; sıfır dolgulu FFT ile sondaki dairesel sarma tıkı önlenir
+    n=len(x);m=1<<(2*n-1).bit_length();return np.fft.irfft(np.fft.rfft(x,m)*g(np.fft.rfftfreq(m,1/SR)),m)[:n]
 hp=lambda x,f:eq(x,lambda F:(F/f)**2/(1+(F/f)**2))
 lp=lambda x,f:eq(x,lambda F:1/(1+(F/f)**4)**.5)
 bell=lambda c,db,w:(lambda F:10**(db/20*np.exp(-(np.log2(np.maximum(F,1)/c)/w)**2)))
@@ -73,8 +73,8 @@ for i,(a,b) in enumerate([('StoneL1','SandL1'),('StoneR1','SandR1'),('StoneL2','
     put(f'step_grass_{i}',ar(mix((lp(cut(Z(f'11_Fantozzi-{b}.flac')),3200),.7,0),(cut(Z(f'11_leaves0{i%2+1}.ogg')),.5,.015),(md(.2,(75+i*5,35,1)),.5,0)),.01,.08),-20,ek=9)
 put('air_hiss',loop(hp(Z('11_compressed-air-spray-02.wav',.35,1.75),1500),.2),-14,1)
 g=loop(Z('12_generator_loop.wav',4,6.4),.4);n=len(g);t=np.arange(n)/SR;c=round(24*n/SR)*SR/n;u=(t*c)%1 # piston tam sayıda döner, dikişte tık olmaz
-put('compressor',g/abs(g).max()*.6+.45*np.exp(-u*9)*np.sin(2*np.pi*u*5)+eq(R.standard_normal(n),lambda F:(F>800)*(F<2200))*.10*(.4+np.exp(-u*6)),-17,1,0)
-put('pour',loop(lp(hp(Z('10_loop_water_01.ogg'),250),6000),.4),-16,1)
+put('compressor',g/abs(g).max()*.6+.45*np.exp(-u*9)*np.sin(2*np.pi*u*5)+eq(R.standard_normal(n),lambda F:(F>800)*(F<2200))*.10*(.4+np.exp(-u*6)),-14,1,4)
+put('pour',loop(lp(hp(Z('10_loop_water_01.ogg'),250),6000),.4),-11,1)
 put('pickup',mix((Z('10_paper_02.ogg',.08,.34),.8,.02),(lp(cut(Z('11_cloth-pouch-shake-02.wav')),2500),.5,0)),-17)
 put('place',mix((lp(cut(Z('10_wood_slam_04.ogg')),1400),1,0),(md(.26,(110,45,1),(160,40,.5),(260,30,.3)),.6,0),(Z('10_paper_04.ogg',.1,.45),.35,.03)),-14)
 nt=lambda f,d:md(.5,(f,d,1),(2*f,d*.6,.3),(3*f,d*.25,.08))

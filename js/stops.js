@@ -277,8 +277,8 @@ export class Stops{
     const n=(N+1)*M,x=[];for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*M+j,b=i*M+(j+1)%M;x.push(a,b,a+M,b,b+M,a+M)}const G=new T.BufferGeometry();for(const k of['position','normal'])G.setAttribute(k,new T.BufferAttribute(new Float32Array(n*3),3));G.setIndex(x);
     const m=new T.Mesh(G,Stops.hm||(Stops.hm=new T.MeshLambertMaterial({color:'#1b1c1f',side:T.DoubleSide})));m.position.copy(st.air);m.frustumCulled=false;m.castShadow=true;
     const h=new Geo();h.box(0,-.09,0,.035,.12,.045,'#c8372d');h.box(0,.02,.02,.04,.04,.17,'#8b9299');h.box(0,.02,.14,.018,.018,.09,'#c9a24a');const tip=new T.Mesh(h.build(),g.world.mStatic.cone);g.scene.add(m,tip);this.hose={st,m,tip,at:0,q:0};g.audio?.play('pickup',.6)}
-  drop(){const h=this.hose;if(!h)return;this.g.scene.remove(h.m,h.tip);h.m.geometry.dispose();h.tip.geometry.dispose();this.hose=null;this.g.audio?.on?.('compressor',0);this.g.audio?.play('place',.6)}
-  blow(i,dt){const g=this.g,h=this.hose,t=g.care.tyres[i];if(!h||t.p>=.99)return;h.at=i;h.q=.15;if(!h.on){h.on=1;g.audio?.on?.('compressor',.8)}g.care.inflate(i,dt);if((this.t-=dt)<=0){this.t=.9;g.audio?.play('air_hiss',.5,.7,1)}if(t.p>=.99)g.toast?.('Lastik tamam.',2)}
+  drop(){const h=this.hose;if(!h)return;this.g.scene.remove(h.m,h.tip);h.m.geometry.dispose();h.tip.geometry.dispose();this.hose=null;this.g.audio?.on?.('compressor',0);this.g.audio?.on?.('air_hiss',0);this.g.audio?.play('place',.6)}
+  blow(i,dt){const g=this.g,h=this.hose,t=g.care.tyres[i];if(!h||t.p>=.99)return;h.at=i;h.q=.15;if(!h.on){h.on=1;g.audio?.on?.('compressor',.75);g.audio?.on?.('air_hiss',.45)}g.care.inflate(i,dt);if(t.p>=.99){h.on=0;g.audio?.on?.('compressor',0);g.audio?.on?.('air_hiss',0);g.toast?.('Lastik tamam.',2)}}
   // masadaki bardak ağza gider, bir yudum, geri konur
   ic(dt){const g=this.g,w=g.walk,m=w?.masa,t=this.yudum;if(t===undefined)return;if(!m||t>3){this.brd?.removeFromParent();this.yudum=undefined;return}
     if(!this.brd){const h=new Geo();h.cyl(0,-.03,0,.0155,.019,.05,12,'#9c3a18');h.cyl(0,.02,0,.019,.021,.012,12,'#dfe6e8');h.cyl(0,.0325,0,.0185,.0185,.001,12,'#b5481f');this.brd=new T.Mesh(h.build(),g.world.mStatic.cone)}if(this.brd.parent!==g.scene)g.scene.add(this.brd);
@@ -298,7 +298,7 @@ export class Stops{
     const z=this.bino?6:1;if(this.zoom!==z){this.zoom=Math.abs(this.zoom-z)<.01?z:damp(this.zoom,z,6,dt);cam.zoom=this.zoom;cam.near=this.zoom>1.05?1.6:.12;cam.updateProjectionMatrix();document.documentElement.classList.toggle('bino',!!this.bino)}
     const h=this.hose;if(!h)return;if(g.walk.mode!=='out')return this.drop();
     const A=h.st.air,B=this.v,gy=A.y-.98;
-    if((h.q-=dt)>0)B.copy(valve(car,h.at));else B.set(.24,-.26,-.5).applyQuaternion(cam.quaternion).add(cam.position);
+    if((h.q-=dt)>0)B.copy(valve(car,h.at));else{if(h.on){h.on=0;g.audio?.on?.('compressor',0);g.audio?.on?.('air_hiss',0)}B.set(.24,-.26,-.5).applyQuaternion(cam.quaternion).add(cam.position)}
     const D=A.distanceTo(B);if(D>16){g.toast?.('Hortum daha fazla uzamıyor, yerine sarıldı.',3);return this.drop()}
     h.tip.position.copy(B);if(h.q>0)h.tip.lookAt(car.x,B.y,car.z);else{h.tip.quaternion.copy(cam.quaternion);h.tip.rotateY(Math.PI)}
     // sarkan hortum: boşluk kadar çöker, yere serilir, boştayken kıvrılır

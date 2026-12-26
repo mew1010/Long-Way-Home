@@ -1,5 +1,5 @@
 // Eşyalar (3B modeller, ortak etiket atlası) ve bagaj: yerleştirme, kayma (yere bırakılanlar walk.js'te)
-import {Geo,mat,T,V} from './geo.js';
+import {Geo,mat,T,V,FX} from './geo.js';
 import {clamp,lerp} from './util.js';
 const PI=Math.PI,KR='#b98b58',PAPER='#c8a173',GREEN='#3f7a2c';
 // --- etiket atlası: 4x6 göz, 1024² ---
@@ -82,9 +82,9 @@ export const ITEMS={
   halat:I('Çekme halatı','Çekme halatını',[.34,.09,.34],2.2,g=>{for(let i=0;i<4;i++)torus(g,V(0,.018+i*.016,0),.13-(i%2)*.014,.013,26,6,(a,b)=>(a+b)%5?'#d9731f':'#e9a25c');for(const s of[1,-1]){g.box(s*.125,.0,0,.05,.082,.03,'#2a2d31');torus(g,V(s*.045,.05,.06*s),.028,.007,12,6,'#aeb4bb')}},SO)};
 function pillow(g,w,h,d,col,y0=0){const n=28,q=(p,e)=>Math.sign(p)*Math.abs(p)**e,P=(i,t)=>{const a=i/n*2*PI,k=[.86,.985,1,.985,.86][t];return V(q(Math.cos(a),.35)*w/2*k,y0+h*[0,.2,.5,.8,1][t],q(Math.sin(a),.35)*d/2*k)};for(let i=0;i<n;i++){for(let t=0;t<4;t++)g.quad(P(i,t),P(i+1,t),P(i+1,t+1),P(i,t+1),col,0,V(0,y0+h/2,0));g.tri(P(i,4),P(i+1,4),V(0,y0+h,0),col,0,V(0,y0,0));g.tri(P(i,0),P(i+1,0),V(0,y0,0),col,0,V(0,y0+h,0))}}
 function leaves0(g){for(let i=0;i<9;i++){const a=i/9*2*PI;g.blob(.13,.12+Math.cos(a)*.092,Math.sin(a)*.092,.035,.03,.03,i%2?GREEN:'#55943a',1,.35)}}
-const geos={};let M;
+const geos={};let M,AT;
 export const itemGeo=id=>{if(!geos[id]){const g=new Geo();g.u=[];ITEMS[id].f(g);geos[id]=g.smooth(.75).build()}return geos[id]};
-export function itemMesh(id){M=M||mat({map:atlas(),snow:0,side:T.DoubleSide,shadowSide:T.BackSide});const m=new T.Mesh(itemGeo(id),M);m.castShadow=m.receiveShadow=true;m.userData.item=id;return m}
+export function itemMesh(id){if(!M||M.userData._lite!==FX.lite){M?.dispose();M=mat({map:AT||(AT=atlas()),snow:0,side:T.DoubleSide,shadowSide:T.BackSide})}const m=new T.Mesh(itemGeo(id),M);m.castShadow=m.receiveShadow=true;m.userData.item=id;return m}
 // --- yerleştirme: kutular x,z merkez, y taban; zemin F={x0,x1,z0,z1,h} ---
 const GAP=.015,EPS=1e-4,turn=r=>Math.abs(Math.sin(r))>.5;
 export const dims=(id,ry)=>{const[a,h,b]=ITEMS[id].size;return turn(ry)?[b,h,a]:[a,h,b]};

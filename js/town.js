@@ -1,5 +1,5 @@
 // Mahalle: evler, apartmanlar, benzinlik, sokak eşyası. Yapılar bir kez kurulur, parçalara hızlı kopyalanır (ön yüz +z).
-import {T,V,Geo,mat} from './geo.js';
+import {T,V,Geo,mat,FX} from './geo.js';
 import {rng} from './util.js';
 const WIN='#ffd98a',GLASS='#22303c',FR='#d9d6cc',DARK='#2b2c2c',IRON='#33373a',PI=Math.PI;
 const q=(g,x0,x1,y0,y1,z,c,ex=0)=>g.quad(V(x0,y0,z),V(x1,y0,z),V(x1,y1,z),V(x0,y1,z),c,ex,V((x0+x1)/2,(y0+y1)/2,z-1));
@@ -99,11 +99,11 @@ export function merge(L){let N=0;for(const a of L)N+=a.g.e.length;const p=new Fl
 // --- tabela atlası ---
 const NAMES=['Öz Kardeşler Market','Yıldız Kasap','Umut Erkek Kuaförü','Gül Tuhafiye','Deniz Terzi','Anadolu Lokantası','Kardelen Pastanesi','Bizim Manav','Usta Elektrik','Kelebek Kırtasiye','Güven Emlak','Lale Kuaför','Ada Kahve','Can Telefon','Yaprak Sahaf','Aydın Optik','Nur Ev Tekstili','Köşe Büfe','Hünkâr Döner','Çınar Çiçekçilik','Bahar Züccaciye','Demir Nalburiye','Pamuk Kuru Temizleme','Tuna Ayakkabı','Moda Butik','Selin Oyuncak','MARKET','YOLPET'];
 const SC=[['#7d2a24','#f2ece0'],['#e4dfd2','#2b2f33'],['#26425c','#f0eee6'],['#2f4b3b','#f0e9d2'],['#2b2c2e','#e2b65a'],['#8a6a2c','#fbf5e4']];
-let tm;export const tabMat=()=>tm||(tm=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=1280;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';
+let tm,ttex;export const tabMat=()=>{if(tm&&tm.userData._lite===FX.lite)return tm;tm?.dispose();if(!ttex){const c=document.createElement('canvas');c.width=1024;c.height=1280;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';
   NAMES.forEach((s,i)=>{const X=i%2*512,Y=(i>>1)*64,[b,f]=i>25?[['#a8322a','#fff'],['#a8322a','#fff']][i-26]:SC[(i*7+(i>>2))%6];x.fillStyle=b;x.fillRect(X,Y,512,64);x.strokeStyle=f;x.globalAlpha=.35;x.lineWidth=2;x.strokeRect(X+5,Y+5,502,54);x.globalAlpha=1;x.fillStyle=f;let z=42;do x.font=`${i%3?'700':'italic 700'} ${z--}px ${i%4===1?'Georgia,serif':'"Trebuchet MS",Arial,sans-serif'}`;while(x.measureText(s).width>470);x.fillText(s,X+256,Y+34)});
   // fiyat totemi
   x.fillStyle='#a8322a';x.fillRect(0,896,256,384);x.fillStyle='#fff';x.font='700 50px "Trebuchet MS",Arial';x.fillText('YOLPET',128,936);[['Benzin','43,86'],['Motorin','44,12'],['LPG','22,75']].forEach(([a,b],i)=>{const y=976+i*98;x.fillStyle='#17191b';x.fillRect(12,y,232,88);x.fillStyle='#d5d2c8';x.font='700 22px "Trebuchet MS",Arial';x.textAlign='left';x.fillText(a,24,y+20);x.textAlign='right';x.fillStyle='#ffb338';x.font='700 48px "Courier New",monospace';x.fillText(b,234,y+58);x.textAlign='center'});
-  const t=new T.CanvasTexture(c);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return mat({ex:false,snow:0,map:t,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.22})})());
+  ttex=new T.CanvasTexture(c);ttex.flipY=false;ttex.colorSpace=T.SRGBColorSpace;ttex.anisotropy=8}return tm=mat({ex:false,snow:0,map:ttex,emissive:'#ffffff',emissiveMap:ttex,emissiveIntensity:.22})};
 export function tab(G,s,x,y,z,ry){const C=Math.cos(ry),S=Math.sin(ry),a=ry+(s.ry||0),i=s.i,uv=i==='fiyat'?[0,.7,.25,1]:(i=>[i%2/2,(i>>1)*.05,i%2/2+.5,((i>>1)+1)*.05])(i<0?28+i:i%26);G.card(V(x+C*s.x+S*s.z,y+s.y,z-S*s.x+C*s.z),V(Math.cos(a)*s.w/2,0,-Math.sin(a)*s.w/2),V(0,s.h/2,0),V(Math.sin(a),0,Math.cos(a)),'#ffffff',uv)}
 // --- benzinlik: yol +x tarafında, z yol boyunca; pompalar x=0, market x=-14.5 ---
 export const stationSigns=[{x:-10.72,y:3.45,z:0,w:5,h:.62,ry:PI/2,i:-2},{x:5.1,y:4.92,z:-8,w:3.6,h:.45,ry:PI/2,i:-1},{x:0,y:4.92,z:-13.1,w:3.6,h:.45,ry:PI,i:-1},{x:0,y:4.92,z:13.1,w:3.6,h:.45,i:-1},{x:8.4,y:5,z:-38.2,w:3.04,h:4.56,ry:PI,i:'fiyat'},{x:8.4,y:5,z:-37.8,w:3.04,h:4.56,i:'fiyat'}];

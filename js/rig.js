@@ -231,7 +231,7 @@ export class Rig{
     if(!w.on&&(want||w.n)){w.on=true;w.t=0;w.per=99;this.swish()}
     if(w.on){const t0=w.t;w.t+=dt;if(t0<D/2&&w.t>=D/2)this.swish();if(t0<D&&w.t>=D){if(w.n)w.n--;if(g.care&&s.rain>.2)g.care.dirt*=.8}if(w.t>=Math.max(D,w.n?0:P)){if(want||w.n){w.t%=.05;w.per=P;this.swish()}else if(w.t>=4)w.on=false}}
     const n=w.on&&w.t<D?.5-.5*Math.cos(w.t/D*6.2832):0;this.wipers.forEach(a=>a.rotation.z=1.5108-1.54*n);q.set(w.t,w.per||99,D,w.on?1:0)}
-  swish(){this.g.audio?.play?.('wiper',this.cockpit?.22:.07)}
+  swish(){this.g.audio?.play?.('wiper',this.cockpit?.42:.14)}
   setPlate(text){const m=this.plateMat;m.map?.dispose();m.map=m.emissiveMap=plateTex(text||'34 LWH 07');m.needsUpdate=true}
   isOpen(n){return this.parts[n].to>.5}
   toggle(n){this.set(n,this.isOpen(n)?0:1)}
@@ -276,5 +276,5 @@ export class Rig{
     for(const s of this.sp){s.pos.copy(s.at);(s.p?s.p.inn:g.carG).updateWorldMatrix(true,false);(s.p?s.p.inn:g.carG).localToWorld(s.pos)}
     return this.sp}
   // eldeki kaptan doldurma; dolunca kap biter
-  pour(k,dt){const g=this.g,c=g.care;if(!c||!g.walk?.held)return;if((this.pt=(this.pt||0)-dt)<0){this.pt=1.6;this.play('pour')}if(c.fill(k,dt)){this.pt=0;g.walk.take();g.quests?.on?.('act',k);g.toast?.(DONE[k],2.5)}}
+  pour(k,dt){const g=this.g,c=g.care;if(!c||!g.walk?.held)return;if((this.pt=(this.pt||0)-dt)<0){this.pt=1.6;g.audio?.play?.('pour',.65,1.4)}if(c.fill(k,dt)){this.pt=0;g.walk.take();g.quests?.on?.('act',k);g.toast?.(DONE[k],2.5)}}
 }
