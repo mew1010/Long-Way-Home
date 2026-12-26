@@ -44,8 +44,10 @@ export class Walk{
   // yolcu koltuğundan direksiyona
   direksiyon(){const g=this.g;Object.assign(this,{mode:'drive',cock:false,press:false,hit:false});touch.walk=false;g.traffic.ped=null;g.rig.wheel.visible=true;this.focusOff();this.unlock();this.ease0()}
   // masaya oturma: q={x,y,z,yaw}
-  sandalye(q){if(this._h){this.g.toast?.('Önce elindekini bırak (G).',2.5);return}this.masa={...q,x0:this.x,z0:this.z};Object.assign(this,{x:q.x,z:q.z,yaw:wrapPi(q.yaw),pitch:-.18,vx:0,vz:0,sp:0,air:false});this.track();this.g.audio?.play('place',.4);this.g.toast?.('Kalkmak için '+(touch.on?'zıpla düğmesine dokun.':'Boşluk'),2.5)}
-  kalkMasadan(){const m=this.masa;this.masa=null;Object.assign(this,{x:m.x0,z:m.z0,vx:0,vz:0});this.track()}
+  // oturup kalkarken göz eski yerinden yenisine yumuşakça geçer
+  gec(){this.k0=this.g.cam.position.clone();this.kT=.7}
+  sandalye(q){if(this._h){this.g.toast?.('Önce elindekini bırak (G).',2.5);return}this.gec();this.masa={...q,x0:this.x,z0:this.z};Object.assign(this,{x:q.x,z:q.z,yaw:wrapPi(q.yaw),pitch:-.18,vx:0,vz:0,sp:0,air:false});this.track();this.g.audio?.play('place',.4);this.g.toast?.('Kalkmak için '+(touch.on?'zıpla düğmesine dokun.':'Boşluk'),2.5)}
+  kalkMasadan(){const m=this.masa;this.gec();this.masa=null;Object.assign(this,{x:m.x0,z:m.z0,vx:0,vz:0});this.track()}
   kalk(x,z,s,yaw){const g=this.g;touch.walk=true;Object.assign(this,{mode:'out',cock:false,x,z,s,yaw:wrapPi(yaw),pitch:-.05,vx:0,vz:0,far:false,press:false,hit:false});g.rig.setCockpit(false);g.rig.wheel.visible=true;const q=this.track();this.y=groundY(g.road,x,z,q)}
   yolcu(dt){const g=this.g,c=g.cam,[x,y,z]=this.koltuk;this.t+=dt;this.yaw=clamp(this.yaw,-2.7,2.7);this.pitch=clamp(this.pitch,-1,.8);g.traffic.ped=null;c.up.set(0,1,0);const P=V(x,y,z).applyMatrix4(g.carG.matrixWorld),Q=g.carG.quaternion.clone().multiply(face(this.yaw,this.pitch)),k=smooth(0,1,clamp(this.t/.7));c.position.lerpVectors(this.p0,P,k);c.quaternion.slerpQuaternions(this.r0,Q,k);c.updateMatrixWorld()}
   outPos(){const g=this.g,o=g.rig.doorOut,p=V(Math.max(o.x,1.5),0,Math.min(o.z,-.5)).applyMatrix4(g.carG.matrixWorld),q=g.road.project(p.x,p.z,g.car.s);p.y=groundY(g.road,p.x,p.z,q)+EYE;return p}
@@ -111,7 +113,7 @@ export class Walk{
   update(dt){const g=this.g;for(const i of this.ground){const p=i.m.position;if(p.y>i.gy){i.vy-=9.8*dt;p.y=Math.max(i.gy,p.y+i.vy*dt)}}
     if(this.mode==='drive')return;if(this.mode==='yolcu')return this.yolcu(dt);if(this.mode!=='out'){this.move(dt);if(this.mode==='exit'&&this.t>this.in+OUT*.6||this.mode==='enter'&&this.t<this.in+OUT*.4){const p=g.cam.position,q=g.road.project(p.x,p.z,g.car.s);g.traffic.ped={x:p.x,z:p.z,s:q.s,d:q.d,vd:0}}else g.traffic.ped=null;return}
     this.walk(dt);this.shake*=Math.exp(-4*dt);this.dip=(this.dip||0)*Math.exp(-7*dt);const c=g.cam,b=clamp(this.sp/2),ph=this.step*Math.PI,sh=this.shake*.09,j=()=>(Math.random()-.5)*sh,sx=Math.sin(ph)*.012*b;
-    c.up.set(0,1,0);c.position.set(this.x-Math.cos(this.yaw)*sx+j(),this.y+(this.masa?1.2:EYE)-this.dip-(this.air?0:Math.abs(Math.cos(ph))*.026*b)+j(),this.z+Math.sin(this.yaw)*sx+j());face(this.yaw,this.pitch,sx*.18+j()*.6,c.quaternion);c.updateMatrixWorld();
+    c.up.set(0,1,0);c.position.set(this.x-Math.cos(this.yaw)*sx+j(),this.y+(this.masa?1.2:EYE)-this.dip-(this.air?0:Math.abs(Math.cos(ph))*.026*b)+j(),this.z+Math.sin(this.yaw)*sx+j());if(this.kT>0){this.kT-=dt;c.position.lerp(this.k0,1-smooth(.7,0,this.kT))}face(this.yaw,this.pitch,sx*.18+j()*.6,c.quaternion);c.updateMatrixWorld();
     const h=this._h;if(h){h.t=Math.min(1,h.t+dt*2.8);const k=1-smooth(0,1,h.t);h.lp=damp(h.lp??this.pitch,this.pitch,14,dt);h.ly=(h.ly??this.yaw)+wrapPi(this.yaw-(h.ly??this.yaw))*(1-Math.exp(-14*dt));h.rig.position.copy(c.position);h.rig.quaternion.copy(face(h.ly,h.lp*.75));h.rig.translateY(-k*.4+Math.sin(ph*2)*.008*b);h.rig.translateX(Math.sin(ph)*.012*b)}
     this.interact(dt)}
   // --- kayıt ---

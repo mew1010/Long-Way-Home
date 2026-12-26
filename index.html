@@ -111,6 +111,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media(max-height:460px){#end h2{display:none}#endS{font-size:34px}#endS,#endP{display:inline-flex;vertical-align:middle;margin:0 8px;align-items:baseline}#endC{margin:6px 0 10px}#endI,#endF{margin-bottom:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .fin #mark,.fin #tut,.fin #gauge,.fin #mapbox,.fin #aim,.fin #toast,.fin #touch,.fin #phone{display:none!important}
+html.bino #phone,html.bino #hud{visibility:hidden}
+html.bino #touch{z-index:2}
+html.bino body::after{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;background:#050505;mask:radial-gradient(circle at calc(50% - 25vmin) 50%,#0000 44vmin,#000 45vmin),radial-gradient(circle at calc(50% + 25vmin) 50%,#0000 44vmin,#000 45vmin);mask-composite:intersect}
+@media(min-aspect-ratio:1/1){.phonebig #ic{left:calc(50% + 170px)!important;width:min(560px,calc(100vw - 400px))!important}}@media(max-aspect-ratio:1/1){.phonebig #ic{visibility:hidden}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body>
 <canvas id="c"></canvas>

@@ -18,8 +18,10 @@ const near=(a,b,r)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 function dogMesh(){const c='#b98a56',d='#8a6238',G=f=>{const g=new Geo();f(g);const m=new T.Mesh(g.smooth(.8).build(),mat({}));m.castShadow=true;return m},o=new T.Group(),q={o,legs:[]};
   o.add(G(g=>{g.blob(0,.46,-.02,.14,.15,.33,c,2,.03);g.blob(0,.44,.2,.13,.16,.15,'#d9bd94',2,.03)}));
   q.head=G(g=>{g.blob(0,.08,.08,.1,.1,.12,c,2,.02);g.blob(0,.04,.2,.05,.05,.09,'#d9bd94',1,.02);g.blob(0,.06,.28,.022,.02,.02,'#1a1512',1,0);for(const s of[1,-1]){g.blob(s*.085,.12,.03,.03,.075,.045,d,1,0);g.blob(s*.045,.11,.175,.014,.014,.01,'#140f0c',1,0)}});q.head.position.set(0,.6,.27);o.add(q.head);
+  q.head.add(G(g=>g.blob(0,-.03,-.03,.082,.15,.095,c,2,.02))); // boyun başla birlikte eğilir
   q.tail=G(g=>g.blob(0,.12,-.05,.028,.15,.035,d,1,0));q.tail.position.set(0,.52,-.32);q.tail.rotation.x=-.5;o.add(q.tail);
-  for(const z of[.19,-.23])for(const x of[.075,-.075]){const l=G(g=>{g.cyl(0,-.38,0,.026,.042,.38,7,c);g.blob(0,-.37,.02,.036,.026,.05,'#d9bd94',1,0)});l.position.set(x,.39,z);o.add(l);q.legs.push(l)}return q}
+  for(const z of[.19,-.23])for(const x of[.075,-.075]){const l=G(g=>{g.cyl(0,-.38,0,.026,.042,.38,7,c);g.blob(0,-.37,.02,.036,.026,.05,'#d9bd94',1,0)});l.position.set(x,.39,z);o.add(l);q.legs.push(l)}
+  q.kap=G(g=>{g.cyl(0,0,0,.13,.1,.06,14,'#8b9299');g.cyl(0,.05,0,.105,.105,.022,12,'#7a4b2a')});q.kap.visible=false;q.kap.position.set(0,0,.56);o.add(q.kap);return q}
 export class Needs{
   constructor(g){this.g=g;this.tired=this.hungry=this.pee=0;this.lv={};this.talk=[];this.talkT=0;this.last='';this.nag=0;this.yawnT=20;this.fx=0;this.t=0;this.blinkIn=9;this.blink=0;this.sleep=0;this.jobs={};this.fed={};this.shots={};this.photos=0;
     if(!globalThis.document)return;const mk=(id,css)=>{let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.style.cssText=css;document.getElementById('hud').before(e)}return e};
@@ -91,7 +93,7 @@ export class Needs{
     if(fol)q.to.set(P.x,0,P.z);else if(q.w<0){q.w=4+Math.random()*6;q.to.set(q.home.x+(Math.random()-.5)*5,0,q.home.z+(Math.random()-.5)*5)}
     const dx=q.to.x-q.p.x,dz=q.to.z-q.p.z,D=Math.hypot(dx,dz),v=q.eat>0||D<(fol?1.7:.3)?0:fol?Math.min(2.6,D):.8;if(D>.3&&!q.eat)q.h+=Math.atan2(Math.sin(Math.atan2(dx,dz)-q.h),Math.cos(Math.atan2(dx,dz)-q.h))*Math.min(1,dt*5);
     q.p.x+=Math.sin(q.h)*v*dt;q.p.z+=Math.cos(q.h)*v*dt;const r=g.road.project(q.p.x,q.p.z,st.s0+40);q.p.y=groundY(g.road,q.p.x,q.p.z,r);q.ph=(q.ph||0)+v*dt*7;
-    q.o.position.copy(q.p);q.o.rotation.y=q.h;q.legs.forEach((l,i)=>{l.rotation.x=v?Math.sin(q.ph+(i===0||i===3?0:Math.PI))*.55:0});q.tail.rotation.z=Math.sin(this.t*(fol?14:5))*(fol?.6:.2);q.head.rotation.x=damp(q.head.rotation.x,q.eat?1.1+Math.sin(this.t*9)*.12:fol&&!v?-.3:0,6,dt);q.head.position.y=.6-Math.max(0,q.head.rotation.x)*.22}
+    q.o.position.copy(q.p);q.o.rotation.y=q.h;q.legs.forEach((l,i)=>{l.rotation.x=v?Math.sin(q.ph+(i===0||i===3?0:Math.PI))*.55:0});q.kap.visible=q.eat>0;q.tail.rotation.z=Math.sin(this.t*(fol?14:5))*(fol?.6:.2);q.head.rotation.x=damp(q.head.rotation.x,q.eat?1.1+Math.sin(this.t*9)*.12:fol&&!v?-.3:0,6,dt);q.head.position.y=.6-Math.max(0,q.head.rotation.x)*.22}
   // --- sözleşme ---
   spots(){const g=this.g,out=[],P=this.pos();
     for(const l of g.world.live.values())if(near(P,{x:l.grp.position.x,z:l.grp.position.z},70)){if(l.e.type==='breakdown')this.help(l,out);else this.obstacles(l,out)}

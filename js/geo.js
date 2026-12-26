@@ -1,6 +1,6 @@
 import * as T from '../lib/three.module.js';
 import {surface,UV,arr,texLite} from './tex.js';
-export const U={uNight:{value:0},uSnow:{value:0},uWet:{value:0},uTime:{value:0},uEnv:{value:1},uTop:{value:null},uHor:{value:null},uSun:{value:null},uSC:{value:null},uN:{value:null},uDirt:{value:0},uTrail:{value:null},uWipe:{value:new T.Vector4(99,9,1,0)},uPile:{value:new T.Vector2()},uTA:arr};
+export const U={uCar:{value:new T.Vector4(1e9,0,0,1)},uNight:{value:0},uSnow:{value:0},uWet:{value:0},uTime:{value:0},uEnv:{value:1},uTop:{value:null},uHor:{value:null},uSun:{value:null},uSC:{value:null},uN:{value:null},uDirt:{value:0},uTrail:{value:null},uWipe:{value:new T.Vector4(99,9,1,0)},uPile:{value:new T.Vector2()},uTA:arr};
 if(typeof document!=='undefined')U.uN.value=surface();
 // düşük kalite bayrağı: gölgelendiriciler LITE ile derlenir (kabartma, ikinci ölçek ve bulut yansıması yok), dokular yarıya iner
 export const FX={lite:false};
@@ -146,13 +146,17 @@ const DET={
 export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det='',leaf=false,cls=T.MeshLambertMaterial,...o}={}){
   const TK=/ground|road|snow/.test(det),m=new cls({vertexColors:true,transparent,...o});const u=m.userData={uLamp:{value:new T.Vector4()},uPaint:{value:new T.Color(1,1,1)},uRev:{value:0},uOwn:{value:0}};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(lamp)Object.assign(s.uniforms,u);
-    s.vertexShader='uniform float uTime;\n'+(ex?'attribute float aEx;varying float vEx;\n':'')+(lamp?'varying vec3 vL;varying float vZ;\n':'')+(det?'varying vec3 vW;\n':'')+(det==='ground'?'attribute vec2 aG;varying vec2 vG;\n':'')+(det==='snow'?'attribute vec3 aS;varying vec3 vS;uniform float uSnow;\n':'')+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(lamp?'if(aEx>14.5)objectNormal+=vec3(abs(normal.z)>.25?position.x*.4:0.,(color.r-.5)*.28,abs(normal.x)>.6?position.z*.14:0.);\n':'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(lamp?`{${SURF}vZ=position.z;}`:'')+(det==='ground'?'vG=aG;':'')+(det==='snow'?'vS=aS;transformed.y+=aS.z*.24*uSnow;':'')+(ex?'vEx=aEx;':'')+(sway?`{float sw=max(0.,position.y-.4)*${sway.toFixed(3)};
+    s.vertexShader='uniform float uTime;\n'+(sway?'uniform vec4 uCar;\n':'')+(ex?'attribute float aEx;varying float vEx;\n':'')+(lamp?'varying vec3 vL;varying float vZ;\n':'')+(det?'varying vec3 vW;\n':'')+(det==='ground'?'attribute vec2 aG;varying vec2 vG;\n':'')+(det==='snow'?'attribute vec3 aS;varying vec3 vS;uniform float uSnow;\n':'')+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(lamp?'if(aEx>14.5)objectNormal+=vec3(abs(normal.z)>.25?position.x*.4:0.,(color.r-.5)*.28,abs(normal.x)>.6?position.z*.14:0.);\n':'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(lamp?`{${SURF}vZ=position.z;}`:'')+(det==='ground'?'vG=aG;':'')+(det==='snow'?'vS=aS;transformed.y+=aS.z*.24*uSnow;':'')+(ex?'vEx=aEx;':'')+(sway?`{float sw=max(0.,position.y-.4)*${sway.toFixed(3)};
       #ifdef USE_INSTANCING
       float ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.17;
       #else
       float ph=0.;
       #endif
-      transformed.x+=sin(uTime*1.3+ph)*sw;transformed.z+=cos(uTime*1.1+ph)*sw*.6;}`:'')
+      transformed.x+=sin(uTime*1.3+ph)*sw;transformed.z+=cos(uTime*1.1+ph)*sw*.6;}
+      #ifdef USE_INSTANCING
+      {vec2 cp=(modelMatrix*instanceMatrix[3]).xz-uCar.xy;if(abs(cp.x*uCar.w-cp.y*uCar.z)<1.05&&abs(cp.x*uCar.z+cp.y*uCar.w)<2.75)transformed.y*=.06;} // arabanın altındaki ot yatar, kabine girmez
+      #endif
+      `:'')
       // 64 m'de bir sarılır: dokular uzak konumda da keskin kalır
       +(det?'vW=mat3(modelMatrix)*transformed+vec3(mod(modelMatrix[3].x,64.),modelMatrix[3].y,mod(modelMatrix[3].z,64.));':''));
     s.fragmentShader=(FX.lite?'#define LITE\n':'')+(ex?'#define EXC\n':'')+'uniform float uNight,uSnow,uWet,uTime,uEnv;uniform vec3 uTop,uHor,uSun,uSC;uniform sampler2D uN;\n'+(ex?'varying float vEx;\n':'')+(det?'varying vec3 vW;\n'+TA:'')+(det==='ground'?'varying vec2 vG;\n':'')+(det==='snow'?'varying vec3 vS;\n':'')+(TK?'uniform sampler2D uTrail;\n':'')+(lamp?'uniform vec4 uLamp;uniform vec3 uPaint;uniform float uRev,uOwn;uniform vec2 uPile;varying vec3 vL;varying float vZ;\n'+DROP+PILE:'')+ENV+s.fragmentShader

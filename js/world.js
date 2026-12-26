@@ -59,6 +59,10 @@ export class World{
     for(const t of road.tunnels){if(p.s<t.s0-160||p.s>t.s1+160)continue;const hill=smooth(t.s0-150,t.s0+20,p.s)*(1-smooth(t.s1-20,t.s1+150,p.s))*(22+noise(x/60,z/60)*8);
       if(p.s>=t.s0+8&&p.s<=t.s1-8){raised=true;y=lerp(p.y+10+hill*.35+noise(x/20,z/20)*1.5,Math.max(y,p.y+hill),smooth(e+8,e+70,a))}else y+=hill*smooth(e+14,e+80,a)*(p.coast>.5?.4:1)}
     return{y,raised}}
+  kose(p,ci){const u=-UC[ci],x=p.x+u,z=p.z;let d,pp=p;if(Math.abs(u)<150){const q=this.road.project(x,z,p.s,50);d=q.d;pp=this.road.pts[Math.round(q.s/DS)]}else d=-u*Math.cos(p.h);const t=this.tv(x,z,pp,d);t.y=lerp(t.y,Math.min(t.y,-6),smooth(520,780,Math.abs(u))*p.coast);return{x,z,d,pp,t}} // kıyıda arazi denize iner, ucu duvar gibi kesilmez
+  // çizilen (seyrek örülü) arazinin yüksekliği: vadi üstünde gerçek yükseklikle arası açılır, ağaç havada kalmasın
+  zem(x,z,s){const P=this.road.pts;let i=Math.max(2,Math.round(s/DS/2)*2-60),n=0;while(n++<60&&P[i+2]&&(P[i].z-z)*(P[i+2].z-z)>0)i+=2;if(!P[i+2])return 1e9;
+    const y=p=>{for(let c=1;c<UC.length;c++){const a=p.x-UC[c-1],b=p.x-UC[c];if((a-x)*(b-x)<=0)return lerp(this.kose(p,c-1).t.y,this.kose(p,c).t.y,(x-a)/(b-a))}return 1e9},k=(z-P[i].z)/(P[i+2].z-P[i].z||1);return k<0||k>1?1e9:lerp(y(P[i]),y(P[i+2]),k)}
   build(k){
     const road=this.road,i0=k*CH,i1=i0+CH;road.ensure(i1*DS+800);const P=road.pts,o=P[i0],r=rng(road.seed*31+k*977);
     const grp=new T.Group();grp.position.set(o.x,0,o.z);const c={grp,own:[],inst:[],col:[],low:[],k};this.chunks.set(k,c);
@@ -66,9 +70,7 @@ export class World{
     // arazi
     {const nR=CH/2+3,nC=UC.length,draw=[],pos=new Float32Array(nR*nC*3),col=new Float32Array(nR*nC*3),flag=new Uint8Array(nR*nC),mix=new Float32Array(nR*nC*2),idx=[];
       // ilk ve son sıra çizilmez: parça sınırında ışık kırılmasın diye normallere katılır
-      for(let ri=0;ri<nR;ri++){const p=P[Math.max(0,i0+(ri-1)*2)];for(let ci=0;ci<nC;ci++){const u=-UC[ci],x=p.x+u,z=p.z;let d,pp=p;
-          if(Math.abs(u)<150){const q=road.project(x,z,p.s,50);d=q.d;pp=P[Math.round(q.s/DS)]}else d=-u*Math.cos(p.h);
-          const t=this.tv(x,z,pp,d),j=ri*nC+ci,a=Math.abs(d),e=d>0?pp.hr+pp.pad:pp.hl;pos[j*3]=x-o.x;pos[j*3+1]=t.y;pos[j*3+2]=z-o.z;flag[j]=(t.raised?1:0)|(a<e+6?2:0);
+      for(let ri=0;ri<nR;ri++){const p=P[Math.max(0,i0+(ri-1)*2)];for(let ci=0;ci<nC;ci++){const{x,z,d,pp,t}=this.kose(p,ci),j=ri*nC+ci,a=Math.abs(d),e=d>0?pp.hr+pp.pad:pp.hl;pos[j*3]=x-o.x;pos[j*3+1]=t.y;pos[j*3+2]=z-o.z;flag[j]=(t.raised?1:0)|(a<e+6?2:0);
           this.groundCol(pp,x,z,t.y,a-e);const L=litW(pp);mix[j*2]=clamp(L*.75+.1+noise(x/23,z/23)*.35);mix[j*2+1]=Math.max(pp.mt*.35+noise(x/31,z/31)*.3,smooth(3.6,2,t.y)*pp.coast,pp.br,.5*smooth(5,1,a-e));col[j*3]=c1.r;col[j*3+1]=c1.g;col[j*3+2]=c1.b;
           if(ri&&ci){const A=j-nC-1,B=j-nC,C=j-1,D=j,f=[flag[A],flag[B],flag[C],flag[D]];if(f.some(v=>v&2)&&f.some(v=>v&1)&&f.some(v=>!(v&1)))continue;idx.push(A,D,B,A,C,D);if(ri>1&&ri<nR-1)draw.push(A,D,B,A,C,D)}}}
       const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('aG',new T.BufferAttribute(mix,2));g.setIndex(idx);g.computeVertexNormals();
@@ -102,7 +104,7 @@ export class World{
       if(a.tun)this.tunnelSeg(S,a,b,pt,i,road);
       // elektrik direkleri
       if(i%12===5&&a.urban<.7&&a.mt<.5&&!a.tun&&!a.bd&&a.cr<1&&a.pad<.1&&a.coast<.6){const q=P[i+12],U0=p=>p.urban>.3?2.7:8,d=a.hr+U0(a),e=q.hr+U0(q),w=this.spot(a.s,d,2),z=this.spot(q.s,e,2);if(w&&z&&!q.tun&&q.pad<.1&&q.urban<.7){S.at(w.x-o.x,w.y,w.z-o.z,a.h);M.pole(S);S.m=null;c.col.push({x:w.x,z:w.z,r:.2});for(const x of[-1,-.5,.5,1])for(let t=0;t<6;t++){const f=u=>{const X=lerp(w.x+Math.cos(a.h)*x,z.x+Math.cos(q.h)*x,u)-o.x,Z=lerp(w.z-Math.sin(a.h)*x,z.z-Math.sin(q.h)*x,u)-o.z;return[X,lerp(w.y,z.y,u)+7.45-Math.sin(u*Math.PI)*1.1,Z]};wires.push(...f(t/6),...f((t+1)/6))}}}
-      if(i%8===2&&a.urban>.35&&!a.tun&&!(ds>-15&&ds<15))for(const n of i%16===2?[1]:[-1]){const d=n*((n>0?a.hr+a.pad:a.hl)+1),w=pt(a,d);S.at(w.x,w.y,w.z,a.h);M.lampPost(S,n);S.m=null;c.col.push({x:w.x+o.x,z:w.z+o.z,r:.15});this.pool(c,w.x+Math.cos(a.h)*n*1.7,w.y+.05,w.z-Math.sin(a.h)*n*1.7,7)}
+      if(i%8===2&&a.urban>.35&&!a.tun&&!(ds>-15&&ds<15)&&!(i%16===2&&Math.abs(a.s-road.homeS)<14))for(const n of i%16===2?[1]:[-1]){const d=n*((n>0?a.hr+a.pad:a.hl)+1),w=pt(a,d);S.at(w.x,w.y,w.z,a.h);M.lampPost(S,n);S.m=null;c.col.push({x:w.x+o.x,z:w.z+o.z,r:.15});this.pool(c,w.x+Math.cos(a.h)*n*1.7,w.y+.05,w.z-Math.sin(a.h)*n*1.7,7)}
     }
     // çukurlar ve tümsek (yüksekliği road.dent verir)
     {const q=road.rough(i0*DS/200),HG=new Geo(),dn=V(0,-1e4,0),A=(s,d,y)=>{const w=road.pose(s,d,{});return V(w.x-o.x,w.y+y,w.z-o.z)};
@@ -271,7 +273,7 @@ export class World{
   plant(c,r,i0,i1,o){const road=this.road,L={},push=(k,x,y,z,s,ry)=>(L[k]=L[k]||[]).push([x-o.x,y,z-o.z,s,ry]);for(const a of c.homeP||[])push(...a);
     const N=this.q.trees;for(let i=0;i<N;i++){const s=(i0+r()*CH)*DS,p=road.pts[Math.round(s/DS)],b=r()<p.q.t?p.q.b:p.q.a,n=r.chance(.5)?1:-1,v=r(),k=r.pick(MIX[b]),big=1+(r()-.5)*.6;if(r()>DENS[b]*(1-p.urban*.75)||n>0&&v<.75&&road.stops.some(t=>t.type==='view'&&Math.abs(t.s0+28-s)<75)||this.near(road.stations,s,35)&&n>0&&v<.6||(s>road.homeS-60&&s<road.end+2&&Math.pow(v,2)*210<34))continue;
       const e=n>0?p.hr+p.pad:p.hl,off=(k==='bush'||k==='rock'?3.5:6)+Math.pow(v,2)*210,w=this.spot(s,n*(e+off),k==='bush'||k==='rock'?3:4.6);if(!w||w.y<2.2||p.br>.05&&off<30||(n>0?p.cr:p.cl)>1&&off<7||(p.urban>.3&&w.off<32&&k!=='bush'))continue;if(w.raised&&w.off<12)continue;
-      push(k,w.x,w.y-.15,w.z,big*(b==='mountain'&&k!=='rock'?.95:1.12),r()*6.28);L[k].at(-1)[6]=w.off;if(k!=='bush'&&w.off<40)c.col.push({x:w.x,z:w.z,r:k==='rock'?.8*big:k==='hay'?.8:.3})}
+      push(k,w.x,(w.raised?w.y:Math.min(w.y,this.zem(w.x,w.z,s)))-.15,w.z,big*(b==='mountain'&&k!=='rock'?.95:1.12),r()*6.28);L[k].at(-1)[6]=w.off;if(k!=='bush'&&w.off<40)c.col.push({x:w.x,z:w.z,r:k==='rock'?.8*big:k==='hay'?.8:.3})}
     for(let i=i0;i<i1;i++){const p=road.pts[i];
       // kaya duvarının üstünde ve çıkıntılarında çalı
       for(const n of[1,-1]){const h=n>0?p.cr:p.cl;if(h>2&&r.chance(.5)){const u=r(),w=road.pose(p.s,n*((n>0?p.hr+p.pad:p.hl)+2.9+u*h*.24),{});push(litW(p)>.8?'shrub':'bush',w.x,p.y+u*h,w.z,.35+r()*.5,r()*6.28)}}

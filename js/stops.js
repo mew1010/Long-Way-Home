@@ -1,7 +1,7 @@
 // Yol üstü durakları ve benzinliklerin hava-su ünitesi. Yerel eksen: +z yola bakar (z=0 cep ağzı, eksi cebin dibi), +x geliş yönüne (geriye) bakar.
 import {T,V,Geo,mat} from './geo.js';
 import {signTex} from './signs.js';
-import {rng,lerp,damp,clamp} from './util.js';
+import {rng,lerp,damp,clamp,smooth} from './util.js';
 import {itemMesh,ITEMS} from './cargo.js';
 import {SELL} from './quests.js';
 import {PRICE,tl} from './wallet.js';
@@ -14,7 +14,7 @@ let self=null;
 // kasası olan dükkânda para kasada ödenir, tezgâhta hemen
 const take=(g,id,st)=>{const p=PRICE[id]||0;if(p&&!g.wallet.can(p)||!g.walk.give(id)||!p)return;if(st.till)g.wallet.debt+=p;else{g.wallet.pay(p);g.audio?.play('coin',.6);g.toast?.('−'+tl(p),1.8)}};
 // masada çay: karşında arkadaşın oturuyorsa sohbet de dinlendirir
-const cay=g=>{const w=g.walk;if(!g.wallet.can(20))return;g.wallet.pay(20);g.audio?.play('place',.6);g.needs?.do('tea');g.quests?.on('act','tea');if(!w.masa)return g.toast('Tavşan kanı çay iyi geldi. −'+tl(20),3);w.masa.cay=1;const l=(g.oda?.digerleri||[]).filter(p=>p.d?.o&&Math.hypot(p.d.f[0]-w.x,p.d.f[2]-w.z)<2.2).map(p=>p.ad);if(l.length)g.needs?.do('view');g.toast((l.length?l.join(' ve ')+' ile karşılıklı çay içtiniz.':'Oturup çayını içtin.')+' −'+tl(20),3.5)};
+const cay=g=>{const w=g.walk;if(!g.wallet.can(20))return;g.wallet.pay(20);g.audio?.play('place',.6);g.needs?.do('tea');g.quests?.on('act','tea');if(!w.masa)return g.toast('Tavşan kanı çay iyi geldi. −'+tl(20),3);w.masa.cay=1;self.yudum=0;const l=(g.oda?.digerleri||[]).filter(p=>p.d?.o&&Math.hypot(p.d.f[0]-w.x,p.d.f[2]-w.z)<2.2).map(p=>p.ad);if(l.length)g.needs?.do('view');g.toast((l.length?l.join(' ve ')+' ile karşılıklı çay içtiniz.':'Oturup çayını içtin.')+' −'+tl(20),3.5)};
 const doo=(k,snd,msg,p=0)=>g=>{if(p){if(!g.wallet.can(p))return;g.wallet.pay(p)}g.audio?.play(snd,.6);g.needs?.do(k);g.quests?.on('act',k);if(msg)g.toast?.(p?msg+' −'+tl(p):msg,3)};
 // kurucu yardımcı: yerel çizim, çarpışma, yazı, eşya ve etkileşim noktası
 export class Kit{
@@ -194,7 +194,7 @@ const DRAW={
   view(k){k.parking(4,3,-3.6);const b=(...a)=>k.b(...a),Z=-17;b(0,-3,-14,22,3.05,7,'#a9a294');for(let i=0;i<11;i++)for(let j=0;j<3;j++)b(-10+i*2,.045,-11.6-j*2.2,1.94,.015,2.14,(i+j)%2?'#c2b69e':'#b5a88f');
     // taş korkuluk
     for(let i=0;i<12;i++){b(-11+i*2,0,Z-.3,.42,1.05,.42,'#b3a07c');b(-11+i*2,1.05,Z-.3,.52,.08,.52,'#d3c4a2')}b(0,0,Z-.3,22,.5,.3,'#a8946d');b(0,.86,Z-.3,22,.1,.24,'#8a6241');k.col(0,Z-.3,22.4,.45);k.st.viewPos=k.at(-.7,0,Z+.2);k.st.viewH=k.ry;
-    for(const x of[-4,2.6]){k.S.cyl(x,.05,Z+.35,.16,.09,1.15,10,'#4a5157');b(x,1.2,Z+.35,.1,.12,.1,'#4a5157');for(const e of[1,-1]){b(x+e*.09,1.3,Z+.3,.14,.17,.42,'#2f5d50');b(x+e*.09,1.33,Z+.52,.11,.11,.08,'#22303c')}k.post(x,Z+.35,.18);k.spot('Dürbünle bak',x,1.38,Z+.35,{act:()=>self?.look()})}
+    for(const x of[-4,2.6]){k.S.cyl(x,.05,Z+.35,.16,.09,1.15,10,'#4a5157');b(x,1.2,Z+.35,.1,.12,.1,'#4a5157');for(const e of[1,-1]){b(x+e*.09,1.3,Z+.3,.14,.17,.42,'#2f5d50');b(x+e*.09,1.33,Z+.52,.11,.11,.08,'#22303c')}k.post(x,Z+.35,.18);k.spot('Dürbünle bak',x,1.38,Z+.35,{on:()=>!self?.bino,act:()=>self?.look()})}
     for(const x of[-8,-.7,6.4]){b(x,.42,-14.2,1.9,.06,.46,WOOD2);b(x,.6,-13.95,1.9,.4,.05,WOOD2);for(const e of[1,-1])b(x+e*.8,.05,-14.1,.08,.9,.42,'#4a5157');k.col(x,-14.1,1.9,.5)}
     // bilgi panosu, bayrak, simit arabası
     b(9.3,0,-16.4,.1,1.2,.1,WOOD);b(7.9,0,-16.4,.1,1.2,.1,WOOD);k.text('SEYİR TERASI',8.6,1.35,-16.34,1.7,.62,'#6b4a2c','#fff4d6');b(8.6,1.02,-16.4,1.8,.68,.06,WOOD);
@@ -224,7 +224,7 @@ export function buildAir(W,c,S,LN,st,o,w){st.type='station';const k=new Kit(W,c,
 // hortum: N parça, M kenar
 const N=26,M=6,valve=(c,i)=>{const x=i%2?-.86:.86,z=i<2?1.32:-1.3,s=Math.sin(c.h),k=Math.cos(c.h);return V(c.x+x*k+z*s,c.y+.36,c.z-x*s+z*k)};
 export class Stops{
-  constructor(g){self=this;this.g=g;this.cur=null;this.hose=null;this.zoom=1;this.t=0;this.v=V(0,0,0)}
+  constructor(g){self=this;globalThis.document?.documentElement?.classList.remove('bino');this.g=g;this.cur=null;this.hose=null;this.zoom=1;this.t=0;this.v=V(0,0,0)}
   sells(type){return SELL[type]||[]}
   // araca ya da yayaya yakın durak
   near(s){const q=this.g.world.sites;if(q){const w=this.g.walk?.active?this.g.walk:this.g.car,n=q.find(t=>t.on&&t.spots.length&&Math.hypot(t.x-w.x,t.z-w.z)<(t.r||20)+12);if(n)return n}const f=l=>l.find(t=>s>t.s0-35&&s<t.s1+35&&t.spots);return f(this.g.road.stops)||f(this.g.road.stations)||null}
@@ -236,7 +236,11 @@ export class Stops{
     const h=new Geo();h.box(0,-.09,0,.035,.12,.045,'#c8372d');h.box(0,.02,.02,.04,.04,.17,'#8b9299');h.box(0,.02,.14,.018,.018,.09,'#c9a24a');const tip=new T.Mesh(h.build(),g.world.mStatic.cone);g.scene.add(m,tip);this.hose={st,m,tip,at:0,q:0};g.audio?.play('pickup',.6)}
   drop(){const h=this.hose;if(!h)return;this.g.scene.remove(h.m,h.tip);h.m.geometry.dispose();h.tip.geometry.dispose();this.hose=null;this.g.audio?.on?.('compressor',0);this.g.audio?.play('place',.6)}
   blow(i,dt){const g=this.g,h=this.hose,t=g.care.tyres[i];if(!h||t.p>=.99)return;h.at=i;h.q=.15;if(!h.on){h.on=1;g.audio?.on?.('compressor',.8)}g.care.inflate(i,dt);if((this.t-=dt)<=0){this.t=.9;g.audio?.play('air_hiss',.5,.7,1)}if(t.p>=.99)g.toast?.('Lastik tamam.',2)}
-  look(){const c=this.g.cam.position;this.bino={x:c.x,z:c.z};doo('view','pickup','Bırakmak için geri çekil.')(this.g)}
+  // masadaki bardak ağza gider, bir yudum, geri konur
+  ic(dt){const g=this.g,w=g.walk,m=w?.masa,t=this.yudum;if(t===undefined)return;if(!m||t>3){this.brd?.removeFromParent();this.yudum=undefined;return}
+    if(!this.brd){const h=new Geo();h.cyl(0,-.03,0,.0155,.019,.05,12,'#9c3a18');h.cyl(0,.02,0,.019,.021,.012,12,'#dfe6e8');h.cyl(0,.0325,0,.0185,.0185,.001,12,'#b5481f');this.brd=new T.Mesh(h.build(),g.world.mStatic.cone)}if(this.brd.parent!==g.scene)g.scene.add(this.brd);
+    this.yudum+=dt;const c=g.cam,k=smooth(0,.8,t)*(1-smooth(2.1,2.9,t)),f=V(0,0,-1).applyQuaternion(c.quaternion);this.brd.position.set(m.x+Math.sin(m.yaw)*.5,m.y+.82,m.z+Math.cos(m.yaw)*.5).lerp(V(c.position.x+f.x*.26,c.position.y-.1+f.y*.26,c.position.z+f.z*.26),k);this.brd.quaternion.setFromAxisAngle(V(Math.cos(w.yaw),0,-Math.sin(w.yaw)),-smooth(.7,1.1,t)*(1-smooth(1.8,2.1,t))*.7)}
+  look(){const c=this.g.cam.position;this.g.walk.pitch=.02;this.bino={x:c.x,z:c.z};doo('view','pickup','Bırakmak için geri çekil.')(this.g)}
   show(st){if(this.grp)this.g.scene.remove(this.grp);this.grp=null;this.cur=st;this.key=st?.spots;if(!st)return;const G=this.grp=new T.Group(),o=st.pos;G.position.set(o.x,0,o.z);for(const i of st.items){const m=itemMesh(i.id);m.position.set(i.x-o.x,i.y,i.z-o.z);m.rotation.y=i.ry;G.add(m)}this.g.scene.add(G)}
   update(dt){const g=this.g,car=g.car,cam=g.cam,st=this.near(this.where());if(g.wallet.debt&&(!st||this.cur&&st!==this.cur)){g.wallet.pay(g.wallet.debt);g.toast?.('Ödemeyi unuttun, karttan çekildi · −'+tl(g.wallet.debt),3);g.wallet.debt=0}if(st!==this.cur||st&&st.spots!==this.key){this.drop();this.show(st)}
     // başlangıç otoparkı: kulübedeki görevli kornayı duyunca bariyeri kaldırır
@@ -246,8 +250,9 @@ export class Stops{
       if(nr&&z>-4)say(3,'Hayırlı yolculuklar! Soldan gelene bak, sağa dön.')}
     // durakta durunca görev haberi (ayrılınca sıfırlanır)
     if(!st||st.gate)this.told=null;else if(this.told!==st&&Math.abs(car.v)<.3&&car.d>g.road.at(car.s).hr&&car.s>st.s0-20&&car.s<st.s1+20){this.told=st;g.quests?.on('stop',st.type)}
+    this.ic(dt);
     if(this.bino&&(!g.walk?.active||Math.hypot(cam.position.x-this.bino.x,cam.position.z-this.bino.z)>.5))this.bino=null;
-    const z=this.bino?6:1;if(this.zoom!==z){this.zoom=Math.abs(this.zoom-z)<.01?z:damp(this.zoom,z,6,dt);cam.zoom=this.zoom;cam.updateProjectionMatrix()}
+    const z=this.bino?6:1;if(this.zoom!==z){this.zoom=Math.abs(this.zoom-z)<.01?z:damp(this.zoom,z,6,dt);cam.zoom=this.zoom;cam.near=this.zoom>1.05?1.6:.12;cam.updateProjectionMatrix();document.documentElement.classList.toggle('bino',!!this.bino)}
     const h=this.hose;if(!h)return;if(g.walk.mode!=='out')return this.drop();
     const A=h.st.air,B=this.v,gy=A.y-.98;
     if((h.q-=dt)>0)B.copy(valve(car,h.at));else B.set(.24,-.26,-.5).applyQuaternion(cam.quaternion).add(cam.position);
