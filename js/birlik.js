@@ -70,16 +70,16 @@ export class Birlik{
   halat(p,h,l){const g=this.g,o=this.o,c=g.car,P=p.v.P,on=k=>{const[x,z]=uc(k,UC);return V(x,k.y+.5,z)},arka=k=>{const[x,z]=uc(k,-UC);return V(x,k.y+.5,z)},benCek=this.cekici?.no===p.no,oCek=p.d.j?.[0]===o.no;
     if(benCek||oCek){if(!h)for(const pos of benCek?[on(c),arka(P)]:[on(P),arka(c)])l.push({id:'coz'+p.no+pos.x,pos,r:.5,max:2.4,label:'Halatı çöz',act:()=>{if(benCek){this.cekici=null;o.tP=0;this.geri('halat')}else this.iste(p,'coz')}});return}
     if(h!=='halat')return;const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),d1=D(arka(c),on(P)),d2=D(arka(P),on(c)),ben=d2<d1,d=Math.min(d1,d2),bos=!this.cekici&&!this.arkamda()&&!p.d.j&&!this.arkamda(p.no);
-    if(d<YETER&&bos)for(const pos of ben?[on(c),arka(P)]:[on(P),arka(c)])l.push(this.tutmali('halat'+p.no,pos,ben?`Halatı bağla, seni çeksin · ${p.ad}`:`Halatı bağla, sen çek · ${p.ad}`,2.5,()=>{g.audio?.play('place',.6);if(ben){g.walk.held=null;this.bagla(p,d)}else this.iste(p,'halat',{L:d},h)}));
+    if(d<YETER&&bos)for(const pos of ben?[on(c),arka(P)]:[on(P),arka(c)])l.push(this.tutmali('halat'+p.no,pos,ben?`Halatı bağla, seni çeksin · ${p.ad}`:`Halatı bağla, sen çek · ${p.ad}`,2.5,()=>{const qP=p.v?.P;if(!qP||p.y||p.d?.u||p.d?.j||this.cekici||this.arkamda()||this.arkamda(p.no))return g.toast('Halat şu an bağlanamıyor.',3);const nd=Math.min(D(arka(c),on(qP)),D(arka(qP),on(c)));if(nd>=YETER)return g.toast('Araba uzaklaştı, halat yetişmiyor.',3);g.audio?.play('place',.6);if(ben){g.walk.held=null;this.bagla(p,nd)}else this.iste(p,'halat',{L:nd},h)}));
     else l.push({id:'halatuzak'+p.no,pos:on(P),r:.5,max:2.6,label:'Halatı bağla',act:()=>g.toast(bos?'Halat yetişmiyor. Çekecek araba öne, arkası buraya dönük dursun.':'Bu arabaların birinde zaten halat bağlı.',4)})}
   // --- birlikte fotoğraf: herkes kendi ekranında aynı anda çeker ---
   fotoda(st){const w=this.g.walk,v=st.viewPos,o=this.o;return Math.hypot(w.x-v.x,w.z-v.z)<14?o.digerleri.filter(p=>p.fig&&p.d?.f&&!p.mola&&Math.hypot(p.d.f[0]-v.x,p.d.f[2]-v.z)<14):[]}
   foto(st){const o=this.o,l=[o.no,...this.fotoda(st).map(p=>p.no)].sort(),z=o.saat()+3;o.ag.yolla({t:'foto',k:o.no,i:this.g.road.stops.indexOf(st),l,z});this.cek3(st,l,z)}
   cek3(st,l,z){if(this.poz)return;this.poz={st,l,z};this.g.toast('Kameraya bakın: üç, iki, bir…',3)}
   deklansor(){const{st,l}=this.poz,g=this.g,o=this.o,C=g.cam,v=st.viewPos,h=st.viewH,sn=Math.sin(h),cs=Math.cos(h),P0=C.position.clone(),Q0=C.quaternion.clone(),W=(x,y,z)=>V(v.x+cs*x+sn*z,v.y+y,v.z-sn*x+cs*z);this.poz=null;if(g.state!=='play')return;
-    const ids=l.map((n,i)=>{const p=W((i-(l.length-1)/2)*.66,.04,.3);return g.people.add({x:p.x,y:p.y,z:p.z,h:h+((l.length-1)/2-i)*.12,kind:o.kim(n),pose:i===l.length-1?'wave':'stand'})}),gizli=g.people.l.filter(p=>!ids.includes(p.id)&&Math.hypot(p.G.position.x-v.x,p.G.position.z-v.z)<5).map(p=>p.G),el=g.walk.held?.rig;
+    const ids=l.map((n,i)=>{const p=W((i-(l.length-1)/2)*.66,.04,.3);return g.people.add({x:p.x,y:p.y,z:p.z,h:h+((l.length-1)/2-i)*.12,kind:o.kim(n),pose:i===l.length-1?'wave':'stand'})}),gizli=[...new Set([...g.people.l.filter(p=>!ids.includes(p.id)&&p.G.visible&&Math.hypot(p.G.position.x-v.x,p.G.position.z-v.z)<5).map(p=>p.G),...o.digerleri.map(p=>p.kisi?.G).filter(G=>G?.visible)])],el=g.walk.held?.rig;
     C.position.copy(W(0,1.5,2.3));C.up.set(0,1,0);C.lookAt(W(0,1.36,0));C.updateMatrixWorld();g.people.update(.016);for(const G of gizli)G.visible=false;if(el)el.visible=false;
-    const src=g.snap?.();if(el)el.visible=true;C.position.copy(P0);C.quaternion.copy(Q0);C.updateMatrixWorld();for(const i of ids)g.people.remove(i);
+    const src=g.snap?.();for(const G of gizli)G.visible=true;if(el)el.visible=true;C.position.copy(P0);C.quaternion.copy(Q0);C.updateMatrixWorld();for(const i of ids)g.people.remove(i);
     g.needs.photo(st,src,l.map(n=>o.kisi.get(n)?.ad).join(', '));g.needs.do('view')}
   // --- her karede ---
   kare(){const o=this.o,g=this.g;this.hat=o.bindi?[]:this.bagli();
@@ -90,8 +90,7 @@ export class Birlik{
   ciz(){const o=this.o,g=this.g,l=[],yer=no=>no===o.no&&!o.bindi?g.car:o.kisi.get(no)?.v?.P||(o.bindi?.no===no?g.car:null);
     for(const[no,j]of[[o.no,this.cekici&&[this.cekici.no,this.cekici.L]],...o.digerleri.map(p=>[p.no,p.d?.j])])if(j){const a=yer(no),b=yer(j[0]);if(a&&b)l.push([a,b,j[1]])}
     while(this.ip.length>l.length)this.ip.pop().removeFromParent();
-    l.forEach(([a,b,L],i)=>{let G=this.ip[i];if(!G||G.parent!==g.scene){G?.removeFromParent();M??=new T.MeshLambertMaterial({color:'#d9731f'});K??=new T.CylinderGeometry(.017,.017,1,6).rotateX(Math.PI/2);G=this.ip[i]=new T.Group();for(let k=0;k<10;k++)G.add(new T.Mesh(K,M));g.scene.add(G)}
+    l.forEach(([a,b,L],i)=>{let G=this.ip[i];if(!G||G.parent!==g.scene){G?.removeFromParent();const rp=g.scene.userData._rope||(g.scene.userData._rope={m:new T.MeshLambertMaterial({color:'#d9731f'}),k:new T.CylinderGeometry(.017,.017,1,6).rotateX(Math.PI/2)});G=this.ip[i]=new T.Group();for(let k=0;k<10;k++)G.add(new T.Mesh(rp.k,rp.m));g.scene.add(G)}
       const[x0,z0]=uc(a,UC),[x1,z1]=uc(b,-UC),y0=a.y+.4,y1=b.y+.4,D=Math.hypot(x1-x0,z1-z0),s=Math.min(.36,Math.sqrt(Math.max(0,L-D)*L*.37)),p=t=>V(x0+(x1-x0)*t,y0+(y1-y0)*t-s*4*t*(1-t),z0+(z1-z0)*t);
       G.children.forEach((m,k)=>{const q=p(k/10),r=p((k+1)/10);m.position.copy(q).lerp(r,.5);m.lookAt(r);m.scale.z=q.distanceTo(r)*1.03})})}
 }
-let M,K;

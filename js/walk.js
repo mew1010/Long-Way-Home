@@ -8,7 +8,7 @@ import {itemMesh,ITEMS} from './cargo.js';
 import {clamp,lerp,damp,smooth,wrapPi} from './util.js';
 const EYE=1.66,R=.3,FAR=120,INTO=.75,OUT=1.65,q0=new T.Quaternion(),e0=new T.Euler(0,0,0,'YXZ'),face=(yaw,pitch,roll=0,q=new T.Quaternion())=>q.setFromEuler(e0.set(pitch,yaw+Math.PI,roll,'YXZ'));
 // iniş: [süre payı, x,y,z (araç yereli), sola dönüş, bakış eğimi, baş yatması]; ilk ve son satır koltuk ve doorOut ile değişir
-const KEYS=[[0,0,0,0,0,0,0],[.2,.37,1.1,-.23,.7,-.38,-.03],[.45,.56,1.04,-.24,1.2,-.34,-.12],[.65,.93,.99,-.26,1.4,-.42,-.1],[.84,1.24,1.28,-.28,1.2,-.24,-.03],[1,0,0,0,.72,-.06,0]];
+const KEYS=[[0,0,0,0,0,0,0],[.2,.37,1.1,-.23,.7,-.38,-.03],[.45,.56,1.04,-.24,1.2,-.34,-.12],[.65,.93,.99,-.3,1.4,-.42,-.1],[.84,1.34,1.32,-.5,1.2,-.24,-.03],[1,0,0,0,.72,-.06,0]];
 let cur=null; // dinleyiciler bir kez kurulur, geçerli yürüyüşe iletir
 const canvas=document.getElementById('c'),locked=()=>!!document.pointerLockElement;let drag=null;
 const bakar=w=>w&&(w.mode==='out'||w.mode==='yolcu');
@@ -50,17 +50,18 @@ export class Walk{
   kalkMasadan(){const m=this.masa;this.gec();this.masa=null;Object.assign(this,{x:m.x0,z:m.z0,vx:0,vz:0});this.track()}
   kalk(x,z,s,yaw){const g=this.g;touch.walk=true;document.documentElement.classList.remove('yolcu');Object.assign(this,{mode:'out',cock:false,x,z,s,yaw:wrapPi(yaw),pitch:-.05,vx:0,vz:0,far:false,press:false,hit:false});g.rig.setCockpit(false);g.rig.wheel.visible=true;const q=this.track();this.y=groundY(g.road,x,z,q)}
   yolcu(dt){const g=this.g,c=g.cam,[x,y,z]=this.koltuk;this.t+=dt;this.yaw=clamp(this.yaw,-2.7,2.7);this.pitch=clamp(this.pitch,-1,.8);g.traffic.ped=null;c.up.set(0,1,0);const P=V(x,y,z).applyMatrix4(g.carG.matrixWorld),Q=g.carG.quaternion.clone().multiply(face(this.yaw,this.pitch)),k=smooth(0,1,clamp(this.t/.7));c.position.lerpVectors(this.p0,P,k);c.quaternion.slerpQuaternions(this.r0,Q,k);c.updateMatrixWorld()}
-  outPos(){const g=this.g,o=g.rig.doorOut,p=V(Math.max(o.x,1.5),0,clamp(o.z,-.25,.1)).applyMatrix4(g.carG.matrixWorld),q=g.road.project(p.x,p.z,g.car.s);p.y=groundY(g.road,p.x,p.z,q)+EYE;return p}
+  // kapı menteşe yarıçapının (1.18 m) hemen dışında durur: kapı kapanırken kamerayı kesmez
+  outPos(){const g=this.g,o=g.rig.doorOut,p=V(Math.max(o.x,1.62),0,Math.min(o.z,-.66)).applyMatrix4(g.carG.matrixWorld),q=g.road.project(p.x,p.z,g.car.s);p.y=groundY(g.road,p.x,p.z,q)+EYE;return p}
   // eğri üzerinde konum ve bakış; u: 0 koltuk, 1 dışarıda ayakta
   path(u,P,Q){const g=this.g,c=g.car,S=g.rig.seat,o=g.carG.worldToLocal(this.outPos()),K=KEYS.map(k=>k);K[0]=[0,S.x,S.y,S.z,0,-.01,0];K[5]=[1,o.x,o.y,o.z,...KEYS[5].slice(4)];
     let i=0;while(i<K.length-2&&u>K[i+1][0])i++;const a=K[Math.max(0,i-1)],b=K[i],d=K[i+1],e=K[Math.min(K.length-1,i+2)],h=d[0]-b[0],t=clamp((u-b[0])/h),v=[];
     for(let k=1;k<7;k++){const m=i?(d[k]-a[k])/(d[0]-a[0])*h:0,n=i<K.length-2?(e[k]-b[k])/(e[0]-b[0])*h:0;v[k]=(2*t**3-3*t*t+1)*b[k]+(t**3-2*t*t+t)*m+(3*t*t-2*t**3)*d[k]+(t**3-t*t)*n}
     P.set(v[1],v[2],v[3]).applyMatrix4(g.carG.matrixWorld);this.py=v[5]-(c.gp+c.pitch)*Math.cos(v[4])*(1-u);face(c.h+v[4],this.py,v[6]+(c.gr+c.roll)*(1-u),Q);this.yy=c.h+v[4]}
-  move(dt){ // iniş/biniş kareleri (dış kameradan inerken tavanın içinden geçmez, sürücü kapısının yanından dolaşır)
-    const g=this.g,cam=g.cam,P=V(0,0,0),Q=new T.Quaternion(),ex=this.mode==='exit',ext=ex&&this.camMode!==2,A=this.in;this.t+=dt;const a=clamp(this.t/A),k=smooth(0,1,a),raw=clamp((this.t-A)/OUT),u=ext?lerp(.72,1,raw):ex?raw:1-raw,set=v=>g.rig.set('fl',v);cam.up.set(0,1,0);
+  move(dt){ // iniş/biniş kareleri (dış kameradan inerken tavanı ve açılan kapıyı kesmez, kapı yayının dışından dolaşır)
+    const g=this.g,cam=g.cam,P=V(0,0,0),Q=new T.Quaternion(),ex=this.mode==='exit',ext=ex&&this.camMode!==2,A=this.in;this.t+=dt;const a=clamp(this.t/A),k=smooth(0,1,a),raw=clamp((this.t-A)/OUT),u=ext?lerp(.86,1,raw):ex?raw:1-raw,set=v=>g.rig.set('fl',v);cam.up.set(0,1,0);
     this.path(ext?u:u*u*(3-2*u)*.6+u*.4,P,Q);
-    if(a<1){cam.position.lerpVectors(this.p0,P,k);if(ext){const arc=Math.sin(k*Math.PI);cam.position.addScaledVector(V(Math.cos(g.car.h),0,-Math.sin(g.car.h)),arc*.95);cam.position.y+=arc*.22}cam.quaternion.slerpQuaternions(this.r0,Q,k)}else{cam.position.copy(P);cam.quaternion.copy(Q)}
-    const T0=ext?.05:ex?A+.1:.05,T1=ext?A+OUT*.45:ex?A+OUT-.3:A+OUT*.72;if(!this.door&&this.t>T0){this.door=true;set(1)}if(!this.shut&&this.t>T1){this.shut=true;set(0)}
+    if(a<1){cam.position.lerpVectors(this.p0,P,k);if(ext){const arc=Math.sin(k*Math.PI);cam.position.addScaledVector(V(Math.cos(g.car.h),0,-Math.sin(g.car.h)),arc*1.05);cam.position.y+=arc*.22}cam.quaternion.slerpQuaternions(this.r0,Q,k)}else{cam.position.copy(P);cam.quaternion.copy(Q)}
+    const T0=ext?.05:ex?A+.1:.05,T1=ext?A+OUT*.62:ex?A+OUT-.25:A+OUT*.72;if(!this.door&&this.t>T0){this.door=true;set(1)}if(!this.shut&&this.t>T1){this.shut=true;set(0)}
     // iç mekân görünümü: kamera araca girerken açılır, baş dışarı çıkınca kapanır
     const l=g.carG.worldToLocal(P.copy(cam.position)),in_=Math.abs(l.x)<.86&&l.z>-1.5&&l.z<.8&&l.y<1.36;if(in_!==this.cock){this.cock=in_;g.rig.setCockpit(in_)}if(g.rig.hands)g.rig.hands.visible=in_&&u<.06;
     if(this.t<A+OUT)return;
@@ -71,7 +72,7 @@ export class Walk{
   ease(dt){if(this.easeT<=0)return;this.easeT=Math.max(0,this.easeT-dt);const g=this.g,c=g.cam,k=1-smooth(0,1,this.easeT/this.easeN);c.position.lerpVectors(V(0,0,0).copy(this.p0).add(g.carG.position),c.position.clone(),k);
     if(this.camMode!==2){const arc=Math.sin(k*Math.PI);c.position.addScaledVector(V(Math.cos(g.car.h),0,-Math.sin(g.car.h)),arc*.9);c.position.y+=arc*.55}
     q0.copy(c.quaternion);c.quaternion.slerpQuaternions(this.r0,q0,k);
-    const l=g.carG.worldToLocal(c.position.clone()),in_=Math.abs(l.x)<.9&&l.z>-1.6&&l.z<.85&&l.y<1.42;if(g.rig?.head&&this.camMode!==2)g.rig.head.visible=!in_&&this.easeT<=0}
+    const l=g.carG.worldToLocal(c.position.clone()),in_=Math.abs(l.x)<.9&&l.z>-1.6&&l.z<.85&&l.y<1.42;if(g.rig?.head&&this.camMode!==2)g.rig.head.visible=!in_}
   track(){const q=this.g.road.project(this.x,this.z,this.s);this.s=q.s;this.d=q.d;return q}
   // --- yürüme ---
   block(x,z,r=R){ // engellerden dışarı itilmiş konum

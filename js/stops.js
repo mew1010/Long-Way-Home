@@ -16,7 +16,7 @@ let self=null;
 // kasası olan dükkânda para kasada ödenir, tezgâhta hemen
 const take=(g,id,st)=>{const p=PRICE[id]||0;if(p&&!g.wallet.can(p)||!g.walk.give(id)||!p)return;if(st.till)g.wallet.debt+=p;else{g.wallet.pay(p);g.audio?.play('coin',.6);g.toast?.('−'+tl(p),1.8)}};
 // masada çay: karşında arkadaşın oturuyorsa sohbet de dinlendirir
-const cay=g=>{const w=g.walk;if(!g.wallet.can(20))return;g.wallet.pay(20);g.audio?.play('place',.6);g.needs?.do('tea');g.quests?.on('act','tea');if(!w.masa)return g.toast('Tavşan kanı çay iyi geldi. −'+tl(20),3);w.masa.cay=1;self.yudum=0;const l=(g.oda?.digerleri||[]).filter(p=>p.d?.o&&Math.hypot(p.d.f[0]-w.x,p.d.f[2]-w.z)<2.2).map(p=>p.ad);if(l.length)g.needs?.do('view');g.toast((l.length?l.join(' ve ')+' ile karşılıklı çay içtiniz.':'Oturup çayını içtin.')+' −'+tl(20),3.5)};
+const cay=g=>{const w=g.walk;if(!g.wallet.can(20))return;g.wallet.pay(20);g.audio?.play('place',.6);g.needs?.do('tea');g.quests?.on('act','tea');if(!w.masa)return g.toast('Tavşan kanı çay iyi geldi. −'+tl(20),3);w.masa.cay=1;self.yudum=0;const l=(g.oda?.digerleri||[]).filter(p=>p.d?.o&&p.d.f&&Math.hypot(p.d.f[0]-w.x,p.d.f[2]-w.z)<2.2).map(p=>p.ad);if(l.length)g.needs?.do('view');g.toast((l.length?l.join(' ve ')+' ile karşılıklı çay içtiniz.':'Oturup çayını içtin.')+' −'+tl(20),3.5)};
 const doo=(k,snd,msg,p=0)=>g=>{if(p){if(!g.wallet.can(p))return;g.wallet.pay(p)}g.audio?.play(snd,.6);g.needs?.do(k);g.quests?.on('act',k);if(msg)g.toast?.(p?msg+' −'+tl(p):msg,3)};
 // kurucu yardımcı: yerel çizim, çarpışma, yazı, eşya ve etkileşim noktası
 export class Kit{
@@ -38,7 +38,7 @@ export class Kit{
   item(id,label,x,y,z,n=3,ry=0){const w=ITEMS[id].size[0]+.03,st=this.st;for(let i=0;i<n;i++){const u=(i-(n-1)/2)*w;st.items.push({id,...this.at(x+u*Math.cos(ry),y,z-u*Math.sin(ry)),ry:this.ry+ry})}this.spot(label+(PRICE[id]?' · '+tl(PRICE[id]):''),x,y+ITEMS[id].size[1]/2,z,{item:id,act:g=>take(g,id,st)})}
   man(x,z,ry,kind='musteri',pose='stand',y=0){this.st.people.push({...this.at(x,y,z),h:this.ry+ry,kind,pose})}
   // oturulabilen sandalye: ry bakılan yön
-  sandalye(x,z,ry){const q=this.at(x,0,z),o={...q,yaw:this.ry+ry},dolu=g=>g.oda?.digerleri.some(p=>p.d?.o&&Math.hypot(p.d.f[0]-q.x,p.d.f[2]-q.z)<.5);this.spot('Masaya otur',x,.5,z,{r:.28,on:g=>!g.walk.masa&&!dolu(g),act:g=>g.walk.sandalye(o)})}
+  sandalye(x,z,ry){const q=this.at(x,0,z),o={...q,yaw:this.ry+ry},dolu=g=>g.oda?.digerleri.some(p=>p.d?.o&&p.d.f&&Math.hypot(p.d.f[0]-q.x,p.d.f[2]-q.z)<.5);this.spot('Masaya otur',x,.5,z,{r:.28,on:g=>!g.walk.masa&&!dolu(g),act:g=>g.walk.sandalye(o)})}
   parking(n,x0=0,z0=-4.6){const d=V(0,-1e4,0),f=(x,z)=>{const q=this.wl(x,z);return V(q.x-this.o.x,this.y+.014,q.z-this.o.z)};for(let i=0;i<=n;i++){const x=x0+(i-n/2)*2.7;this.LN.quad(f(x-.06,z0),f(x+.06,z0),f(x+.06,z0-5),f(x-.06,z0-5),'#e4e4de',0,d)}}
   // mavi çerçeveli dinlenme parkı: her yerde P, başında tabela
   dinlen([n,x0,z0]){this.parking(n,x0,z0);const W=this.W.constructor,pg=W.pg||(W.pg=new T.PlaneGeometry(1,1)),d=V(0,-1e4,0),f=(x,z)=>{const q=this.wl(x,z);return V(q.x-this.o.x,this.y+.013,q.z-this.o.z)},C='#2f6fc0',w=n*1.35,Q=(a,b,c,e)=>this.LN.quad(f(a,c),f(b,c),f(b,e),f(a,e),C,0,d);Q(x0-w,x0+w,z0-5.2,z0-4.9);Q(x0-w,x0+w,z0+.02,z0+.2);this.st.bays=[];
