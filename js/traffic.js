@@ -77,7 +77,8 @@ const v={id:this.id++,kind,key,k,m,tr,mesh,tm,L:m.L+(tr?tr.back+.4:0),front:m.L/
     let want=road.limitAt(v.s)/3.6*v.mult,stop=1e9,dT;{const h=road.rough?.(Math.floor((v.s+v.dir*20)/200)).hump,x=h?v.dir*(h-v.s):-9;if(x>-3&&x<32)want=Math.min(want,6+Math.max(0,x)*.3)} // tümsekte yavaşlar
     const X=v.dir*(car.s-v.s);
     if(v.rival>0){v.rival-=dt;if(car.fwdRoad>6)want=Math.max(want,Math.min(55,car.fwdRoad+(X>0?7:X<-70?-3:2.5)))} // geçer, biraz açılır, yetişilsin diye bekler
-    if(v.em)want=Math.max(want*1.35,X>-5&&X<400&&car.fwdRoad>5?Math.min(48,car.fwdRoad+8):0);
+    if(v.em&&X>0&&X<140&&(v.emB=(v.emB||0)+dt)>30)v.em=0; // yol bulamadı: sirenini kapatıp trafikle gider, dakikalarca arkada çalmaz
+    if(v.em)want=Math.max(want*1.35,X>-160&&X<400&&car.fwdRoad>5?Math.min(48,car.fwdRoad+(X<0?15:11)):0);
     if(v.heavy)want*=1-clamp(p.g*v.dir*4.5,0,.55); // yüklü araç rampada ağırlaşır
     if(p.dirt>.3||p.cob>.3)want*=.72;
     const sh=road.shift?.(v.s+v.dir*Math.min(45,v.v*2.6))||road.shift?.(v.s)||0;if(sh>.3)want=Math.min(want,8.5);
@@ -115,8 +116,8 @@ const al=v.heavy?2.1:v.rival>0||v.em?6:v.fast?5:v.reck?4.4:3.3,look=Math.max(30,
           else if(slow&&v.reck&&v.lane<max&&this.clearLane(v,v.dir*(v.lane+1.5)*W,car,4,8)){v.lane++;v.sig=-1;v.sigT=1}
           else if(v.lane<max&&!slow){const R=this.ahead(v,v.dir*(v.lane+1.5)*W,car,false);const push=v.yld>0;if((R.gap>70+v.v*1.5||push)&&this.clearLane(v,v.dir*(v.lane+1.5)*W,car,8,6)&&(push||this.r.chance(.4))){v.lane++;v.sig=-1;v.sigT=1.4}}}
         else if(n0<1.1&&(v.dir>0?p.L:p.R)<1.1&&!v.ot&&L.who&&L.gap<(st?26:34)&&(st||(slow&&L.vel<want-3.5&&(v.reck||v.fast||(v.ag>.55&&L.vel<14))))){
-          let ok=p.urban<.3||st;if(!st)for(let x=0;x<230;x+=12){const q=road.pts[Math.round((v.s+v.dir*x)/4)];if(!q||Math.abs(q.k)>(v.reck?1/160:1/300)||q.tun||q.R<.95||q.R>1.2){ok=false;break}}
-          if(road.events.some(e=>{const x=v.dir*((v.dir>0?e.s0:e.s1)-v.s);return!e.cleared&&x>-40&&x<(st?120:330)}))ok=false;
+          let ok=p.urban<.3||st||v.em;if(!st)for(let x=0;x<(v.em?100:230);x+=12){const q=road.pts[Math.round((v.s+v.dir*x)/4)];if(!q||Math.abs(q.k)>(v.em?1/70:v.reck?1/160:1/300)||q.tun||q.R<.95||q.R>1.2&&!v.em){ok=false;break}}
+          if(road.events.some(e=>{const x=v.dir*((v.dir>0?e.s0:e.s1)-v.s);return!e.cleared&&x>-40&&x<(st?120:v.em?170:330)}))ok=false;
           if(ok&&this.oppFree(v,car,v.em?1.5:st?3:v.reck?4.6:7.5,v.em?25:v.reck||st?60:110)&&this.clearLane(v,-own,car,14,0)){v.ot=L.who;v.sig=1;v.sigT=2;v.otT=0}}}
       dT??=own;const em=!v.em&&!v.ot&&v.by===null&&this.siren(v);if(em){v.sig=-1;v.sigT=.5;if(n<2)dT=own+v.dir*clamp((v.dir>0?p.hr+p.pad:p.hl)-.15-(W+v.W)/2,.35,1.3);else if(v.lane<n-1&&this.clearLane(v,v.dir*(v.lane+1.5)*W,car,3,3))v.lane++;want=Math.min(want,Math.max(6,want*.55))}
       if(v.ot){v.otT+=dt;const o=v.ot,x=v.dir*(v.s-o.s),bk=o===car?2.2:o.front;dT=v.em?-own*.35:-own;want=Math.max(want*1.18,Math.min(v.rival>0||v.em?56:38,(o===car?car.v:o.free?0:o.v)+9));if(o.free)want=9;else if(o===car&&car.v<.6)want=x<bk+v.front-v.L&&Math.abs(v.d-dT)>1.2&&x>-14?2.2:8;const past=x>v.L-v.front+bk+7;

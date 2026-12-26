@@ -16,7 +16,7 @@ import {endScreen} from './end.js';
 import {Wallet,tl,LITRE,REPAIR,FINE} from './wallet.js';
 import {Trail,Marks} from './trail.js';
 import {intro,PLATE} from './intro.js';
-import {LOT,Road,W,DS} from './road.js';
+import {groundY,LOT,Road,W,DS} from './road.js';
 import {World,wallAt,litW} from './world.js';
 import {Sky} from './sky.js';
 import {Car,hit,resolve} from './car.js';
@@ -35,7 +35,7 @@ const OPT=[['tut','Öğretici',[[true,'Açık'],[false,'Kapalı']]],['traffic','
 const opt={name:'',plate:PLATE,town:'',traffic:'yogun',len:60,gfx:touch.on?'low':'mid',weather:'snow',time:'cycle',vol:.7,music:.4,tut:true,yan:false,...store.get('opt',{})};
 if(opt.v!==2){Object.assign(opt,{v:2,weather:'snow',traffic:'yogun'});store.set('opt',opt)} // eski ayarla gelen de karlı ve yoğun başlar
 const Q={low:{lite:true,view:4,trees:130,grass:220,shadow:touch.on?1024:0,px:touch.on?1.7:1,clouds:4,drops:700,mirror:0},mid:{view:6,trees:240,grass:520,shadow:2048,px:1.5,clouds:5,drops:1500,mirror:1},high:{view:8,trees:360,grass:950,shadow:4096,px:2,clouds:6,drops:2600,mirror:1}};
-const canvas=$('c');let q=Q[opt.gfx]||Q.mid,ren,scene,cam,road,world,sky,traffic,hud,phone,car,carG,rig,spot,mirror,mcam,smoke,state='menu',mode=0,trip=0,playT=0,lastSt=0,refuels=0,seed=1,camP=V(0,0,0),camH=0,camPitch=0,fov=62,t=0,saveT=0,pumpOn=0,pumpTL=0,town='',trail,marks,absT=0,spin=0,darkT=0,farT=0,arrived=false,recT=0,mAng=0,hornP=false,frame=0,shake=0,flashK=0,kamK=1,tips={},lastSig=0;
+const canvas=$('c');let q=Q[opt.gfx]||Q.mid,ren,scene,cam,road,world,sky,traffic,hud,phone,car,carG,rig,spot,mirror,mcam,smoke,state='menu',mode=0,trip=0,playT=0,lastSt=0,refuels=0,seed=1,camP=V(0,0,0),camH=0,camPitch=0,fov=62,t=0,saveT=0,pumpOn=0,pumpTL=0,town='',trail,marks,absT=0,spin=0,darkT=0,farT=0,arrived=false,recT=0,mAng=0,hornP=false,frame=0,shake=0,flashK=0,kamK=1,perdeK=0,tips={},lastSig=0;
 const audio=new Audio();audio.vol=opt.vol;audio.music=opt.music;
 const g=window.G={T,opt,store,audio,touch,toast:(t,s=3)=>hud.toast(t,s),card:o=>hud.card(o),get state(){return state},get vardi(){return endK>0},get mode(){return mode},set mode(v){mode=v},snap(){ren.render(scene,cam);const c=document.createElement('canvas');c.width=480;c.height=320;const w=canvas.width,h=canvas.height,k=Math.min(w/480,h/320);c.getContext('2d').drawImage(canvas,(w-480*k)/2,(h-320*k)/2,480*k,320*k,0,0,480,320);return c}};
 const MODS=['wallet','care','cargo','stops','home','people','needs','quests','walk','rig'];
@@ -152,7 +152,7 @@ function step(dt){
     if(play){trip+=car.v*dt;playT+=dt;
       // kırmızı ışık: çizgi geçilince kamera çakar, ceza yazılır; yoldan taşarak dolanmak serbest
       const l=road.lights?.find(l=>Math.abs(l.s-l.hw-car.s)<30),z=l?car.s-(l.s-l.hw):0;if(l&&redL?.l===l&&redL.z<0&&z>=0&&car.fwdRoad>1.5&&car.d<car.road.hr+.4&&road.light(l,traffic.t)==='r'&&!foot){ceza()}if(road.net&&!foot&&car.fwdRoad&&world.gecti(car.x,car.z,car.h)&&car.v>1.5)ceza();redL=l?{l,z}:null;
-      const m=traffic.v.find(v=>v.em&&v.dir>0&&!v.free&&car.s-v.s>5&&car.s-v.s<150);if(m&&!m.told&&car.v>3){m.told=true;hud.toast({amb:'Arkandan ambulans geliyor, sağa çekil',fire:'Arkandan itfaiye geliyor, sağa çekil',pol:'Arkandan polis geliyor, sağa çekil'}[m.em],4)}}
+      const m=traffic.v.find(v=>v.em&&v.dir>0&&!v.free&&car.s-v.s>5&&car.s-v.s<100);if(m&&!m.told&&car.v>3){m.told=true;hud.toast({amb:'Arkandan ambulans geliyor, sağa çekil',fire:'Arkandan itfaiye geliyor, sağa çekil',pol:'Arkandan polis geliyor, sağa çekil'}[m.em],4)}}
     if(car.sig&&Math.abs(wrapPi(car.h-car.road.h))<.05&&Math.abs(inp.steer)<.1){car.sigT=(car.sigT||0)+dt;if(car.sigT>6){car.sig=0;car.sigT=0}}else car.sigT=0;
     if(car.sig||car.haz){const b=t%.8<.42;if(b!==car.bl){car.bl=b;audio.tick(b)}}
     // farı oyuncu açar; dokunmatikte tuşu olmadığı için kendiliğinden yanar
@@ -219,8 +219,10 @@ function step(dt){
   // duman
   {if(g.home.smokePos&&frame%9===0&&Math.abs(road.home-car.s)<400)smoke.p.push({...g.home.smokePos,l:2.2});if(frame%6===0)for(const l of world.live.values())if(l.smoke&&Math.abs(l.e.s0-car.s)<220)smoke.p.push({...l.smoke,l:1.9});if(frame%5===0){const w=traffic.v.filter(v=>v.wreck&&v.P&&!v.heavy&&Math.hypot(v.P.x-car.x,v.P.z-car.z)<160);for(const v of w)if(v.id%3)smoke.p.push({x:v.P.x+Math.sin(v.P.h)*v.m.L*.35,y:v.P.y+.95,z:v.P.z+Math.cos(v.P.h)*v.m.L*.35,l:1.6})}smoke.p=smoke.p.filter(p=>(p.l-=dt)>0).slice(-40);smoke.p.forEach((p,i)=>{p.y+=dt*1.3;smoke.g.attributes.position.setXYZ(i,p.x-cam.position.x,p.y-cam.position.y,p.z-cam.position.z)});smoke.o.position.copy(cam.position);smoke.g.setDrawRange(0,smoke.p.length);smoke.g.attributes.position.needsUpdate=true}
   // ses
-  let nr=0,truck=0,em=null;for(const v of traffic.v){if(v.P){const D=Math.hypot(v.P.x-car.x,v.P.z-car.z);if(v.em&&v.v>1&&(!em||D<em.D))em={k:v.em,D,rel:((v.s-car.s)*(v.dir*v.v-(car.fwdRoad||0))>0?1:-1)*Math.abs(v.dir*v.v-(car.fwdRoad||0)),v};const rel=Math.abs((v.free?0:v.dir*v.v)-(car.fwdRoad||0));nr=Math.max(nr,clamp(1-D/22)*clamp(rel/28)*(v.heavy?1.5:1));if(v.heavy&&!v.free)truck=Math.max(truck,clamp(1-D/45))}}
-  if(state!=='menu')audio.update(car,{inside:inside,out:foot&&!inside,D:foot?cam.position.distanceTo(carG.position):0,wet:sky.wet,rain:sky.w.rain,tun:car.road?.tun,near:nr,truck,siren:em,dirt:car.road?.dirt||0,cob:car.road?.cob||0,horn:inp.horn&&play,pump,scrape,...amb()});scrape*=.6;
+  let nr=0,truck=0,em=null;for(const v of traffic.v){if(v.P){const D=Math.hypot(v.P.x-car.x,v.P.z-car.z);if(v.em&&v.v>1&&(!em||D<em.D))em={k:v.em,D,on:v.dir*(v.s-car.s),rel:((v.s-car.s)*(v.dir*v.v-(car.fwdRoad||0))>0?1:-1)*Math.abs(v.dir*v.v-(car.fwdRoad||0)),v};const rel=Math.abs((v.free?0:v.dir*v.v)-(car.fwdRoad||0));nr=Math.max(nr,clamp(1-D/22)*clamp(rel/28)*(v.heavy?1.5:1));if(v.heavy&&!v.free)truck=Math.max(truck,clamp(1-D/45))}}
+  // sirenli araçla aramıza tepe girdiyse ses boğulur
+  if(em&&em.D<300){const P=em.v.P;let k=0;for(const t of[.25,.5,.75]){const x=lerp(car.x,P.x,t),z=lerp(car.z,P.z,t);if(groundY(road,x,z,road.project(x,z,lerp(car.s,em.v.s,t)))>lerp(car.y,P.y,t)+1.8)k=1}em.perde=perdeK=damp(perdeK,k,3,dt)}
+  if(state!=='menu')audio.update(car,{inside:inside,out:foot&&!inside,D:foot?cam.position.distanceTo(carG.position):0,wet:sky.wet,rain:sky.w.rain,tun:car.road?.tun,near:nr,truck,siren:state==='play'?em:null,dirt:car.road?.dirt||0,cob:car.road?.cob||0,horn:inp.horn&&play,pump,scrape,...amb()});scrape*=.6;
   if(state!=='menu')hud.update(dt,car,road,traffic,{t,pump,hi:flashK,night:nt,trip,day:sky.t});
   if(inside&&frame%2)rig.screenTex.needsUpdate=true;
   // aynalar sırayla tazelenir, her karede en çok biri çizilir

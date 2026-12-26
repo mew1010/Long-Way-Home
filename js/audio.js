@@ -1,6 +1,8 @@
 // Ses: kayıtlar snd/ içinde (kaynak ve karışım: tools/sounds.py). Oranlar ve eğriler Neon'un önerisi.
 import {clamp,lerp,smooth} from './util.js';
 const RPM=[900,1500,2300,3400,4800],any=(k,n)=>k+'_'+(1+Math.floor(Math.random()*n));
+// siren düzeyi ve süzgeci. on: aracın bizi geçtiği yol (m; sirenin arkası bize dönünce çabuk söner), perde: 0..1 araya tepe girdi
+export function siren(D,on,perde,ins){D*=lerp(1,2,smooth(0,25,on||0));const x=clamp(D/(ins?130:170));return{g:(ins?.35:.6)*(1-x)**2/(1+D/45)*(1-.8*(perde||0)),f:(ins?1800:7000)*(ins?.28:.17)**x*(1-.5*(perde||0))}}
 export class Audio{
   constructor(){this.vol=.7;this.music=.4;this.radio=true;this.c=null;this.b={};this.l={};this.want={};this.load=0;this.last=0;this.m=matchMedia('(pointer:coarse)').matches?.68:1;
     this.files=fetch('snd/list.json').then(r=>r.json()).then(L=>Promise.all(Object.keys(L).map(k=>fetch(`snd/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>[k,L[k],b]).catch(()=>null)))).then(l=>l.filter(Boolean)).catch(()=>[])}
@@ -37,7 +39,7 @@ export class Audio{
     if(t>(this.birdT??t+5)||this.birdT===undefined){this.bird=this.birdT!==undefined&&!this.bird;this.birdT=t+(this.bird?8+Math.random()*6:this.birdT===undefined?15+Math.random()*20:40+Math.random()*60)}
     this.lv('birds',this.bird?o.birds*(o.out?.3:.2*(1-smooth(3,14,v)))*A:0,1,0,1.4);
     // siren: D uzaklık (m), rel yaklaşma hızı (m/s, uzaklaşırken eksi)
-    for(const k of['amb','fire','pol']){const s=o.siren?.k===k?o.siren:null;this.lv('siren_'+k,s?clamp(1-s.D/450)**2*.5*(ins?.6:1):0,s?1+clamp((s.rel||0)/340,-.12,.12):1,s?lerp(ins?2200:6000,700,clamp(s.D/350)):0,.15)}
+    for(const k of['amb','fire','pol']){const s=o.siren?.k===k?o.siren:null;const q=s&&siren(s.D,s.on,s.perde,ins);this.lv('siren_'+k,q?q.g:0,s?1+clamp((s.rel||0)/340,-.12,.12):1,q?q.f:0,.25)}
     this.lv('night',o.crickets*.13*A,1,0,.8);this.lv('sea',o.sea*.34*A,1,0,.8);this.lv('town',o.town*.3*A,1,0,.8);
     this.lv('passby',o.near*.5,.9+o.near*.2);this.lv('diesel',o.truck*.6,.9+o.truck*.25);this.lv('horn',o.horn?.5:0,1,0,.012);this.lv('horn_truck',0);this.lv('pump',o.pump?.3:0);
     this.to(this.wetG.gain,o.tun?.42:.05,.3);if(car.shift>0&&!this.sh)this.play('tock',.1,0,.45,170);this.sh=car.shift>0;this.band()}
