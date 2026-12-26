@@ -3,7 +3,7 @@ import {T,V,Geo,mat} from './geo.js';
 import {clamp,lerp,smooth,damp} from './util.js';
 import {groundY} from './road.js';
 import {wallAt} from './world.js';
-const KM=1/1000,RATE={tired:KM/20,hungry:KM/32,pee:KM/17}; // kilometre başına artış: ilk işaretler 7-8. kilometrede
+const KM=1/1000,RATE={tired:KM/50,hungry:KM/32,pee:KM/17}; // kilometre başına artış: ilk işaret tuvalette 7., açlıkta 13., yorgunlukta 20. kilometrede
 const DO={tea:[-.35,-.05,.12,'Demli bir çay içtin, içini ısıttı.'],coffee:[-.6,0,.14,'Kahve iyi geldi, uykun dağıldı.'],water:[-.08,0,.1,'Kana kana su içtin.'],eat:[-.08,-.85,.03,'Karnın doydu.'],rest:[-1,.04,.04,'Kırk beş dakika kestirdin, dinlenmiş kalktın.'],view:[-.25,0,0,'Biraz manzaraya baktın, için açıldı.'],pee:[-.05,0,-1,'Oh be, dünya varmış.']};
 // iç ses: eşik geçildikçe karakter kendi kendine söylenir
 const TH=[.4,.62,.82,.97],SAY={
@@ -27,12 +27,14 @@ export class Needs{
     if(!globalThis.document)return;const mk=(id,css)=>{let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.style.cssText=css;document.getElementById('hud').before(e)}return e};
     // ekran bir göz: el uzakları hafif bulandırır, lid üstten ve alttan inen kavisli kapaktır (--o açıklık, yüzde)
     this.el=mk('tired','position:fixed;inset:0;pointer-events:none;display:none');this.lid=mk('lid','position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse calc(62% + var(--o)*.4%) calc(var(--o)*1%) at 50% calc(50% + (200 - var(--o))*.02%),#0000 44%,#0a060560 60%,#0a0605c8 76%,#0a0605f6 92%,#070404 100%)');
-    this.ic=mk('ic','position:fixed;left:50%;top:33%;transform:translateX(-50%);width:min(680px,84vw);text-align:center;font-style:italic;font-weight:600;font-size:clamp(17px,2.1vw,27px);line-height:1.35;color:#fff;text-shadow:0 1px 3px #000c,0 0 18px #000a;pointer-events:none;opacity:0;transition:opacity .5s');this.ic.setAttribute('role','status')}
+    this.ic=mk('ic','');this.nd=Object.fromEntries(['tired','hungry','pee'].map(k=>[k,document.querySelector(`#nd [data-n=${k}]`)]));this.goster()}
+  // üst çubukta evin sağındaki simgeler: halka doldukça ihtiyaç artar, eşikte sarıya, sonra kırmızıya döner
+  goster(){for(const k in this.nd||{}){const e=this.nd[k],v=Math.round(this[k]*50)*2;if(!e||e.v===v)continue;e.v=v;e.style.setProperty('--v',v);e.dataset.l=this.level(k);e.setAttribute('aria-label',`${e.title} %${v}`)}}
   // menü ve varış ekranında kapak, bulanıklık ve iç ses kalmasın
   hide(){this.o=this.B=undefined;this.talk=[];this.talkT=0;if(this.el){this.el.style.display=this.lid.style.display='none';this.ic.style.opacity=0}}
   pos(){const g=this.g;return g.walk?.active?g.cam.position:g.car}
   // --- ihtiyaçlar ---
-  // karakterin iç sesi, ekranın ortasında; sıraya girer, birbirini ezmez
+  // karakterin iç sesi, simgelerin yanında; sıraya girer, birbirini ezmez
   think(t){if(this.last!==t&&!this.talk.includes(t))this.talk.push(t)}
   voice(dt){if((this.talkT-=dt)>0)return;if(this.ic)this.ic.style.opacity=0;if(this.talkT<-12)this.last='';if(this.talkT>-1.6||!this.talk.length||this.g.phone?.big||this.g.start?.busy)return;this.last=this.talk.shift();this.talkT=2.6+this.last.length*.05;if(this.ic){this.ic.textContent=this.last;this.ic.style.opacity=1}}
   // en yakın uygun yer: "3 km ileride benzinlik var."
@@ -40,11 +42,15 @@ export class Needs{
   level(k){return TH.filter(v=>this[k]>=v).length}
   do(kind){const d=DO[kind];if(!d)return;['tired','hungry','pee'].forEach((k,i)=>{this[k]=clamp(this[k]+d[i]);this.lv[k]=Math.min(this.lv[k]||0,this.level(k))});
     if(kind==='rest'){this.sleep=2.6;this.g.sky.t=(this.g.sky.t+.031)%1}this.g.toast(d[3],3.5)}
+  // mavi çizgili P yerinde durmak yeter: iki buçuk saniye sonra mola başlar, aynı duruşta bir kez
+  park(dt){const g=this.g,c=g.car,R=g.road,st=!g.walk?.active&&g.walk?.mode!=='yolcu'&&Math.abs(c.v)<.3&&[...(R.stops||[]),...(R.stations||[])].find(t=>t.bays?.some(b=>near(b,c,2.1)));if(!st){if(Math.abs(c.v)>1||g.walk?.active)this.parkT=0;return}
+    const o=this.parkT||0;if(o<0||this.sleep)return;this.parkT=o+dt;if(this.tired<.2){if(o<1&&this.parkT>=1&&this.tired>.03)g.toast('Yorgun değilsin, biraz soluklandın.',2.5);return}
+    if(!o)g.toast('Dinlenme parkı, mola veriyorsun…',2.6);if(this.parkT>2.5){this.parkT=-1;this.do('rest');g.quests?.on('act','rest')}}
   yawn(){this.g.audio.play('yawn',.5);this.yaw=1}
-  feel(dt){const g=this.g,c=g.car,foot=g.walk?.active,m=foot?0:Math.abs(c.v)*dt,night=g.sky.t>.8||g.sky.t<.2?1.35:1;
+  feel(dt){this.park(dt);const g=this.g,c=g.car,foot=g.walk?.active,m=foot?0:Math.abs(c.v)*dt,night=g.sky.t>.8||g.sky.t<.2?1.35:1;
     for(const k in RATE){this[k]=clamp(this[k]+m*RATE[k]*(k==='tired'?night:1)-(k==='tired'&&g.walk?.mode==='yolcu'?dt/240:0));const l=this.level(k);if(l>(this.lv[k]||0)||l===4&&(this.nag-=dt)<0){this.lv[k]=l;this.nag=60;const a=SAY[k][l-1];this.think(a[Math.random()*a.length|0]+(l>1?this.place(k):''));if(k==='tired'){this.yawn();if(l>1&&g.oda?.yanimda)this.think('Direksiyonu yanımdakine versem iyi olur'+(g.touch?.on?'.':' (U).'))}}else if(l<this.lv[k])this.lv[k]=l}
     if(this.tired>.5&&!foot&&(this.yawnT-=dt)<0){this.yawnT=lerp(55,18,this.tired)*(.8+Math.random()*.4);this.yawn()}
-    this.voice(dt);this.fx=damp(this.fx,smooth(.38,1,this.tired),1,dt);
+    this.goster();this.voice(dt);this.fx=damp(this.fx,smooth(.38,1,this.tired),1,dt);
     if((this.blinkIn-=dt)<0){this.blinkIn=lerp(16,4,smooth(.6,1,this.tired))*(.7+Math.random()*.6);if(this.tired>.62&&!foot)this.blink=1}
     // yorgunluk arttıkça göz ağırlaşır: kapak yavaş iner, dipte biraz kalır, sonra açılır
     this.blink=Math.max(0,this.blink-dt*lerp(1.1,.42,smooth(.62,1,this.tired)));this.yaw=Math.max(0,(this.yaw||0)-dt*.45);this.sleep=Math.max(0,this.sleep-dt);

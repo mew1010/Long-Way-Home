@@ -12,7 +12,7 @@ const k0=v=>v.k==='moto';
 export class Traffic{
   constructor(scene,road,world,q){warm();Object.assign(this,{scene,road,world});this.v=[];this.pool={};this.r=rng((Math.random()*1e9)|0);this.t=0;this.density=12;this.id=0;this.jam=null;this.jamAt=4000;this.sound=()=>{};this.warnT=this.r.range(60,200);this.ansT=0;this.far=Math.min(1060,((q?.view||6)-.3)*200);this.rivT=this.r.range(25,45);this.emT=this.r.range(45,80);this.motT=this.r.range(15,30);
     this.wm=mat({});this.whs=[0,1,2,3].map(k=>{const m=new T.InstancedMesh(wheelGeo(k),this.wm,k?500:700);m.frustumCulled=false;m.castShadow=true;m.count=0;scene.add(m);return m});this.wheels=this.whs[0];this.pl=new Plates();scene.add(this.pl);
-    this.beam=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),World.pool,74);this.beam.frustumCulled=false;this.beam.renderOrder=4;scene.add(this.beam);
+    this.beam=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),World.beam,74);this.beam.frustumCulled=false;this.beam.renderOrder=4;scene.add(this.beam);
     this.ao=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),World.ao,90);this.ao.frustumCulled=false;this.ao.renderOrder=2;scene.add(this.ao);
     const g=new T.BufferGeometry();this.gp=new Float32Array(280*3);this.gc=new Float32Array(280*3);g.setAttribute('position',new T.BufferAttribute(this.gp,3));g.setAttribute('color',new T.BufferAttribute(this.gc,3));this.glow=new T.Points(g,new T.PointsMaterial({size:1.5,map:World.glow,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));this.glow.frustumCulled=false;this.glow.renderOrder=6;scene.add(this.glow)}
   dispose(){for(const v of[...this.v])this.remove(v);for(const m of[...this.whs,this.pl,this.beam,this.glow,this.ao]){this.scene.remove(m);const o=m.isObject3D?m:m.mesh;o?.geometry?.dispose();if(o?.isInstancedMesh)o.dispose()}}
@@ -127,9 +127,12 @@ const al=v.heavy?2.1:v.rival>0||v.em?6:v.fast?5:v.reck?4.4:3.3,look=Math.max(30,
       // oyuncunun işaretleri
       if(xc>0&&xc<70&&same&&Math.abs(car.d-v.d)>1.2&&inp.sig){const to=car.d-inp.sig*W;if(Math.abs(to-v.d)<2&&!v.reck)want=Math.min(want,Math.max(4,car.v-2.5))} // yol ver
       if(xc<0&&xc>-55&&same&&!v.ot){if(inp.sig===1&&n<2&&v.dir>0&&v.by===null){dT+=.45;if(!v.reck)want=Math.min(want,Math.max(9,v.v*.93))}}
-      // oyuncu arkadan selektör yaptı: sağ sinyal, banket kenarına yanaş, geçene dek yavaşla (çok şeritte sağ şeride geçer)
-      if((inp.flash&&xc>-60||inp.horn&&xc>-38)&&xc<0&&car.fwdRoad*v.dir>2&&Math.abs(car.d-v.d)<2.4&&!v.ot&&v.by===null&&!v.em){v.yld=8;if(n>1)v.think=Math.min(v.think,.1)}
-      if(v.yld>0){v.yld-=dt;if(xc>v.front+5)v.yld=Math.min(v.yld,.6);if(n<2&&!v.ot&&v.by===null){v.sig=-1;v.sigT=.4;dT=own+v.dir*clamp((v.dir>0?p.hr+p.pad:p.hl)-.1-(W+v.W)/2,.5,1.9);want=Math.min(want,Math.max(7,want*.68))}}
+      // oyuncu arkadan selektör ya da korna yaptı. Çok şeritte sağ şeride geçer; tek şeritte karşısı doluysa ve önü açıksa hızlanır,
+      // değilse sağa yanaşıp ayağını gazdan çeker. Hiç durmaz; oyuncu arkada kaldıkça yol vermeyi sürdürür
+      if((inp.flash&&xc>-60||inp.horn&&xc>-38)&&xc<0&&car.fwdRoad*v.dir>2&&Math.abs(car.d-v.d)<2.4&&!v.ot&&v.by===null&&!v.em){if(!(v.yld>0)){v.yldT=r.range(.25,.7);v.hiz=0}v.yld=9;if(n>1)v.think=Math.min(v.think,.1)}
+      if(v.yld>0&&(v.yldT-=dt)<0){v.yld-=dt;if(xc>v.front+5)v.yld=Math.min(v.yld,.6);else if(xc>-22&&car.fwdRoad*v.dir>v.v-1)v.yld=Math.max(v.yld,2);
+        const acik=L.gap>60+v.v*1.5;if(acik&&!v.heavy&&(n>1?v.lane===max:!this.oppFree(v,car,3.5,60)||Math.abs(p.k)>1/260))v.hiz=1.2;else v.hiz-=dt;
+        if(v.hiz>0)want=Math.max(want,Math.min(want*1.3,36));if(n<2&&!v.ot&&v.by===null){v.sig=-1;v.sigT=.4;dT=own+v.dir*clamp((v.dir>0?p.hr+p.pad:p.hl)-.1-(W+v.W)/2,.5,1.9);if(!(v.hiz>0))want=Math.min(want,Math.max(9,want*.72))}}
       // oyuncu karşı şeritteyse
       if(xc>0&&xc<140&&car.fwdRoad*v.dir<-3&&car.d*v.dir>.5&&Math.abs(car.d-own)<1.8){v.opp+=dt;
         const legit=road.events.some(e=>!e.cleared&&e.type!=='police'&&e.dir!==v.dir&&car.s>e.s0-60&&car.s<e.s1+60); // kapalı şeridi dolanıyor
@@ -234,7 +237,7 @@ const al=v.heavy?2.1:v.rival>0||v.em?6:v.fast?5:v.reck?4.4:3.3,look=Math.max(30,
       if(far<170*170&&!inside&&!v.g0&&!R){if(v.m.plates)this.pl.put(M.matrixWorld,v.m.plates,v.id*7);if(v.tr?.plates)this.pl.put(v.tm.matrixWorld,v.tr.plates,v.id*7+3)}
       if(far<260*260&&!inside){ao(M.matrixWorld,0,v.m.W,v.m.L);if(v.tm)ao(v.tm.matrixWorld,-v.tr.back/2,2.5,v.tr.back)}
       const on=v.isik??(night>.25||extra.dim),fl=v.flash>0,hz=v.hz>0,u=M.material.userData.uLamp.value;u.set(fl?2.3:on?.9:.12,v.brake?1:on?.35:0,(v.sig===1||hz)&&bl?1:0,(v.sig===-1||hz)&&bl?1:0);if(R)R.ext.uLamp.value.copy(u);
-      if(far<520*520){const y=v.m.lampY+.08,x=v.k==='moto'?0:v.k==='tractor'?.25:v.m.W/2-.28,z=v.k==='moto'?.85:v.m.L/2+.12,B=v.tm?v.tm.matrixWorld:M.matrixWorld,bz=v.tm?-v.tr.back-.12:v.k==='moto'?-.95:-v.m.L/2-.12,yb=v.k==='moto'?.87:y,k=fl?1.9:on?v.oy?1.5:.85:0,hale=fl||v.oy&&on;if(k)for(const q of hale&&x?[x,-x,x,-x]:x?[x,-x]:[0])lamp(M.matrixWorld,q,y,z,k,k*.92,k*.7);if(hale)for(const q of x?[x,-x]:[0])for(const[i,j]of[[.22,0],[-.22,0],[0,.22],[0,-.22]])lamp(M.matrixWorld,q+i,y+j,z+.1,1.3,1.2,.95); // selektör halesi: gündüz de seçilsin
+      if(far<520*520){const y=v.m.lampY+.08,x=v.k==='moto'?0:v.k==='tractor'?.25:v.m.W/2-.28,z=v.k==='moto'?.85:v.m.L/2+.12,B=v.tm?v.tm.matrixWorld:M.matrixWorld,bz=v.tm?-v.tr.back-.12:v.k==='moto'?-.95:-v.m.L/2-.12,yb=v.k==='moto'?.87:y,k=fl?1.5:on?v.oy?1:.5:0,hale=fl||v.oy&&on;if(k)for(const q of hale&&x?[x,-x,x,-x]:x?[x,-x]:[0])lamp(M.matrixWorld,q,y,z,k,k*.92,k*.7);if(hale)for(const q of x?[x,-x]:[0])for(const[i,j]of[[.22,0],[-.22,0],[0,.22],[0,-.22]])lamp(M.matrixWorld,q+i,y+j,z+.1,1.3,1.2,.95); // selektör halesi: gündüz de seçilsin
         const t=v.brake?.8:on?.3:0;if(t&&(on||far<120*120))for(const q of x?[x,-x]:[0])lamp(B,q,yb,bz,t*(night*.7+.3),t*.06,t*.04)}
       if(v.em&&v.m.beacon)v.m.beacon.forEach(([x,y,z,c],i)=>{if(((this.t*5|0)+i)%2)return;const q=bc.set(c);for(let j=0;j<3;j++)lamp(M.matrixWorld,x,y,z,q.r*2,q.g*2,q.b*2)});
       if(on&&night>.1&&bi<70&&far<300*300){m0.compose(V(0,.07,v.m.L/2+7.5),q0.identity(),V(6.5,1,17));m1.multiplyMatrices(M.matrixWorld,m0);this.beam.setMatrixAt(bi++,sub(m1))}}

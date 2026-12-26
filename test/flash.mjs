@@ -32,6 +32,8 @@ for(const night of[0,1]){U.uNight.value=night;const S=sim(),{t,car,inp}=S;clear(
 {const e=road.events.find(e=>e.dir>0&&e.type!=='animal'&&!road.events.some(o=>o!==e&&Math.abs(o.s0-e.s0)<1700)&&[0,40,80,120,160,200,240].every(x=>road.at(e.s0-700+x,{}).R===1&&!road.at(e.s0-700+x,{}).tun));assert(e);
   for(const[dist,n]of[[700,1],[1500,0]]){const S=sim(),{t,car}=S;t.next=1e9;t.warnT=0;car.s=e.s0-dist;car.v=15;let v;for(let q=250;!v&&q<330;q+=10)v=t.spawn(car.s+q,-1,kind('sedan'));assert(v);while(v.s>car.s)S.step();assert.equal(t.log.filter(l=>l.why==='uyari').length,n,'haber '+dist)}}
 // oyuncunun kısa selektörü: öndeki yavaş araç sağ sinyal verip kenara yanaşır, geçilince şeridine döner
-{const S=sim(),{t,car,inp}=S;clear(t);car.s=a;car.v=9;const v=t.spawn(a+35,1,kind('tractor'));const d0=v.d;for(let i=0;i<10;i++)S.step();inp.flash=true;S.step();inp.flash=false;let m=0;for(let i=0;i<4/DT;i++){S.step();assert.equal(v.sig,-1);m=Math.max(m,v.d-d0)}
+{const S=sim(),{t,car,inp}=S;clear(t);car.s=a;car.v=9;const v=t.spawn(a+35,1,kind('tractor'));const d0=v.d;for(let i=0;i<10;i++)S.step();inp.flash=true;S.step();inp.flash=false;let m=0,mn=9;for(let i=0;i<4/DT;i++){S.step();if(i*DT>.8)assert.equal(v.sig,-1);m=Math.max(m,v.d-d0);mn=Math.min(mn,v.v)}assert(mn>3,'yol verirken durdu '+mn);
   console.log('yol verme',m.toFixed(2),'m');assert(m>.7);car.d=-1.75;while(car.s<v.s+15){car.v=16;S.step()}car.d=1.75;for(let i=0;i<120;i++)S.step();assert(v.sig===0&&Math.abs(v.d-d0)<.4,'şeride dönmedi')}
+// önü açık ama karşısı dolu: sağa yanaşmak yerine hızlanır
+{const S=sim(),{t,car,inp}=S;clear(t);car.s=a;car.v=17;const v=t.spawn(a+30,1,kind('sedan'));v.reck=false;v.v=17;t.oppFree=()=>false;for(let i=0;i<10;i++)S.step();const v0=v.v;let e=0;inp.flash=true;S.step();inp.flash=false;for(let i=0;i<5/DT;i++){car.v=17;S.step();e=Math.max(e,v.v)}console.log('hızlanma',v0.toFixed(1),'→',e.toFixed(1));assert(e>v0+1,'hızlanmadı')}
 console.log('tamam');

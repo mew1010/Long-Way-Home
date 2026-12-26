@@ -142,7 +142,7 @@ export class Quests{
     if(this.hold<14&&(this.hold+=dt)>=14)this.on('act','rest')}
   // bir kez ya da aralıklı tepki
   react(id,gap,f){if(this.time<(this.once[id]??-1)||this.time<(this.quiet||0)||this.q.length)return;this.once[id]=this.time+gap;this.quiet=this.time+25;f()}
-  update(dt){const g=this.g,c=g.car;this.time+=dt;
+  update(dt){const g=this.g,c=g.car;if(g.start?.disari)return;this.time+=dt;
     while(this.q.length&&this.q[0].at<=this.time){const{m}=this.q.shift();if(m.replies)m.replies=[...m.replies];this.send(m)}
     
     this.hp=c.hp;if((this.tick-=dt)>0)return;const step=.5-this.tick;this.tick=.5;

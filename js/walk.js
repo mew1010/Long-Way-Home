@@ -95,7 +95,7 @@ export class Walk{
   // --- etkileşim ---
   focusOff(){this.focus=null;this.lab=null;this.g.hud?.focus?.(null,0)}
   gather(){const g=this.g,l=[];for(const o of[g.rig,g.stops,g.needs,g.cargo,g.home,g.gun]){const s=o?.spots?.();if(s)l.push(...s)}
-    const w=g.carG.localToWorld(V(.84,1.12,-.1));l.push({id:'enter',pos:w,r:.3,max:2.3,label:touch.on?'Arabaya bin':'Arabaya bin (F)',act:()=>this.enter()});
+    const w=g.carG.localToWorld(V(.84,1.12,-.1));l.push({id:'enter',pos:w,r:.3,max:2.3,label:'Arabaya bin',key:'F',act:()=>this.enter()});
     l.push(...g.oda?.kapilar()||[],...g.oda?.bir.spots()||[]);for(const i of this.ground){const p=i.m.position;if(Math.hypot(p.x-this.x,p.z-this.z)<3)l.push({id:'yer',pos:V(p.x,p.y+ITEMS[i.id].size[1]/2,p.z),r:.35,label:(ITEMS[i.id].acc||ITEMS[i.id].name)+' al',on:()=>!this._h,act:()=>{if(this.give(i.id)){g.scene.remove(i.m);this.ground.splice(this.ground.indexOf(i),1)}}})}return l}
   pick(){const c=this.g.cam.position,f=V(0,0,-1).applyQuaternion(this.g.cam.quaternion),v=V(0,0,0);let best=null,bk=1;
     for(const s of this.gather()){v.copy(s.pos).sub(c);const D=v.length();if(D>(s.max||2.4)||s.on&&!s.on(this.g))continue;const al=v.dot(f);if(al<=0)continue;const k=Math.sqrt(Math.max(0,D*D-al*al))/((s.r||.35)*1.15+.04);if(k<bk){bk=k;best=s}}return best}
@@ -103,7 +103,7 @@ export class Walk{
     // basılı tutarken seçim titremesin; her üç karede bir ara
     if(this.n%3===0||this.hit)this.focus=this.pick();const s=this.focus;let k=0;
     if(s?.hold){if(down){const r=s.hold(dt,g);k=typeof r==='number'?clamp(r):1}}else if(s&&this.hit){s.act?.(g);if(this.mode!=='out')return;this.focus=this.pick()}
-    this.hit=false;const f=this.focus,l=f?(typeof f.label==='function'?f.label():f.label):null;if(l!==this.lab||k!==this.lk){this.lab=l;this.lk=k;g.hud?.focus?.(l,k)}}
+    this.hit=false;const f=this.focus,l=f?(typeof f.label==='function'?f.label():f.label):null;if(l!==this.lab||k!==this.lk){this.lab=l;this.lk=k;g.hud?.focus?.(l,k,f?.key)}}
   // main'in keydown'ı çağırır; true dönerse tuş tüketildi
   key(c){if(this.mode==='drive')return c==='KeyF'&&this.g.car.v<.6?this.g.oda?.bindi?(this.g.oda.direksiyon(),true):this.exit(this.g.camMode??window.G?.mode??0):false;
     if(this.mode==='yolcu'&&c==='KeyF'){this.g.oda.in_();return true}

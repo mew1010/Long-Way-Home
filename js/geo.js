@@ -135,7 +135,7 @@ const DET={
    diffuseColor.rgb*=mix(vec3(1.),a.rgb,.35+.65*far)*(.8+.4*b);${NRM('a.a','(vEx>9.5&&vEx<12.5?0.:rf>.5?.06:.008)*far')}}`,
  // yoldaki kar: vS = (şerit içi konum, dış kenara uzaklık, birikinti payı). Teker yolları aşınmış, kenarlar kalın, taze izler ezik
  snow:`{vec4 a=texture2D(uN,vW.xz/16.),b=texture2D(uN,vW.zx/4.);float far=1./(1.+dist*.02),l=mod(vS.x,3.5),w=min(abs(l-1.),abs(l-2.5)),nz=a.b*.65+b.g*.35;
-   float ed=max(smoothstep(1.1,.1,vS.y+(b.b-.5)*.5),vS.z),tr=smoothstep(.52,.14,w+(a.g-.5)*.3)*(1.-ed),th=mix(.66+(nz-.5)*1.5,1.15+(b.g-.5)*.3,ed)-tr*.46-(1.-uSnow)*1.2;
+   float ed=clamp(max(smoothstep(1.1,.1,vS.y+(b.b-.5)*.5),vS.z),0.,1.),tr=smoothstep(.52,.14,w+(a.g-.5)*.3)*(1.-ed),th=mix(.66+(nz-.5)*1.5,1.15+(b.g-.5)*.3,ed)-tr*.46-(1.-uSnow)*1.2-max(0.,-vS.z)*(1.5+b.g);
    #ifndef LITE
    th+=(texture2D(uN,vW.xz/1.).g-.5)*.22*far;
    #endif
@@ -146,7 +146,7 @@ const DET={
 export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det='',leaf=false,cls=T.MeshLambertMaterial,...o}={}){
   const TK=/ground|road|snow/.test(det),m=new cls({vertexColors:true,transparent,...o});const u=m.userData={uLamp:{value:new T.Vector4()},uPaint:{value:new T.Color(1,1,1)},uRev:{value:0},uOwn:{value:0}};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(lamp)Object.assign(s.uniforms,u);
-    s.vertexShader='uniform float uTime;\n'+(sway?'uniform vec4 uCar;\n':'')+(ex?'attribute float aEx;varying float vEx;\n':'')+(lamp?'varying vec3 vL;varying float vZ;\n':'')+(det?'varying vec3 vW;\n':'')+(det==='ground'?'attribute vec2 aG;varying vec2 vG;\n':'')+(det==='snow'?'attribute vec3 aS;varying vec3 vS;uniform float uSnow;\n':'')+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(lamp?'if(aEx>14.5)objectNormal+=vec3(abs(normal.z)>.25?position.x*.4:0.,(color.r-.5)*.28,abs(normal.x)>.6?position.z*.14:0.);\n':'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(lamp?`{${SURF}vZ=position.z;}`:'')+(det==='ground'?'vG=aG;':'')+(det==='snow'?'vS=aS;transformed.y+=aS.z*.24*uSnow;':'')+(ex?'vEx=aEx;':'')+(sway?`{float sw=max(0.,position.y-.4)*${sway.toFixed(3)};
+    s.vertexShader='uniform float uTime;\n'+(sway?'uniform vec4 uCar;\n':'')+(ex?'attribute float aEx;varying float vEx;\n':'')+(lamp?'varying vec3 vL;varying float vZ;\n':'')+(det?'varying vec3 vW;\n':'')+(det==='ground'?'attribute vec2 aG;varying vec2 vG;\n':'')+(det==='snow'?'attribute vec3 aS;varying vec3 vS;uniform float uSnow;\n':'')+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(lamp?'if(aEx>14.5)objectNormal+=vec3(abs(normal.z)>.25?position.x*.4:0.,(color.r-.5)*.28,abs(normal.x)>.6?position.z*.14:0.);\n':'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(lamp?`{${SURF}vZ=position.z;}`:'')+(det==='ground'?'vG=aG;':'')+(det==='snow'?'vS=aS;transformed.y+=max(0.,aS.z)*.24*uSnow;':'')+(ex?'vEx=aEx;':'')+(sway?`{float sw=max(0.,position.y-.4)*${sway.toFixed(3)};
       #ifdef USE_INSTANCING
       float ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.17;
       #else
@@ -173,10 +173,10 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         ${ex?'if(vEx>11.5&&vEx<12.5)diffuseColor.rgb=mix(vec3(.02,.028,.035),diffuseColor.rgb,uNight);':''}
         ${DET[det]||''}
         ${wet?`diffuseColor.rgb*=1.-uWet*${wet.toFixed(2)};`:''}
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),uSnow*${det==='road'?`mix(${snow.toFixed(2)},.95,smoothstep(.012,.03,abs(vColor.r-vColor.b)))`:snow.toFixed(2)}*smoothstep(.35,.8,upN)*(1.-tk*.5)${leaf?'*(.35+.65*smoothstep(.35,.65,texture2D(uN,vMapUv*3.).g))':''});`)
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),uSnow*${det==='road'?`mix(${snow.toFixed(2)},.95,smoothstep(.012,.03,abs(vColor.r-vColor.b)))`:snow.toFixed(2)}*smoothstep(.35,.8,upN)*(1.-tk*.5)${ex?'*(vEx>5.5&&vEx<7.5?0.:1.)':''}${leaf?'*(.35+.65*smoothstep(.35,.65,texture2D(uN,vMapUv*3.).g))':''});`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
         ${ex?`{vec3 b=vColor.rgb;
-        if((vEx>5.5&&vEx<6.5)||(vEx>11.5&&vEx<12.5))totalEmissiveRadiance+=b*uNight*1.1;
+        if((vEx>5.5&&vEx<6.5)||(vEx>11.5&&vEx<12.5))totalEmissiveRadiance+=b*uNight*.8;
         else if(vEx>6.5&&vEx<7.5)totalEmissiveRadiance+=b;
         else if(vEx>7.5&&vEx<8.5)totalEmissiveRadiance+=vec3(1.,.55,.05)*step(.5,fract(uTime*1.4))*1.6;
         else if(vEx>12.5&&vEx<13.5)totalEmissiveRadiance+=vec3(.05,.2,1.)*step(.5,fract(uTime*2.3))*step(.35,fract(uTime*9.2))*4.;

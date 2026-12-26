@@ -107,22 +107,18 @@ let tm;export const tabMat=()=>tm||(tm=(()=>{const c=document.createElement('can
 export function tab(G,s,x,y,z,ry){const C=Math.cos(ry),S=Math.sin(ry),a=ry+(s.ry||0),i=s.i,uv=i==='fiyat'?[0,.7,.25,1]:(i=>[i%2/2,(i>>1)*.05,i%2/2+.5,((i>>1)+1)*.05])(i<0?28+i:i%26);G.card(V(x+C*s.x+S*s.z,y+s.y,z-S*s.x+C*s.z),V(Math.cos(a)*s.w/2,0,-Math.sin(a)*s.w/2),V(0,s.h/2,0),V(Math.sin(a),0,Math.cos(a)),'#ffffff',uv)}
 // --- benzinlik: yol +x tarafında, z yol boyunca; pompalar x=0, market x=-14.5 ---
 export const stationSigns=[{x:-10.72,y:3.45,z:0,w:5,h:.62,ry:PI/2,i:-2},{x:5.1,y:4.92,z:-8,w:3.6,h:.45,ry:PI/2,i:-1},{x:0,y:4.92,z:-13.1,w:3.6,h:.45,ry:PI,i:-1},{x:0,y:4.92,z:13.1,w:3.6,h:.45,i:-1},{x:8.4,y:5,z:-38.2,w:3.04,h:4.56,ry:PI,i:'fiyat'},{x:8.4,y:5,z:-37.8,w:3.04,h:4.56,i:'fiyat'}];
-export function station(g,glass){const R='#a8322a',WH='#c9c7bf',r=rng(77);
+export function station(g){const R='#a8322a',WH='#c9c7bf',r=rng(77);
   slab(g,-5,5,4.6,5.25,-13,13,WH);slab(g,-5.07,5.07,4.72,5.12,-13.07,13.07,R);for(let x=-4;x<=4;x+=2)slab(g,x-.02,x+.02,4.57,4.6,-13,13,'#8e8f8c');for(const x of[-2.5,2.5])for(let z=-11;z<=11;z+=4.4){slab(g,x-.5,x+.5,4.55,4.6,z-.5,z+.5,'#8b9299');slab(g,x-.42,x+.42,4.53,4.56,z-.42,z+.42,'#fff3d8',7)}
   for(const z of[-8,0,8]){g.box(0,0,z,1.3,.16,4.4,'#a8a59c');for(const e of[-1,1])g.box(0,0,z+e*2.12,1.32,.165,.18,'#c9a53a');g.box(0,.16,z-1.7,.42,4.45,.42,'#c4c2ba');g.box(0,.16,z-1.7,.46,1,.46,R);
     const P=z+.5;g.box(0,.16,P,.62,1.95,1.1,'#d0cfc8');g.box(0,.16,P,.66,.32,1.14,'#3a3d3f');g.box(0,2.11,P,.72,.26,1.2,R);for(const s of[1,-1]){const X=s*.32;g.box(X,1.35,P,.03,.55,.8,'#1c1f22');g.box(X+s*.015,1.62,P,.02,.2,.62,'#9fd0a8',7);g.box(X+s*.015,1.42,P+.15,.02,.1,.3,'#d8d8d0');
       for(const[i,c]of[[-.36,'#2d5a3a'],[0,'#2b2c2e'],[.36,'#8a6a2c']]){g.box(X+s*.05,.92,P+i,.09,.3,.12,c);g.box(X+s*.09,1.16,P+i,.05,.05,.2,'#1b1c1e');for(let k=0;k<4;k++)g.box(X+s*(.07+.05*Math.sin(k*1.05)),.5+k*.12,P+i+.08+k%2*.01,.03,.13,.03,'#17181a')}}
     g.box(.0,.16,z+1.65,.42,.8,.42,'#4b5052');g.box(0,.96,z+1.65,.46,.12,.46,'#2c2f31');g.box(.0,.16,z-1.15,.34,.55,.3,'#8a2f28');for(const s of[1,-1]){g.cyl(s*.95,0,z-2.3,.06,.06,.95,8,'#c9a53a');g.cyl(s*.95,.5,z-2.3,.065,.065,.2,8,DARK)}}
-  // market: önü camlı, içi raflı
-  const x0=-18,x1=-11,zz=8.5;slab(g,x0,x1,-.1,.04,-zz,zz,'#8f8b82');slab(g,x0,x0+.2,0,3.6,-zz,zz,WH);for(const e of[-1,1]){slab(g,x0,x1,0,3.6,e*zz-.1,e*zz+.1,WH);slab(g,x1-.25,x1,0,3.6,e>0?6.6:-zz,e>0?zz:-6.6,WH)}slab(g,x1-.25,x1,2.85,3.6,-6.6,6.6,WH);slab(g,x1-.25,x1,0,.45,-6.6,-.95,'#6f6c65');slab(g,x1-.25,x1,0,.45,.95,6.6,'#6f6c65');slab(g,x0-.25,x1+.25,3.6,4.05,-zz-.25,zz+.25,R);slab(g,x0+.1,x1-.3,3.05,3.1,-zz+.1,zz-.1,'#a59d8b',6);slab(g,x0+.2,x0+.22,.04,3.05,-zz+.1,zz-.1,'#a59d8b',6);
-  for(const z of[-5,-1.7,1.7,5])slab(g,-16.8,-12,3,3.04,z-.12,z+.12,'#f4ecd8',7);for(const z of[-6.6,-4.7,-2.8,-.95,.95,2.8,4.7,6.6])slab(g,x1-.18,x1+.02,.45,2.85,z-.04,z+.04,IRON);slab(g,x1-.18,x1+.02,.05,2.85,-.03,.03,IRON);for(const z of[-.3,.3])slab(g,x1,x1+.07,.9,1.4,z-.02,z+.02,'#aeb4bb');
-  const pr=['#9a3a30','#c49a3c','#3f6a4c','#3c5a80','#b8b2a2','#7a4a6a','#c2703a'];for(const x of[-13.1,-15.2,-17.4])for(const s of[-1,1]){slab(g,x-.28,x+.28,.04,1.85,s*3.9-2.1,s*3.9-2.04,'#a4a5a0');slab(g,x-.28,x+.28,.04,1.85,s*3.9+2.04,s*3.9+2.1,'#a4a5a0');for(const y of[.12,.62,1.12,1.62]){slab(g,x-.28,x+.28,y,y+.04,s*3.9-2.05,s*3.9+2.05,'#8e908c',6);for(let z=-1.95;z<1.8;){const w=r.range(.2,.5),h=r.range(.18,.36);slab(g,x-.22,x+.24,y+.04,y+.04+h,s*3.9+z,s*3.9+z+w-.03,r.pick(pr),6);z+=w}}}
-  slab(g,-13.9,-12.3,.04,1,-.95+7.4,-.45+7.4,'#7a6a58');slab(g,x1+.05,x1+1.35,2.86,2.96,-7.4,7.4,'#8f918d'); // tezgâh ve saçak
+  // market binasını stops.js kurar (girilebilir); burada saçağı ve kapı önü eşyası
+  slab(g,-10.95,-9.65,2.92,3.02,-11,11,'#8f918d');
   g.box(-10.4,.0,-7.3,.7,1.15,1.1,'#c5c8c6');g.box(-10.04,.12,-7.3,.03,.9,.95,'#53697a');g.box(-10.4,1.15,-7.3,.72,.25,1.12,'#3c5a80');for(let i=0;i<4;i++){g.cyl(-10.5+(i>1?.36:0),.02,7.1+(i%2)*.4,.15,.15,.62,8,'#5c7f92');g.cyl(-10.5+(i>1?.36:0),.64,7.1+(i%2)*.4,.05,.05,.08,6,'#5c7f92')}
-  for(const z of[1.6,-1.6]){g.cyl(-10.5,.02,z,.2,.24,.75,10,'#4b5052');g.cyl(-10.5,.77,z,.26,.2,.12,10,'#2c2f31')}ac(g,-16,4.05,-3);
+  for(const z of[1.6,-1.6]){g.cyl(-10.5,.02,z,.2,.24,.75,10,'#4b5052');g.cyl(-10.5,.77,z,.26,.2,.12,10,'#2c2f31')}ac(g,-16,3.5,-3);
   // totem ayağı
-  slab(g,6.6,10.2,-1,.35,-38.6,-37.4,'#8f8b82');slab(g,6.75,10.05,2.6,7.4,-38.17,-37.83,R);for(const x of[7.3,9.5])slab(g,x-.13,x+.13,.3,2.7,-38.1,-37.9,'#7d8285');
-  if(glass){for(const[a,b]of[[-6.6,-.95],[-.95,.95],[.95,6.6]])glass.quad(V(x1-.08,.45,a),V(x1-.08,.45,b),V(x1-.08,2.85,b),V(x1-.08,2.85,a),'#a9c2c6',10,V(-20,1,0));glass.quad(V(x1-.08,.05,-.95),V(x1-.08,.05,.95),V(x1-.08,.45,.95),V(x1-.08,.45,-.95),'#a9c2c6',10,V(-20,1,0))}}
+  slab(g,6.6,10.2,-1,.35,-38.6,-37.4,'#8f8b82');slab(g,6.75,10.05,2.6,7.4,-38.17,-37.83,R);for(const x of[7.3,9.5])slab(g,x-.13,x+.13,.3,2.7,-38.1,-37.9,'#7d8285');}
 // --- sokak eşyası (ön yüz yola, y=0 kaldırım üstü) ---
 export function bench(g){for(const x of[-.7,.7]){slab(g,x-.03,x+.03,0,.42,-.2,.22,IRON);slab(g,x-.03,x+.03,.42,.85,-.24,-.18,IRON)}for(const z of[-.14,0,.14])slab(g,-.85,.85,.42,.46,z-.055,z+.055,'#7a5b3e');for(const y of[.56,.7])slab(g,-.85,.85,y,y+.1,-.19,-.15,'#7a5b3e')}
 export function bin(g){g.cyl(0,.12,0,.17,.2,.6,10,'#4a5550');g.cyl(0,.72,0,.23,.21,.06,10,'#2c3230');g.box(0,0,0,.07,.2,.07,IRON)}

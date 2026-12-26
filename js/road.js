@@ -196,7 +196,7 @@ export class Road{
 export const mouthW=o=>o>=4?4:8-Math.sqrt(Math.max(0,16-(4-o)**2));
 // --- arazi yüksekliği: yol kotuna yakın, uzaklaştıkça doğal ---
 export function terrainY(road,x,z,dist,p){ // dist: işaretli uzaklık (sağ +), p: en yakın yol örneği
-  const a=Math.abs(dist),right=dist>0,edge=right?p.hr+p.pad:p.hl;
+  const a=Math.abs(dist),right=dist>0,edge=right?p.hr+p.pad+11*smooth(16,20,p.pad):p.hl; // benzinlikte market arkası da düz kalır
   const wild=(1-p.urban*.85);
   let n=noise(x/160,z/160)*7+noise(x/47,z/47)*2.2;
   n*=wild*(p.farm>0?1-p.farm*.65:1);

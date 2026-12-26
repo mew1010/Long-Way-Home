@@ -3,8 +3,8 @@ import {touch} from './touch.js';
 import {LOT} from './road.js';
 import {clamp,wrapPi} from './util.js';
 const $=i=>document.getElementById(i);
-// konuşmayı oyuncu başlatır: üç taslaktan birini seçer, aile kısa kısa yanıtlar
-const OPEN=['İşten çıktım, arabaya geçiyorum. Birazdan yoldayım 🚗','Selam millet, mesai bitti. Eve geliyorum 😊','Çıktım ben, yola koyuluyorum. Varınca görüşürüz'];
+// konuşmayı oyuncu başlatır: tek mesajı yollar, aile otoparka girince yanıtlar
+const OPEN=['İşten çıktım, arabaya geçiyorum. Birazdan yoldayım 🚗'];
 const REPLY=[['Annem','Dikkat et kendine {ad} ❤️'],['Babam','Hayırlı yolculuklar, acele etme 👍'],['Kız kardeşim','oleyyy bekliyorum 🥳'],['Dedem','yavaş gel evlat']];
 const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e},MOUSE=r=>`<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7v6a7 7 0 0 1-14 0V9a7 7 0 0 1 7-7zM5 10h14M12 2v8"/>${r?'<path fill="currentColor" d="M12 2a7 7 0 0 1 7 7v1h-7z"/>':''}</svg>`;
 const WASD=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'],GO=['KeyW','ArrowUp'];
@@ -27,16 +27,18 @@ const keys=l=>l.map(([caps,t,need])=>{const e=el('div','kp',el('span','',...caps
 export class Start{
   // yeni yolculuk: oyuncu ofis kapısında, telefon elinde
   constructor(g){Object.assign(this,{g,t:0,n:0,step:null,hide:0,busy:false,hold:null,old:true,walked:0,sit:0,road:0,gap:99,wait2:1.2,sw:0,seen:new Set(g.store.get('tut',[])),at:g.road.stops.find(t=>t.office)?.office});$('goal').className='';this.close()}
-  open(cam){const g=this.g,n=g.oda?.acik?[0,-1,1,-2][g.oda.no]*.8:0,q=this.at,o=q&&{...q,x:q.x+Math.cos(q.h)*n,z:q.z-Math.sin(q.h)*n};this.old=false;if(!o)return false;g.walk.load({out:[o.x,o.z,g.car.s,o.h,-.05],cam});this.busy=true;g.walk.frozen=true;this.draft();
+  open(cam){const g=this.g,n=g.oda?.acik?[0,-1,1,-2][g.oda.no]*.8:0,q=this.at,o=q&&{...q,x:q.x+Math.cos(q.h)*n,z:q.z-Math.sin(q.h)*n};this.old=false;if(!o)return false;this.disari=true;g.walk.load({out:[o.x,o.z,g.car.s,o.h,-.05],cam});this.busy=true;g.walk.frozen=true;this.draft();
     document.documentElement.classList.add('intro');g.phone.toggle(true);return true}
   draft(){this.g.quests.draft={open:1,from:'Annem',replies:OPEN}}
   // mesaj hiç gönderilmediyse taslak telefonda durur, oyuncu istediğinde yollar
-  resume(){if(!this.g.quests.messages.length)this.draft()}
+  resume(){const m=this.g.quests.messages;if(!m.length)this.draft();else this.cvp=m.every(m=>m.me)}
   pick(i){const Q=this.g.quests;if(!Q.draft?.open||!OPEN[i])return;this.text=OPEN[i];Q.draft=null;if(this.busy){this.next=.25;this.g.phone.render()}else this.send()}
-  send(){if(this.sent||!this.text)return;this.sent=true;const g=this.g,Q=g.quests;g.phone.type(null);Q.send({from:'Ben',to:'Annem',me:true,text:this.text});REPLY.forEach(([f,x],i)=>Q.say(f,x,i?2.2:3.6))}
-  // geçilirse seçilmemiş mesaj gitmez, yanıtlar yürürken gelir
+  send(){if(this.sent||!this.text)return;this.sent=this.cvp=true;const g=this.g,Q=g.quests;g.phone.type(null);Q.send({from:'Ben',to:'Annem',me:true,text:this.text})}
+  // otoparka ya da arabaya varınca aile yazmaya başlar; o ana dek telefon susar (quests.js disari'ya bakar)
+  vardi(){const g=this.g,q=g.road.stops[0]?.pos,w=g.walk;if(this.foot&&this.lot&&q){const s=Math.sin(q.h),c=Math.cos(q.h),x=w.x-q.x,z=w.z-q.z,X=c*x-s*z,Z=s*x+c*z;if(X<-34||X>36||Z<-37||Z>-1)return}this.disari=false;if(this.cvp)REPLY.forEach(([f,x],i)=>g.quests.say(f,x,i?2.4:.6));this.cvp=false}
+  // geçilirse seçilmemiş mesaj gitmez, taslak telefonda durur
   end(){if(!this.busy)return;this.send();this.busy=false;const g=this.g;g.walk.frozen=false;g.phone.toggle(false);document.documentElement.classList.remove('intro');g.walk.lock()}
-  key(c){if(this.busy){const n=/^(?:Digit|Numpad)([1-3])$/.exec(c);if(n)this.g.phone.reply(n[1]-1);else if(c==='Tab'||this.sent&&/^(Space|Enter|KeyE)$/.test(c))this.end();return true}
+  key(c){if(this.busy){const n=/^(Digit1|Numpad1|Enter|Space|KeyE)$/.test(c)&&!this.text&&!this.sent;if(n)this.g.phone.reply(0);else if(c==='Tab'||this.sent&&/^(Space|Enter|KeyE)$/.test(c))this.end();return true}
     this.use(c);const h=this.hold;if(!h)return false;if(c==='Enter'){this.ok();return true}if(c==='KeyX'){this.skip();return true}
     if((touch.on&&h[4]||h[3]).some(k=>k[2]?.includes(c))){this.ok();return false}return true}
   // kullanılan tuş görev şeridinden düşer
@@ -51,10 +53,10 @@ export class Start{
   gate(){const c=this.g.car,st=this.g.road.stops[0],G=st?.gate;this.gap=99;this.out=false;if(!G)return;const s=Math.sin(G.h),k=Math.cos(G.h),dx=c.x-G.p.x,dz=c.z-G.p.z,x=dx*k-dz*s,z=dx*s+dz*k;this.out=z>-1&&Math.abs(x)<9;if(!G.open&&Math.abs(x)<5&&z<0)this.gap=-z-2.2}
   update(dt){const g=this.g,w=g.walk,c=g.car;if(this.hold){if(touch.on&&/^(yuru|sur)$/.test(this.hold[0])&&(touch.ax||touch.ay||touch.steer)||this.hold[0]==='tel'&&g.phone.big)this.ok();return}
     if(this.busy){this.t+=dt;if(!g.phone.big)this.end();
-      else if(!this.sent){const X=this.text;if(X&&(this.next-=dt)<=0){const L=[...X];if(this.n<L.length){const c=L[this.n++];g.phone.type(L.slice(0,this.n).join(''),c);g.audio?.play('tick',.22,0,1.5+Math.random()*.4);this.next=c==='.'?.3:c===' '?.07:.025+Math.random()*.045;if(this.n===L.length)this.next=.7}else{g.audio?.play('tock',.3);this.send();this.wait=1.6}}}
-      else if(!g.quests.q.length&&!(g.phone.typing>0)&&(this.wait-=dt)<=0)this.end();return}
+      else if(!this.sent){const X=this.text;if(X&&(this.next-=dt)<=0){const L=[...X];if(this.n<L.length){const c=L[this.n++];g.phone.type(L.slice(0,this.n).join(''),c);g.audio?.play('tick',.22,0,1.5+Math.random()*.4);this.next=c==='.'?.3:c===' '?.07:.025+Math.random()*.045;if(this.n===L.length)this.next=.7}else{g.audio?.play('tock',.3);this.send();this.wait=1.1}}}
+      else if((this.wait-=dt)<=0)this.end();return}
     this.foot=w.active&&w.mode!=='yolcu';this.lot=g.road.stops[0]?.type==='parking'&&Math.abs(c.s-LOT)<44&&c.d>c.road.hr;if(w.mode==='out'){this.walked+=(w.sp||0)*dt;const p=g.carG.worldToLocal(g.cam.position.clone());this.door=p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9}else this.door=false;
-    this.sit=this.foot?0:this.sit+dt;if(!this.foot&&!this.lot&&c.v>4)this.road+=dt;this.gate();
+    if(this.disari||this.cvp)this.vardi();this.sit=this.foot?0:this.sit+dt;if(!this.foot&&!this.lot&&c.v>4)this.road+=dt;this.gate();
     if(!this.old&&g.opt.tut&&(this.wait2-=dt)<=0&&!g.phone.big){const h=TUT.find(h=>!this.seen.has(h[0])&&!(touch.on&&!h[4])&&h[5](this));if(h)return this.show(h)}
     this.hide-=dt;if(this.sw>0&&(this.sw-=dt)<=0){this.nx=this.step==='cik'||this.step==='korna';this.step=''}if(!((this.f=(this.f||0)+1)%6))this.goal()}
   goal(){const g=this.g,c=g.car,W=g.walk;let k='',D=null;if(W.mode==='yolcu')k='yol';else
