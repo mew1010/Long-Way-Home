@@ -194,7 +194,7 @@ export class World{
       const b={x:0,z:-1e6,h:0,hw:v.W/2,hl:v.L/2};c.col.push(b);c.sig.cars.push({m,b,n:i%2?-1:1,q:i<2?70+i*8:20+i*5,v:0,wait:0,L:v.L,t1:r.chance(.5)?1:-1,t2:r.chance(.5)?1:-1})}c.sig.o=o}
   // yan yol ışığı: ana yol kırmızıdayken 2 sn boşalma, 10 sn yeşil
   signal(c,dt,t,car){const g=c.sig,l=g.l,u=this.road.phase(l,t),w=this.road.light(l,t),k={r:0,y:1,g:2}[w],k2=u>=27&&u<36?2:u>=36&&u<39?1:0,road=this.road;g.m.forEach((m,i)=>{m.visible=i<3?i===k:i-3===k2});for(const m of World.sig.g)m.opacity=.22+U.uNight.value*.6;
-    const near=Math.abs(car.s-l.s)<420,X=40,Lc=l.len+3.5,sh=Math.sin(l.h),ch=Math.cos(l.h);
+    const near=!globalThis.G?.traffic?.bos&&Math.abs(car.s-l.s)<420,X=40,Lc=l.len+3.5,sh=Math.sin(l.h),ch=Math.cos(l.h);
     const raw=(a,q)=>q<X?[a.n*2+a.t1*(X-q),a.n*Lc]:q<X+2*Lc?[a.n*2,a.n*(Lc-q+X)]:[a.n*2+a.t2*(q-X-2*Lc),-a.n*Lc],pos=(a,q)=>{const A=raw(a,q-4),B=raw(a,q+4);return[(A[0]+B[0])/2,(A[1]+B[1])/2,Math.atan2(-(B[1]-A[1]),B[0]-A[0])]};
     const ob=near?[car,...(globalThis.G?.traffic?.v.map(v=>v.P).filter(Boolean)||[])].filter(o=>Math.abs(o.x-l.x)+Math.abs(o.z-l.z)<130).map(o=>road.arm(l,o.x,o.z)):[],ee=Math.max(g.p.hr,g.p.hl);
     for(const a of g.cars){a.m.visible=near;if(!near){a.b.z=-1e6;continue}

@@ -24,7 +24,7 @@ const v={id:this.id++,kind,key,k,m,tr,mesh,tm,L:m.L+(tr?tr.back+.4:0),front:m.L/
   board(v,r){board(v,r)}
   // yeni aracın sürüş değerleri; çok oyunculuda uzaktaki araç da bununla kurulur (oda.js)
   kur(v,s,dir,lane){const r=this.r;return Object.assign(v,{s,dir,lane,d:dir*(lane+.5)*W,v:0,vd:0,wob:r()*9,ag:v.fast?r.range(.7,1):r(),reck:v.fast?r.chance(.45):r.chance(.09),sig:0,sigT:0,brake:0,flash:0,fq:[],fcd:0,yld:0,opp:0,tail:0,ot:null,by:null,think:r(),hon:0,free:null,wait:0,a:0,hz:0,uz:null,oy:null})}
-  spawn(s,dir,pick,force){if(this.oda&&!this.oda.dogabilir(s))return null;
+  spawn(s,dir,pick,force){if(this.bos&&dir>0)return null;if(this.oda&&!this.oda.dogabilir(s))return null;
     const r=this.r,road=this.road;if(s<60||s>road.home-700)return null;const p=road.at(s,{}),n=dir>0?p.R:p.L;if(n<.9)return null;let kind=pick;
     if(!kind)for(let q=0;q<4;q++){let u=r()*total;for(const k of KINDS){if((u-=k[2])<=0){kind=k;break}}if(!(kind[0]==='tractor'&&(p.farm<.5||dir>0&&n<1.6))&&(kind[0]==='moto'||!this.v.some(o=>o.k===kind[0]&&Math.abs(o.s-s)<260)))break} // yakında aynı model varsa başka araç çekilir
     if(kind[0]==='tractor'&&(p.tun||!pick&&dir>0&&n<1.6))return null;const lane=n<1.6?0:kind[5]?0:r.int(0,Math.floor(n+.01)-1),lim=road.limitAt(s)/3.6;
@@ -52,10 +52,12 @@ const v={id:this.id++,kind,key,k,m,tr,mesh,tm,L:m.L+(tr?tr.back+.4:0),front:m.L/
     this.carT=car.v<.6?(this.carT||0)+dt:0;this.queue=car.v<.6&&(this.v.some(o=>!o.free&&!o.park&&o.dir>0&&o.v<3&&o.s>car.s&&o.s-car.s<24+o.L&&Math.abs(o.d-car.d)<2.4)||this.road.lights?.some(l=>l.s>car.s&&l.s-car.s<45)); // oyuncu kuyrukta bekliyor, engel değil
     this.t+=dt;this.warnT-=dt;this.ansT-=dt;const road=this.road,r=this.r,lo=car.s-330,hi=car.s+this.far+20;
     for(const v of[...this.v])if(!v.oy&&(v.s<lo||v.s>hi||v.park&&v.s-car.s>300||v.s<40||v.gone||(v.free&&v.free.t>40&&Math.abs(v.s-car.s)>90))){if(!v.uz)this.oda?.devret(v);this.remove(v)}
+    // bos: ana menüde arkada giden arabanın yönü boş kalır, karşıdan gelen de sollayıp şeridimize girmez
+    if(this.bos){this.next=9;for(const v of[...this.v])if(v.dir>0||v.free)this.remove(v);else{v.think=1;v.ot=null;v.drift=0}}
     // duran kuyruk araç sınırını doldurmaz: karşı yön akmaya devam eder; uzun kuyruğun görünmeyen ucu silinir
     let mv=0,tail=false;const T=this.target(road,car.s),n=[T*.42,T*.2,T*.38];for(const v of[...this.v]){if(v.oy)continue;const x=v.s-car.s;if((v.still||0)<4&&!v.free){mv++;n[v.dir<0?2:x>0?0:1]--}else if(x<-25)tail=true;if(v.stuck>20&&!v.uz&&!v.free&&!v.park&&(x<-90||x>260||this.unseen(v)))this.remove(v)}
     // hangi kol eksikse o doldurulur: önümüz, arkamız, karşı yön
-    if(mv<T&&this.v.length<T+16){const F=this.far;if(tail)n[1]=-9;const k=n.indexOf(Math.max(...n));if(k===1){const v=this.spawn(car.s-r.range(190,300),1,r.chance(.35)?KINDS.at(r.chance(.5)?-1:-2):null);if(v)v.v=Math.max(v.v,Math.min(v.v*1.2,car.v))}else this.spawn(car.s+r.range(F*(k?.66:.5),F),k?-1:1)}
+    if((this.bos?n[2]>0:mv<T)&&this.v.length<T+16){const F=this.far;if(this.bos)n[0]=n[1]=-9;if(tail)n[1]=-9;const k=n.indexOf(Math.max(...n));if(k===1){const v=this.spawn(car.s-r.range(190,300),1,r.chance(.35)?KINDS.at(r.chance(.5)?-1:-2):null);if(v)v.v=Math.max(v.v,Math.min(v.v*1.2,car.v))}else this.spawn(car.s+r.range(F*(k?.66:.5),F),k?-1:1)}
     this.guests(dt,car);
     if(!this.jam&&car.s>this.jamAt&&this.density>8){const a=car.s+650;this.jamAt=car.s+r.range(5000,9000);if(a<road.home-1500&&!road.laneBusy(a,300)&&!road.near(road.stations,a,300,150))this.jam={s0:a,s1:a+330,t:0,len:r.range(28,50)}}
     if(this.jam){const j=this.jam;if(car.s>j.s0-250)j.t+=dt;if(j.t>j.len||car.s>j.s1+200||car.s<j.s0-900)this.jam=null}

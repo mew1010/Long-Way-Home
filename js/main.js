@@ -159,7 +159,7 @@ function step(dt){
     {const need=U.uNight.value>.25||car.road.tun||sky.w.fog>.5||sky.w.rain>.6;if(touch.on){if(!car.lman&&!g.oda?.pasif)car.lights=need}else if(need&&!car.lights&&play&&!foot&&car.v>2){if((darkT-=dt)<0){darkT=25;g.needs.think(car.road.tun?'Tünel karanlık. Farları açayım (L).':'Önümü zor görüyorum. Farları açsam iyi olur (L).')}}else darkT=Math.min(darkT,1.5)}
   }
   g.oda?.kare(dt,state);
-  const dir=Math.cos(car.h-(car.road?.h||0))>=0;if(state!=='pause'&&state!=='over'&&state!=='end'){traffic.update(dt,car,inp);world.tick(dt,traffic.t,car,inp.horn);world.wet=sky.wet;world.cover=sky.cover}
+  const dir=Math.cos(car.h-(car.road?.h||0))>=0;if(state!=='pause'&&state!=='over'&&state!=='end'){traffic.bos=state==='menu'&&!road.net;traffic.update(dt,car,inp);world.tick(dt,traffic.t,car,inp.horn);world.wet=sky.wet;world.cover=sky.cover}
   if(state!=='pause'&&state!=='over')for(const k of['wallet','cargo','home','people','needs','quests'])if(state!=='menu'||k==='people')g[k].update(dt);
   if(play){phone.update(dt);g.start?.update(dt)}if(foot!==wasFoot)hud.walk(wasFoot=foot);
   if(sky.cover>.05&&dt>0&&!car.road?.tun)trail.update(g,foot&&g.walk.mode==='out');world.mStatic.snow.visible=sky.cover>.04;world.mStatic.litter.visible=sky.cover<.4;
