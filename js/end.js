@@ -12,6 +12,7 @@ function shots(ren,L,px=144){const sc=new T.Scene(),cam=new T.PerspectiveCamera(
     const v=el('canvas');v.width=v.height=px;v.getContext('2d').drawImage(ren.domElement,0,ren.domElement.height-px,px,px,0,0,px,px);return v});
   ren.setScissorTest(false);ren.setViewport(0,0,...ren.getSize(new T.Vector2()));return out}
 let timers=[];const P=t=>t.p??(t.ok?100:-50);
+export function cancelEnd(){timers.forEach(clearTimeout);timers=[]}
 export function endScreen(g,E,stats){const steps=[],at=(ms,f)=>steps.push([ms,f]),fm=faceMat(),items=E.list.filter(t=>ITEMS[t.item]),pics=shots(g.ren,[...E.mood.map(m=>new T.Mesh(headGeo(HEAD[m.who]),fm)),...items.map(t=>itemMesh(t.item))]),tone=(f,v=.07)=>g.audio.c&&g.audio.tone(f,g.audio.c.currentTime,.35,v,'triangle',g.audio.out);fm.dispose();
   const star=i=>{const s=el('i',i<E.stars?'full':'','★');return s},stars=Array.from({length:5},(_,i)=>star(i));$('endS').replaceChildren(...stars);$('endS').ariaLabel=E.stars+' yıldız';$('endP').textContent='0';$('end').querySelector('h2').textContent=E.title;
   const faces=E.mood.map((m,i)=>{const p=Math.round(m.v*100),c=p>=70?'#4cd37a':p>=45?'#ffb340':'#ff5a4a',e=el('div','',el('span','',pics[i],el('em','',p>=70?'😄':p>=45?'🙂':'😞')),el('b','',SHORT[m.who]||m.who));e.style.setProperty('--c',c);e.ariaLabel=`${m.who}, memnuniyet yüzde ${p}`;return[e,p]});$('endF').replaceChildren(...faces.map(f=>f[0]));

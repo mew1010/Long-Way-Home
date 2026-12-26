@@ -2,7 +2,7 @@
 // Bahçe ekseni: başlangıç park yerinin ortası, +z yola doğru, +x gelinen yöne (geri), y yukarı
 import {T,V,Geo,mat} from './geo.js';
 import {World} from './world.js';
-import {rng,damp,clamp,lerp} from './util.js';
+import {rng,damp,clamp,lerp,wrapPi} from './util.js';
 const WIN='#ffad48',WALL='#efe3cc',WOOD='#7a5638',TILE='#b4532f',ST=['#a79c8a','#978c7b','#b5aa97','#8c8375','#a39479'];
 const DOOR=[.6,.32,-14.42]; // menteşe
 const toWorld=(H,x,y,z)=>{const c=Math.cos(H.h+Math.PI/2),s=Math.sin(H.h+Math.PI/2);return V(H.x+c*x+s*z,H.y+y,H.z-s*x+c*z)};
@@ -99,5 +99,12 @@ export class Home{
     if(!H)return;if(!this.grp)this.build();
     if(this.wait>0&&(this.wait-=dt)<=0){this.wait=0;this.welcome()}
     this.open=damp(this.open,this.target,2.6,dt);this.door.rotation.y=-this.open*1.75;this.beam.material.opacity=this.open*(.18+World.pool.opacity);
-    if(this.open>.55&&!this.out&&!this.bos){this.out=1;for(const a of[['anne','wave',-.75,.3,-12.9,.05],['baba','stand',.75,.3,-13.1,-.1],['oldwoman','stand',-1.7,.3,-13.3,.2],['child','wave',.1,.15,-11.75,0]])this.add(...a)}}
+    if(this.open>.55&&!this.out&&!this.bos){this.out=1;this.walkOut=[];for(const[k,pose,x,y,z,ry]of[['anne','wave',-.75,.3,-12.9,.05],['baba','stand',.75,.3,-13.1,-.1],['oldwoman','stand',-1.7,.3,-13.3,.2],['child','wave',.1,.15,-11.75,0]]){
+      const p0=this.w(clamp(x*.18,-.22,.22),.3,-14.9),to=this.w(x,y,z),hTo=this.H.h+Math.PI/2+ry;
+      const o={x:p0.x,y:p0.y,z:p0.z,h:Math.atan2(to.x-p0.x,to.z-p0.z),kind:k,pose:'walk',len:9};
+      this.people.push(o);o.id=this.g.people?.add(o);const pe=this.g.people?.l.find(q=>q.id===o.id);
+      if(pe){pe.busy=1;this.walkOut.push({pe,to,pose,hTo})}}}
+    if(this.walkOut?.length&&dt>0)for(let i=this.walkOut.length-1;i>=0;i--){const q=this.walkOut[i],P=q.pe.G.position,dx=q.to.x-P.x,dz=q.to.z-P.z,D=Math.hypot(dx,dz);
+      if(D<.14){P.copy(q.to);q.pe.pose=q.pose;q.pe.busy=0;q.pe.sp=0;q.pe.G.rotation.y+=wrapPi(q.hTo-q.pe.G.rotation.y)*(1-Math.exp(-8*dt));if(Math.abs(wrapPi(q.hTo-q.pe.G.rotation.y))<.04){q.pe.G.rotation.y=q.hTo;this.walkOut.splice(i,1)}}
+      else{q.pe.h=Math.atan2(dx,dz);q.pe.dir=1;P.y=damp(P.y,q.to.y,8,dt)}}}
 }

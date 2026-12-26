@@ -1,5 +1,5 @@
 import {Geo,V,T,mat,FX} from './geo.js';
-import {clamp,lerp,smooth as sm} from './util.js';
+import {clamp,lerp,damp,smooth as sm} from './util.js';
 import {KINDS,human,Body,HB,ik,sk,ARM,LEG,A2,LL,atLOD} from './people.js';
 // Trafikteki sürücü, yolcu ve motorcular. people.js gövdesi oturur pozda pişirilir; geometriler ortak, kişi başına baş + sol kol + gövde.
 const G1='#141517',LOOK={
@@ -114,8 +114,11 @@ export function board(v,r){const old=v.mesh.userData.crew;old?.removeFromParent(
   v.wv=null;v.met=false;v.roll=0;v.mesh.add(G);v.mesh.userData.crew=G;v.crew={G,L}}
 const smo=(a,b,x)=>sm(0,.35,x-a)*sm(0,.35,b-x);
 // v: araç, far: kamera uzaklığının karesi, t: trafik saati, k: yol eğriliği (araç yönünde, sol +)
-export function liven(v,far,t,k){const C=v.crew;if(!C)return;C.G.visible=far<(v.spin?230*230:140*140);if(!C.G.visible)return;const near=far<3600;
+export function liven(v,far,t,k,dt=0,st=0){const C=v.crew;if(!C)return;C.G.visible=far<(v.spin?230*230:140*140);if(!C.G.visible)return;const near=far<3600;
   if(v.dir<0&&!v.met&&far<34*34){v.met=true;if(v.id%9===4||v.spin&&v.id%3===1)v.wv=t}
-  if(v.spin){for(const w of v.spin)w.rotation.x=v.sp/.32%6.2832;v.roll=v.free?0:lerp(v.roll,clamp(-Math.atan(v.v*v.v*k/9.8)*1.15-(v.vd||0)*v.dir*.09,-.5,.5),.09);v.mesh.rotation.z=v.roll}
+  if(v.spin){v.spin.forEach((w,i)=>{w.rotation.order='YXZ';w.rotation.x=v.sp/.32%6.2832;if(!i)w.rotation.y=st});
+    // motor şerit değiştirirken döndüğü yöne yatar; duraklatmada donar
+    const tgt=v.free?0:clamp(-Math.atan(v.v*v.v*k/9.8)*1.15+(v.vd||0)*v.dir*.09,-.5,.5);
+    if(dt>0)v.roll=damp(v.roll,tgt,5.5,dt);v.mesh.rotation.z=v.roll}
   C.L.forEach((o,i)=>{o.lo.visible=!o.hi||!near;if(!o.hi)return;for(const q of o.hi)q.visible=near;if(!near)return;const u=t+o.ph,g=Math.sin(u*.37)+Math.sin(u*.83+1),yan=o.mode==='y';o.hi[1].rotation.set(Math.sin(u*.9)*.03,clamp(k*22,-.35,.35)+Math.sign(g)*sm(1.3,1.9,Math.abs(g))*(yan?.75:.45),v.spin?-v.roll*.6:Math.sin(u*.6)*.03,'YXZ');
     const w=!i&&v.wv!==null?t-v.wv:9,a=w<1.7?smo(0,1.7,w):0;o.hi[2].rotation.set(-.8*a,0,a*(.25+Math.sin(w*11)*.12),'YXZ')})}

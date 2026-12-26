@@ -2,7 +2,7 @@ import {T,V,U,Geo,mat,crumple,innerMat,innerGlass} from './geo.js';
 import {car,pane} from './models.js';
 import {plateTex} from './plate.js';
 import {Pile,shell,shellMat} from './pile.js';
-import {clamp,lerp} from './util.js';
+import {clamp,lerp,damp} from './util.js';
 // Oyuncu arabası: gövde kabuğu bölgelere kesilir, kapaklar menteşeli gruplara taşınır. Bütün köşeler araba yerelinde kalır (+z ileri, +x sol).
 const W='#ffffff',L='#5b3a29',B='#23201f',CR='#c9b48c',CH='#c9ced4',K='#141517',G1='#6d7277',G2='#9aa0a5',CARPET='#3a302b';
 const C=[-1.42,-.88,.3,.98],YB=.92,H=1.38,WB=.792,WT=.634,IX=.765;
@@ -206,30 +206,32 @@ const SW={fl:['y',-1.18,55,10.5],fr:['y',1.18,55,10.5],rl:['y',-1.12,55,10.5],rr
 const NAME={hood:'Kaputu',trunk:'Bagajı',sunroof:'Tavan camını'},HAND=[.862,.68,-.23];
 const WHO={oil:['oil'],coolant:['antifreeze','water'],washer:['washer','water']},SAY={oil:'Yağ ekle',coolant:'Soğutma suyu ekle',washer:'Cam suyu ekle'},DONE={oil:'Motor yağı tamam.',coolant:'Soğutma suyu tamam.',washer:'Cam suyu dolu.'};
 export class Rig{
-  constructor(g){this.g=g;const M=carModel(),root=this.root=new T.Group(),box=g.carG||(g.carG=new T.Group());box.rotation.order='YXZ';box.add(root);this.wheels=M.wheels;this.seat=V(.36,1.13,-.24);this.doorOut=V(1.5,0,.1);this.trunkFloor={...TR};this.parts={};this.dm=[];
-    const sm=this.snowMat=shellMat(),em=this.extMat=mat({lamp:true,snow:.12}),im=this.intMat=mat({snow:0}),gm=innerMat();this.ext=em.userData;this.ext.uPaint.value.set('#a3210d');this.ext.uOwn.value=1;const cap=(geo,p)=>{const s=geo.userData.kar??=shell(geo)||0;if(s){const x=new T.Mesh(s,sm);x.receiveShadow=true;x.renderOrder=-1;p.add(x)}};
+  constructor(g){this.g=g;const M=carModel(),root=this.root=new T.Group(),box=g.carG||(g.carG=new T.Group());box.rotation.order='YXZ';box.add(root);this.wheels=M.wheels;this.seat=V(.36,1.13,-.24);this.doorOut=V(1.5,0,.1);this.trunkFloor={...TR};this.parts={};this.dm=[];this.ownG=[];this.ownM=[];
+    const sm=this.snowMat=shellMat(),em=this.extMat=mat({lamp:true,snow:.12}),im=this.intMat=mat({snow:0}),gm=this.gm=innerMat();this.ext=em.userData;this.ext.uPaint.value.set('#a3210d');this.ext.uOwn.value=g.remote?0:1;const cap=(geo,p)=>{const s=geo.userData.kar??=shell(geo)||0;if(s){const x=new T.Mesh(s,sm);x.receiveShadow=true;x.renderOrder=-1;p.add(x)}};
     const mk=(geo,m,p,cast,dent)=>{const x=new T.Mesh(dent?geo.clone():geo,m);x.castShadow=cast;x.receiveShadow=true;p.add(x);const w=m===em&&innerGlass(x.geometry,gm);if(w)p.add(w);if(dent)this.dm.push({g:x.geometry,b:['position','color','normal'].map(k=>x.geometry.attributes[k].array.slice())});return x};
     this.body=mk(M.body,em,root,true,1);cap(M.body,root);mk(M.cab,im,root,false);this.head=mk(M.head,im,root,false);
     for(const k in SW){const q=M.parts[k],h=new T.Group(),i=new T.Group();h.position.set(...q.piv);i.position.set(...q.piv).negate();h.add(i);root.add(h);this.parts[k]={v:0,to:0,vel:0,rest:true,grp:h,inn:i};mk(q.ext,em,i,k!=='sunroof',1).renderOrder=k==='hood'||k==='trunk'?-1:0;cap(q.ext,i);if(q.int)mk(q.int,im,i,false,1)}
     this.plateMat=new T.MeshLambertMaterial({vertexColors:true,emissive:'#ffffff',emissiveIntensity:.18});mk(M.plate,this.plateMat,root,false,1);this.setPlate(g.opt?.plate);
     // motor bölmesi ve bagaj içi yalnız kapak aralıkken çizilir
     const bay=this.bay=new T.Group();root.add(bay);mk(M.bay,em,bay,true);this.fan=mk(M.fan,im,bay,false);this.fan.position.set(0,.56,1.845);this.boot=mk(M.boot,em,root,false);
-    const tank=(x,z,c)=>{const b=new T.BoxGeometry(1,1,1).translate(0,.5,0),f=new T.Mesh(b,new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.12}));f.position.set(x,.575,z);f.scale.set(.142,.1,.222);const s=new T.Mesh(b,new T.MeshLambertMaterial({color:'#f4f1e4',transparent:true,opacity:.34,depthWrite:false}));s.position.set(x,.572,z);s.scale.set(.152,.22,.232);bay.add(f,s);return f};
+    const tank=(x,z,c)=>{const b=new T.BoxGeometry(1,1,1).translate(0,.5,0),fm=new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.12}),sm0=new T.MeshLambertMaterial({color:'#f4f1e4',transparent:true,opacity:.34,depthWrite:false}),f=new T.Mesh(b,fm);this.ownG.push(b);this.ownM.push(fm,sm0);f.position.set(x,.575,z);f.scale.set(.142,.1,.222);const s=new T.Mesh(b,sm0);s.position.set(x,.572,z);s.scale.set(.152,.22,.232);bay.add(f,s);return f};
     this.cool=tank(-.5,1.72,'#39b56a');this.wash=tank(.5,1.72,'#2f86e0');
-    this.rod=new T.Mesh(new T.CylinderGeometry(.007,.007,.8,6).translate(0,.4,0),new T.MeshLambertMaterial({color:'#b9bec3'}));this.rod.position.set(-.64,.83,1.93);bay.add(this.rod);
-    // direksiyon, gösterge, iç dikiz aynası
-    const w=this.wheel=new T.Group();w.position.set(.36,.85,.46);w.rotation.x=.42;root.add(w);const wm=new T.Mesh(M.wheel,mat({ex:false,snow:0}));w.add(wm);this.hands=new T.Mesh(M.hands,wm.material);wm.add(this.hands);
-    this.screenTex=new T.CanvasTexture(document.getElementById('gauge'));this.screenTex.colorSpace=T.SRGBColorSpace;const s=this.screen=new T.Mesh(new T.PlaneGeometry(.33,.211),new T.MeshBasicMaterial({map:this.screenTex,transparent:true}));s.position.set(.36,1.02,.6);s.rotation.set(-.2,Math.PI,0,'YXZ');root.add(s);
-    this.mirror=new T.WebGLRenderTarget(512,146);const fr=new T.Mesh(new T.BoxGeometry(.32,.1,.02),new T.MeshLambertMaterial({color:'#1d1a19'}));fr.position.set(0,1.262,.285);const mm=this.mirrorMesh=new T.Mesh(new T.PlaneGeometry(.3,.086),new T.MeshBasicMaterial({map:this.mirror.texture,side:T.DoubleSide}));mm.position.set(0,1.262,.27);mm.rotation.y=Math.PI;mm.scale.x=-1;root.add(fr,mm);
+    const rg=new T.CylinderGeometry(.007,.007,.82,6).translate(0,.41,0),rm=new T.MeshLambertMaterial({color:'#b9bec3'});this.ownG.push(rg);this.ownM.push(rm);this.rod=new T.Mesh(rg,rm);this.rod.position.set(-.64,.83,1.93);bay.add(this.rod);
+    // direksiyon, gösterge, iç dikiz aynası (uzak arkadaş arabasında ayna/gösterge dokusu açılmaz)
+    const w=this.wheel=new T.Group();w.position.set(.36,.85,.46);w.rotation.x=.42;root.add(w);const wmat=mat({ex:false,snow:0});this.ownM.push(wmat);const wm=new T.Mesh(M.wheel,wmat);w.add(wm);this.hands=new T.Mesh(M.hands,wmat);wm.add(this.hands);
+    if(!g.remote){
+      this.screenTex=new T.CanvasTexture(document.getElementById('gauge'));this.screenTex.colorSpace=T.SRGBColorSpace;const sg=new T.PlaneGeometry(.33,.211),smat=new T.MeshBasicMaterial({map:this.screenTex,transparent:true});this.ownG.push(sg);this.ownM.push(smat);const s=this.screen=new T.Mesh(sg,smat);s.position.set(.36,1.02,.6);s.rotation.set(-.2,Math.PI,0,'YXZ');root.add(s);
+      this.mirror=new T.WebGLRenderTarget(512,146);const fg=new T.BoxGeometry(.32,.1,.02),fmat=new T.MeshLambertMaterial({color:'#1d1a19'}),mg=new T.PlaneGeometry(.3,.086),mmat=new T.MeshBasicMaterial({map:this.mirror.texture,side:T.DoubleSide});this.ownG.push(fg,mg);this.ownM.push(fmat,mmat);const fr=new T.Mesh(fg,fmat);fr.position.set(0,1.262,.285);const mm=this.mirrorMesh=new T.Mesh(mg,mmat);mm.position.set(0,1.262,.27);mm.rotation.y=Math.PI;mm.scale.x=-1;root.add(fr,mm);
+    }else{this.screen={visible:false};this.mirrorMesh={visible:false}}
     // silecekler: mil ön camın alt kenarında, y ekseni cam boyunca yukarı
-    this.wipers=[.52,-.08].map(x=>{const p=new T.Group(),a=new T.Group(),k=new Geo();k.box(0,-.012,.012,.03,.03,.02,'#17181a');k.box(0,0,.022,.014,.36,.008,'#1d1f22');k.box(0,.11,.004,.011,.46,.012,'#0c0d0e');k.box(0,.11,.016,.006,.46,.006,'#33373b');const m=new T.Mesh(k.build(),mat({snow:0}));m.castShadow=false;a.add(m);p.add(a);p.position.set(x,.935,.985);p.rotation.x=-.976;root.add(p);return a});
+    const wpm=mat({snow:0});this.ownM.push(wpm);this.wipers=[.52,-.08].map(x=>{const p=new T.Group(),a=new T.Group(),k=new Geo();k.box(0,-.012,.012,.03,.03,.02,'#17181a');k.box(0,0,.022,.014,.36,.008,'#1d1f22');k.box(0,.11,.004,.011,.46,.012,'#0c0d0e');k.box(0,.11,.016,.006,.46,.006,'#33373b');const bg=k.build();this.ownG.push(bg);const m=new T.Mesh(bg,wpm);m.castShadow=false;a.add(m);p.add(a);p.position.set(x,.935,.985);p.rotation.x=-.976;root.add(p);return a});
     this.ww={t:0,on:false,n:0};
-    this.pile=new Pile(g);this.setCockpit(false);this.update(0)}
+    this.pile=g.remote?{shed(){},update(){}}:new Pile(g);this.setCockpit(false);g.remote?this.kapak(0):this.update(0)}
   // yağmurda ya da karda kendiliğinden çalışır, hız ve yağışla sıklaşır; n: elle istenen geçiş sayısı
   wipe(n=2){this.ww.n=Math.max(this.ww.n,n)}
   sweep(dt){const w=this.ww,g=this.g,s=g.sky?.w||{},c=g.car,q=U.uWipe.value,want=Math.max(s.rain||0,(s.snow||0)*.7)>.12&&!c?.road?.tun&&/drive|yolcu/.test(g.walk?.mode||'drive')&&c?.hp>0,D=1.05,P=Math.max(D+.02,lerp(4.2,D,clamp((s.rain||0)*.8+(s.snow||0)*.35+(c?.v||0)*.008)));
     if(!w.on&&(want||w.n)){w.on=true;w.t=0;w.per=99;this.swish()}
-    if(w.on){const t0=w.t;w.t+=dt;if(t0<D/2&&w.t>=D/2)this.swish();if(t0<D&&w.t>=D){if(w.n)w.n--;if(g.care&&s.rain>.2)g.care.dirt*=.8}if(w.t>=Math.max(D,w.n?0:P)){if(want||w.n){w.t%=.05;w.per=P;this.swish()}else if(w.t>=4)w.on=false}}
+    if(w.on){const t0=w.t;w.t+=dt;if(t0<D/2&&w.t>=D/2)this.swish();if(t0<D&&w.t>=D){if(w.n)w.n--;if(g.care&&s.rain>.2)g.care.dirt*=.8}const per=Math.max(D,w.n?0:P);if(w.t>=per){if(want||w.n){w.t=Math.min(D*.5,Math.max(0,w.t-per));w.per=per;this.swish()}else if(w.t>=Math.max(4,D+2.6))w.on=false}}
     const n=w.on&&w.t<D?.5-.5*Math.cos(w.t/D*6.2832):0;this.wipers.forEach(a=>a.rotation.z=1.5108-1.54*n);q.set(w.t,w.per||99,D,w.on?1:0)}
   swish(){this.g.audio?.play?.('wiper',this.cockpit?.42:.14)}
   setPlate(text){const m=this.plateMat;m.map?.dispose();m.map=m.emissiveMap=plateTex(text||'34 LWH 07');m.needsUpdate=true}
@@ -245,22 +247,25 @@ export class Rig{
   kapak(dt){const P=this.parts;
     for(const k in P){const p=P[k],[ax,a,kk,cc]=SW[k];if(dt)for(let n=Math.ceil(dt/.012),h=Math.min(dt,.1)/n;n--;){p.vel+=((p.to-p.v)*kk-p.vel*cc)*h;p.v+=p.vel*h;if(p.v<=.004&&!p.to){if(!p.rest&&k!=='sunroof')this.play(this.snd(k)+'_close');p.rest=true;p.v=p.vel=0}}
       if(ax==='z'){const t=clamp(p.v/.12);p.grp.position.set(0,t*.03,-a*clamp((p.v-.1)/.9))}else p.grp.rotation[ax]=a*p.v}
-    this.bay.visible=P.hood.v>0;this.boot.visible=P.trunk.v>0}
+    this.bay.visible=P.hood.v>0;this.boot.visible=P.trunk.v>0;
+    // destek çubuğu: kapalıyken panelde yatar, açılınca esnemeden (sabit boyda) kaput yuvasına dayanır
+    if(this.bay.visible){const v=clamp(P.hood.v,0,1.02),th=-SW.hood[1]*v,D=.78,tip=V(-.6,.93+D*Math.sin(th)-.05*Math.cos(th),1.02+D*Math.cos(th)+.05*Math.sin(th)).sub(this.rod.position),k=clamp((v-.55)/.4);this.rod.scale.y=1;this.rod.quaternion.setFromUnitVectors(V(0,1,0),V(1,.02,0).normalize().lerp(tip.normalize(),k).normalize())}}
   // açık parçalar tek sayıda, bit bit (oda.js)
   get acik(){return Object.values(this.parts).reduce((a,p,i)=>a|(p.to>.5?1<<i:0),0)}
   ac(q){Object.keys(this.parts).forEach((k,i)=>this.set(k,q>>i&1))}
   update(dt){const g=this.g,c=g.car,P=this.parts;this.sweep(dt);this.pile.update(dt,this.ww.on&&this.ww.t<1.05);
-    {const z=this.wheel.children[0].rotation.z;this.hands.rotation.z=clamp(z,-.6,.6)-z} // çok dönünce eller simitte kayar
-    U.uDirt.value=g.care?.dirt||0;this.kapak(dt);if(!this.bay.visible)return;
-    const on=c&&c.rpm>400&&c.hp>0&&c.fuel>0&&(g.walk?.mode||'drive')==='drive';this.fs=lerp(this.fs||0,on?14:0,Math.min(1,dt*2));this.fan.rotation.z+=this.fs*dt; // motor durunca pervane yavaşlayarak durur
-    const F=g.care||{},lv=(m,v)=>{m.scale.y=.012+.185*clamp(v??.8)};lv(this.cool,F.coolant);lv(this.wash,F.washer);
-    // destek çubuğu: kapalıyken panelde yatar, açılınca kaputa dayanır
-    const th=-SW.hood[1]*P.hood.v,D=.78,tip=V(-.6,.93+D*Math.sin(th)-.05*Math.cos(th),1.02+D*Math.cos(th)+.05*Math.sin(th)).sub(this.rod.position),k=clamp((P.hood.v-.55)/.4);this.rod.scale.y=lerp(1,tip.length()/.8,k);this.rod.quaternion.setFromUnitVectors(V(0,1,0),V(1,.02,0).normalize().lerp(tip.normalize(),k).normalize())}
+    // direksiyon ve eller aynı karede güncellenir (1 kare gecikme ve sınır aşımı olmaz)
+    if(c&&dt>0)this.wheel.children[0].rotation.z=damp(this.wheel.children[0].rotation.z,-(c.steer||0)*7,16,dt);
+    {const z=this.wheel.children[0].rotation.z;this.hands.rotation.z=clamp(z,-.6,.6)-z}
+    U.uDirt.value=g.care?.dirt||0;this.kapak(dt);
+    const on=c&&c.rpm>400&&c.hp>0&&c.fuel>0&&(g.walk?.mode||'drive')==='drive';this.fs=damp(this.fs||0,on?14:0,2,dt);if(!this.bay.visible)return;
+    this.fan.rotation.z+=this.fs*dt; // motor durunca pervane yavaşlayarak durur
+    const F=g.care||{},lv=(m,v)=>{m.scale.y=.012+.185*clamp(v??.8)};lv(this.cool,F.coolant);lv(this.wash,F.washer)}
   // --- hasar: çarpma noktasındaki sac içeri göçer (kapaklar dahil) ---
   dent(lx,ly,lz,dx,dz,k){this.pile.shed(.35+k*.5);const c=this.g.car,R=.45+k*.75;for(const m of this.dm){const s=m.g.boundingSphere;if(Math.hypot(s.center.x-lx,(s.center.y-ly)*.8,s.center.z-lz)<s.radius+R)crumple(m.g,m.b[0],lx,ly,lz,dx,dz,k)}(c.dents=c.dents||[]).push([lx,ly,lz,dx,dz,k].map(v=>+v.toFixed(2)));if(c.dents.length>14)c.dents.shift()}
   restore(l){for(const d of[...l||[]])this.dent(...d)}
   fix(){for(const m of this.dm)['position','color','normal'].forEach((k,i)=>{const a=m.g.attributes[k];a.array.set(m.b[i]);a.needsUpdate=true});if(this.g.car)this.g.car.dents=[]}
-  dispose(){for(const m of this.dm)m.g.dispose();this.mirror.dispose();this.plateMat.map.dispose();this.plateMat.dispose();this.screenTex.dispose();this.extMat.dispose();this.snowMat.dispose();this.intMat.dispose();this.root.removeFromParent()}
+  dispose(){for(const m of this.dm)m.g.dispose();for(const g of this.ownG)g.dispose();for(const m of this.ownM)m.dispose();this.mirror?.dispose();this.plateMat.map?.dispose();this.plateMat.dispose();this.screenTex?.dispose();this.extMat.dispose();this.snowMat.dispose();this.intMat.dispose();this.gm?.dispose();this.root.removeFromParent()}
   save(){return Object.keys(this.parts).filter(k=>this.isOpen(k))}
   load(d){for(const k of d||[])if(this.parts[k])Object.assign(this.parts[k],{v:1,to:1,rest:false});this.update(0)}
   spots(){const g=this.g,P=this.parts,has=l=>l.includes(g.walk?.held?.id)&&g.walk.held.id;

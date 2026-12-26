@@ -246,13 +246,13 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         ${ex&&lamp?`if(vEx>14.5)diffuseColor.rgb=vec3(.03,.046,.04);else if(vEx>4.5&&vEx<5.5){diffuseColor.rgb*=uPaint;
         #ifndef LITE
         if(dist<45.&&vL.z<.72){vec4 nz=texture2D(uN,vL.xy*.9);dust=smoothstep(.72,.2,vL.z)*(.12+.6*nz.b*nz.g)*(1.-.5*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.165,.125),dust);}
-        if(dist<12.){vec4 pc=pbr(vL.xy*3.2,4.);flk=smoothstep(.65,.95,texture2D(uN,vL.xy*4.).r)*(1.-dust);float cf=smoothstep(12.,2.,dist);wN=pertN(wN,(pc.xy-.5)*2.,.045*cf);if(uWet>.05){vec3 rq=drops(vL.xy+vec2(0.,-uTime*.01),uWet*(1.-uSnow)*.55*cf);wN=pertN(wN,rq.xy*rq.z,.18);}normal=normalize((viewMatrix*vec4(wN,0.)).xyz);}
-        pbrR=mix(mix(.21,.14,uWet*(1.-uSnow)),.8,dust);pbrM=mix(.26,.04,dust);
+        if(dist<12.){vec4 pc=pbr(vL.xy*3.2,4.);flk=smoothstep(.65,.95,texture2D(uN,vL.xy*4.).r)*(1.-dust);float cf=smoothstep(12.,2.,dist);wN=pertN(wN,(pc.xy-.5)*2.,.045*cf);if(uWet>.05){vec3 rq=drops(vL.xy+vec2(0.,-uTime*.01),uWet*(1.-uSnow)*.5*cf);wN=pertN(wN,rq.xy*rq.z,.11);}normal=normalize((viewMatrix*vec4(wN,0.)).xyz);}
+        pbrR=mix(mix(.26,.21,uWet*(1.-uSnow)),.8,dust);pbrM=mix(.14,.03,dust);
         #endif
         }`:ex?'if(vEx>14.5)diffuseColor.rgb=vec3(.03,.046,.04);':''}
         ${ex?'if(vEx>11.5&&vEx<12.5)diffuseColor.rgb=mix(vec3(.02,.028,.035),diffuseColor.rgb,uNight);':''}
         #ifndef LITE
-        ${ex?`if(vEx>10.5&&vEx<11.5){pbrR=.09;pbrM=.96;}
+        ${ex?`if(vEx>10.5&&vEx<11.5){pbrR=.18;pbrM=.90;}
         else if((vEx>9.5&&vEx<10.5)||vEx>14.5||(vEx>11.5&&vEx<12.5)){pbrR=.10;pbrM=.06;}
         else if((vEx>.5&&vEx<4.5)||(vEx>8.5&&vEx<9.5)){pbrR=.28;pbrM=.06;}
         ${intGrain?`else if(dist<12.){vec4 pl=pbr(vO.xz*6.+vO.xy*4.,4.);pbrR=mix(.68,.88,pl.b);pbrAO*=mix(1.,pl.a,.32);}`:''}`:''}
@@ -289,7 +289,7 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         #endif
         #endif`)
       .replace('#include <opaque_fragment>',(ex||wet||isRoad?`{vec3 vv=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz),rr=reflect(-vv,wN);float nv=clamp(dot(wN,vv),0.,1.),fr=pow(1.-nv,5.),k=0.,sh=0.;
-        ${ex?`if(vEx>4.5&&vEx<5.5){k=(.04+.54*fr)*(1.-dust)*mix(1.,1.25,uWet*(1.-uSnow));sh=1.-dust;outgoingLight*=.9+.18*nv;outgoingLight+=diffuseColor.rgb*uSC*flk*pow(max(dot(rr,uSun),0.),6.)*1.5*(1.-uNight)*uEnv;}
+        ${ex?`if(vEx>4.5&&vEx<5.5){k=(.04+.54*fr)*(1.-dust)*mix(1.,1.18,uWet*(1.-uSnow));sh=1.-dust;outgoingLight*=.92+.18*nv;outgoingLight+=diffuseColor.rgb*uSC*flk*pow(max(dot(rr,uSun),0.),6.)*1.5*(1.-uNight)*uEnv;}
         else if((vEx>9.5&&vEx<10.5)||vEx>14.5||(vEx>11.5&&vEx<12.5)){k=.11+.78*fr;sh=1.;${det==='stat'?'rr=normalize(rr+(texture2D(uN,vec2(vW.x+vW.z,vW.y)*.21).gbr-.5)*vec3(.12,.1,.12));':''}}
         else if(vEx>10.5&&vEx<11.5){k=mix(.68+.28*fr,.22+.32*fr,float(${std?1:0}));sh=1.;}
         else if((vEx>.5&&vEx<4.5)||(vEx>8.5&&vEx<9.5)){k=.12+.45*fr;sh=.6;}

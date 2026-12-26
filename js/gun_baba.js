@@ -64,7 +64,7 @@ function koniler(d,dt){const c=d.g.car,b=KL.b;if(Math.hypot(c.x-A.x,c.z-A.z)>60)
 function zincirler(s){ZN.forEach((m,i)=>{m.visible=s[i]>0;m.geometry.setDrawRange(0,s[i]>1?Infinity:Math.floor(m.geometry.attributes.position.count*.55/36)*36)})}
 const zemin=d=>{const c=d.g.car;d.tutus=Math.hypot(c.x-A.x,c.z-A.z)<56?d.data.zincir?.88:.36:1};
 // her karede: koni, zincir dönüşü ve şıkırtısı, arsanın kaygan zemini
-function arsada(d,dt){zemin(d);koniler(d,dt);if(!d.data.zincir)return;const c=d.g.car,a=clamp(c.vf/.33,-19,19)*dt;for(const m of ZN)m.rotation.x+=a;if(c.v>1&&(K.sik=(K.sik||0)-Math.abs(a))<0){K.sik=1.3;ses(d,'coin',.05,0,.7)}}
+function arsada(d,dt){zemin(d);koniler(d,dt);if(!d.data.zincir)return;const c=d.g.car,a=clamp(c.vf/.33,-19,19)*dt;ZN.forEach((m,i)=>{m.rotation.x+=a;const dy=c.wy?clamp(c.wy[i+2]-c.y,-.12,.12)*.6:0;m.position.y=.33+dy});if(c.v>1&&(K.sik=(K.sik||0)-Math.abs(a))<0){K.sik=1.3;ses(d,'coin',.05,0,.7)}}
 // --- fren denemesi: başa dizil, hızlan, çizgide bas. Sonuç: 30 km/s hızdan durma mesafesi (m) ve çizgiyi ne kadar geçtiği ---
 function fren(d,dt,son){const c=d.g.car,f=K.f||={st:0,n:0,t:0},x=c.x-A.x,z=c.z-A.z,basa=()=>{Object.assign(f,{st:0,h:0,t:0,u:0});f.n++};f.t+=dt;
   if(f.st===0){if(!f.h){f.h=1;d.hedefle({...L(BAS,FZ),r:6,ad:'Pist başı'})}

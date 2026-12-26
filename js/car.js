@@ -62,13 +62,17 @@ export class Car{
     if(this.fuel>0&&this.hp>0)this.fuel=Math.max(0,this.fuel-(Math.abs(vf)*dt*.00148*(.55+.75*this.thr)+dt*.0006));
     this.fwdRoad=this.vx*Math.sin(p.h)+this.vz*Math.cos(p.h);
   }
-  pose(dt,road){ // zemin ve gövde salınımı (kare başına)
+  pose(dt,road,pasif){ // zemin ve gövde salınımı (düşük kare hızında titremesin diye alt adımlı)
     const F=[Math.sin(this.h),Math.cos(this.h)],l=[F[1],-F[0]],gy=(a,b)=>{const x=this.x+F[0]*a+l[0]*b,z=this.z+F[1]*a+l[1]*b,q=road.project(x,z,this.s,8);return groundY(road,x,z,q)};
-    const fl=gy(A,.75),fr=gy(A,-.75),rl=gy(-B,.75),rr=gy(-B,-.75);this.wy=[fl,fr,rl,rr];const y=(fl+fr+rl+rr)/4;
-    this.vy+=((y-this.y)*190-this.vy*22)*dt;this.y+=this.vy*dt;if(Math.abs(this.y-y)>.5){this.y=lerp(this.y,y,.5);this.vy=0}
+    const fl=gy(A,.75),fr=gy(A,-.75),rl=gy(-B,.75),rr=gy(-B,-.75);this.wy=[fl,fr,rl,rr];if(dt<=0||pasif)return;const y=(fl+fr+rl+rr)/4;
     this.gp=damp(this.gp,Math.atan2((rl+rr)/2-(fl+fr)/2,LW),14,dt);this.gr=damp(this.gr,Math.atan2((fl+rl)/2-(fr+rr)/2,1.5),14,dt);
     const surf=Math.max(this.road?.dirt||0,(this.road?.cob||0)*.7),bump=surf&&!this.off?Math.sin(this.spin*2.1)*Math.sin(this.spin*.37+1)*.009*surf*clamp(this.v/6):this.off?Math.sin(this.x*3.1+this.z*2.3)*.012*clamp(this.v/8):0,vib=(this.care?.fx.vib||0)*Math.sin(this.spin)*.02*clamp(this.v/8); // inik lastik titretir
-    this.pv+=((-this.ax*.0052-this.pitch)*95-this.pv*6)*dt;this.pitch+=this.pv*dt+(bump+vib)*dt*8;this.rv+=((this.ay*.0085-this.roll)*95-this.rv*9)*dt;this.roll+=this.rv*dt+vib*dt*8;
+    for(let n=Math.max(1,Math.ceil(dt/.012)),h=Math.min(dt,.1)/n;n--;){
+      this.vy+=((y-this.y)*190-this.vy*22)*h;this.y+=this.vy*h;
+      this.pv+=((-this.ax*.0052-this.pitch)*95-this.pv*6)*h;this.pitch+=this.pv*h+(bump+vib)*h*8;
+      this.rv+=((this.ay*.0085-this.roll)*95-this.rv*9)*h;this.roll+=this.rv*h+vib*h*8;
+    }
+    if(Math.abs(this.y-y)>.5){this.y=lerp(this.y,y,.5);this.vy=0}
   }
 }
 // --- yönlü kutu çarpışması: kutu {x,z,h,hw,hl}; daire {x,z,r} ---

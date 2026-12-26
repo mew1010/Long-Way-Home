@@ -58,6 +58,7 @@ export class Start{
     this.foot=w.active&&w.mode!=='yolcu';this.lot=g.road.stops[0]?.type==='parking'&&Math.abs(c.s-LOT)<44&&c.d>c.road.hr;if(w.mode==='out'){this.walked+=(w.sp||0)*dt;const p=g.carG.worldToLocal(g.cam.position.clone());this.door=p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9}else this.door=false;
     if(this.disari||this.cvp)this.vardi();this.sit=this.foot?0:this.sit+dt;if(!this.foot&&!this.lot&&c.v>4)this.road+=dt;this.gate();
     if(!this.old&&g.opt.tut&&(this.wait2-=dt)<=0&&!g.phone.big){const h=TUT.find(h=>!this.seen.has(h[0])&&!(touch.on&&!h[4])&&h[5](this));if(h)return this.show(h)}
+    if(this.beepT>0&&(this.beepT-=dt)<=0){this.beepT=0;c.haz=false}
     this.hide-=dt;if(this.sw>0&&(this.sw-=dt)<=0){this.nx=this.step==='cik'||this.step==='korna';this.step=''}if(!((this.f=(this.f||0)+1)%6))this.goal()}
   goal(){const g=this.g,c=g.car,W=g.walk;let k='',D=null;if(W.mode==='yolcu')k='yol';else
     if(this.lot&&this.foot){const dx=c.x-W.x,dz=c.z-W.z;D=Math.hypot(dx,dz);k=D<4.5?'bin':'yuru';this.turn=wrapPi(Math.atan2(dx,dz)-W.yaw)}
@@ -67,8 +68,8 @@ export class Start{
     const e=$('goal');if(k!==this.step&&!(this.sw>0)){if(this.step&&this.step!=='yol'&&k){e.classList.add('ok');this.sw=1.2;g.audio?.play('tick',.5);if(k==='yol')g.audio?.chime()}
       else{this.step=k;this.nx=false;e.className='';if(k){void e.offsetWidth;e.className='on';$('gT').textContent=GOAL[k][0];$('gK').replaceChildren(...(touch.on?[]:keys(GOAL[k][1])));if(k==='yol')this.hide=16}}}
     const y=this.step==='yuru'&&D!==null;$('gD').textContent=y?Math.round(D)+' m':'';$('gA').style.display=y?'':'none';if(D!==null)$('gA').style.transform=`rotate(${-this.turn}rad)`;
-    // arabaya yaklaşınca kilit açılır: dörtlüler iki kez yanar
-    if(D!==null&&D<11&&!this.beep){this.beep=1;c.haz=true;g.audio?.play('tock',.6);setTimeout(()=>{c.haz=false},1500)}}
+    // arabaya yaklaşınca kilit açılır: dörtlüler iki kez yanar (oyun zamanıyla: duraklatmada bozulmaz)
+    if(D!==null&&D<11&&!this.beep){this.beep=1;c.haz=true;this.beepT=1.5;g.audio?.play('tock',.6)}}
 }
 // fare imleç kilidindeyken düğmeye basılamaz: tık, Tamam yerine geçer. Fare hareketi ve sağ tık da şeritten düşer
 addEventListener('pointerdown',e=>{const s=window.G?.start;if(!s)return;if(s.hold&&document.pointerLockElement){e.stopPropagation();s.ok()}else if(e.button!==1&&!s.g.walk.active)s.use('SAG')},true);

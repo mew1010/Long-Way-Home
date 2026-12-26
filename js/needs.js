@@ -80,7 +80,8 @@ export class Needs{
     if(j.go>0){j.go-=dt;if(j.go<2.5)l.driver.m.visible=false;return}
     if(j.gone)return;const ah=(s,d)=>{const x=e.dir*(s-j.s);return x>-14&&x<c.v.L+9+j.v*2&&Math.abs(d-c.d)<2.2};
     const P=this.pos(),walk=g.walk?.active,pp=walk&&g.road.project(P.x,P.z,g.car.s),block=g.traffic.v.some(v=>ah(v.s,v.d))||e.dir*(g.car.s-j.s)>0&&ah(g.car.s,g.car.d)||pp&&e.dir*(pp.s-j.s)>-1&&ah(pp.s,pp.d);
-    if(!e.cleared){if(block)return;this.clear(l)}j.v=clamp(j.v+(block?-7:2.4)*dt,0,21);j.s+=e.dir*j.v*dt;j.sp=(j.sp||0)+j.v*dt;const p=g.road.pose(j.s,c.d,{});c.m.position.set(p.x-l.grp.position.x,p.y,p.z-l.grp.position.z);c.m.rotation.y=p.h+(e.dir>0?0:Math.PI);
+    if(!e.cleared){if(block)return;this.clear(l)}j.v=clamp(j.v+(block?-7:2.4)*dt,0,21);j.s+=e.dir*j.v*dt;j.sp=(j.sp||0)+j.v*dt;const p=g.road.pose(j.s,c.d,{});c.m.position.set(p.x-l.grp.position.x,p.y,p.z-l.grp.position.z);c.m.rotation.set(-Math.atan((p.g||0)*e.dir),p.h+(e.dir>0?0:Math.PI),0,'YXZ');
+    if(c.ws)for(const[h,r]of c.ws)h.rotation.x=j.sp/r%6.2832;
     c.m.material.userData.uLamp.value.set(g.car.lights?.9:.1,j.v<.1?1:.1,0,0);if(Math.abs(j.s-c.s)>420){j.gone=true;c.m.visible=false}}
   obstacles(l,out){const g=this.g,e=l.e;
     if(l.trunk&&!e.cleared){const m=l.tree;out.push(this.hold('tree'+e.id,V(l.trunk.x,l.trunk.y+.6,l.trunk.z),'Dalları kır, ağacı kenara çek (basılı tut)',7,l,'pull',()=>{this.clear(l);g.toast('Yol açıldı.',3);g.quests?.on('act','clear')},(k,dt)=>{const r=l.ry??=m.rotation.y;m.rotation.y=r+smooth(0,1,k)*1.35;if((l.snd=(l.snd||0)-dt)<0){l.snd=.7;g.audio.play('step_grass_'+(1+(Math.random()*3|0)),.8)}}))}
@@ -97,9 +98,10 @@ export class Needs{
   dogTick(dt,st){const g=this.g;if(!st||st.type!=='rest'){if(this.dog)this.dog.o.visible=false;return}const q=this.dog||(this.dog=dogMesh()),k=st.s0|0;if(q.k!==k){q.k=k;q.p=this.at(st,'benchPos',5);q.home=q.p.clone();q.h=0;q.w=0;q.eat=0;q.to=q.p.clone()}
     if(q.o.parent!==g.scene)g.scene.add(q.o);q.o.visible=true;const P=this.pos(),walk=g.walk?.active,d=Math.hypot(P.x-q.p.x,P.z-q.p.z),fol=walk&&d<13&&near(P,q.home,26);q.w-=dt;q.eat=Math.max(0,q.eat-dt);
     if(fol)q.to.set(P.x,0,P.z);else if(q.w<0){q.w=4+Math.random()*6;q.to.set(q.home.x+(Math.random()-.5)*5,0,q.home.z+(Math.random()-.5)*5)}
-    const dx=q.to.x-q.p.x,dz=q.to.z-q.p.z,D=Math.hypot(dx,dz),v=q.eat>0||D<(fol?1.7:.3)?0:fol?Math.min(2.6,D):.8;if(D>.3&&!q.eat)q.h+=Math.atan2(Math.sin(Math.atan2(dx,dz)-q.h),Math.cos(Math.atan2(dx,dz)-q.h))*Math.min(1,dt*5);
+    const dx=q.to.x-q.p.x,dz=q.to.z-q.p.z,D=Math.hypot(dx,dz),v=q.eat>0||D<(fol?1.7:.3)?0:fol?Math.min(2.6,D):.8;if(D>.3&&!q.eat)q.h+=Math.atan2(Math.sin(Math.atan2(dx,dz)-q.h),Math.cos(Math.atan2(dx,dz)-q.h))*(1-Math.exp(-5*dt));
     q.p.x+=Math.sin(q.h)*v*dt;q.p.z+=Math.cos(q.h)*v*dt;const r=g.road.project(q.p.x,q.p.z,st.s0+40);q.p.y=groundY(g.road,q.p.x,q.p.z,r);q.ph=(q.ph||0)+v*dt*7;
-    q.o.position.copy(q.p);q.o.rotation.y=q.h;q.legs.forEach((l,i)=>{l.rotation.x=v?Math.sin(q.ph+(i===0||i===3?0:Math.PI))*.55:0});q.kap.visible=q.eat>0;q.tail.rotation.z=Math.sin(this.t*(fol?14:5))*(fol?.6:.2);q.head.rotation.x=damp(q.head.rotation.x,q.eat?1.1+Math.sin(this.t*9)*.12:fol&&!v?-.3:0,6,dt);q.head.position.y=.6-Math.max(0,q.head.rotation.x)*.22}
+    q.tailPh=(q.tailPh||0)+(fol?14:5)*dt;q.tailA=damp(q.tailA??.2,fol?.6:.2,7,dt);
+    q.o.position.copy(q.p);q.o.rotation.y=q.h;q.legs.forEach((l,i)=>{l.rotation.x=v?Math.sin(q.ph+(i===0||i===3?0:Math.PI))*.55:0});q.kap.visible=q.eat>0;q.tail.rotation.z=Math.sin(q.tailPh)*q.tailA;q.head.rotation.x=damp(q.head.rotation.x,q.eat?1.1+Math.sin(this.t*9)*.12:fol&&!v?-.3:0,6,dt);q.head.position.y=.6-Math.max(0,q.head.rotation.x)*.22}
   // --- sözleşme ---
   spots(){const g=this.g,out=[],P=this.pos();
     for(const l of g.world.live.values())if(near(P,{x:l.grp.position.x,z:l.grp.position.z},70)){if(l.e.type==='breakdown')this.help(l,out);else this.obstacles(l,out)}

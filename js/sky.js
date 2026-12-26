@@ -64,7 +64,7 @@ export class Sky{
     this.rain=mk(false);this.snow=mk(true);this.snow2=mk(true,20,12);this.fr=V(0,0,0);this.fs=V(0,0,0);this.f2=V(0,0,0)}
   set(type,now){this.type=type;this.left=this.r.range(130,260);this.amp=this.r.range(.4,1);if(now){Object.assign(this.w,this.goal());this.wet=this.w.rain>.3?1:0;this.cover=this.w.snow>.3?1:0}}
   goal(){return{clear:{rain:0,snow:0,fog:0,cloud:.42},cloudy:{rain:0,snow:0,fog:.08,cloud:.78},rain:{rain:this.amp,snow:0,fog:.25,cloud:1},snow:{rain:0,snow:1,fog:.32,cloud:.95},fog:{rain:0,snow:0,fog:1,cloud:.8}}[this.type]}
-  update(dt,cam,car,tun,opt){
+  update(dt,cam,car,tun,opt,vel){
     const f=opt.time;if(this.saat)this.t=(this.t+dt*this.saat/86400)%1;else if(f==='cycle'){const h=this.t*24;this.t=(this.t+dt/(this.trip||2500)/24/(h>=20||h<4?.045:h<6?.1:.129))%1}else this.t=damp(this.t,{day:.42,dusk:.725,night:.97}[f],2,dt);
     const ow=this.hava||opt.weather;if(ow==='auto'){if((this.left-=dt)<0)this.set(this.type!=='clear'&&this.r.chance(.45)?'clear':this.r.pick(this.cold?['snow','snow','cloudy','fog','clear']:['rain','rain','rain','cloudy','cloudy','fog']))}else if(this.type!==ow)this.set(ow);
     const g=this.goal(),w=this.w;for(const k in g)w[k]+=clamp(g[k]-w[k],-dt/14,dt/14);this.wet=clamp(this.wet+(w.rain>.25?dt/18:-dt/50));this.cover=clamp(this.cover+(w.snow>.25?dt/35:-dt/45));
@@ -72,16 +72,16 @@ export class Sky{
     const a=(this.t-.25)*Math.PI*2,e=Math.sin(a)-.16,hz=Math.cos(a);let i=0;while(i<K.length-2&&e>K[i+1][0])i++;const A=K[i],B=K[i+1],u=clamp((e-A[0])/(B[0]-A[0]));
     const night=smooth(.08,-.16,e)||clamp((.08-e)/.24);U.uNight.value=night*night*(3-2*night);const n=U.uNight.value,grey=smooth(.55,1,w.cloud);
     this.top.copy(A[1]).lerp(B[1],u);this.hor.copy(A[2]).lerp(B[2],u);const gm=new T.Color().setScalar(lerp(.52,.014,n)),gt=new T.Color().setScalar(lerp(.32,.007,n)).multiply(new T.Color(.9,1,1.15));this.hor.lerp(gm,grey*.72);this.top.lerp(gt,grey*.72);
-    this.dir.set(.38,e,-hz*.92).normalize();const L=this.dir.clone();{const m=this.mh??0;this.ma=this.ma===undefined?m:this.ma+Math.atan2(Math.sin(m-this.ma),Math.cos(m-this.ma))*Math.min(1,dt*.12);this.moon.set(Math.sin(this.ma-.2),.3,Math.cos(this.ma-.2)).normalize()}if(e<.02)L.copy(this.moon).setY(.6).normalize();L.y=Math.max(L.y,.16);L.normalize();
-    // PMREM IBL ortam ışığı sağladığı için orta/yüksek kalitede hemi dengelenir (gece karanlık, gündüz kar patlamaz)
-    const hMul=FX.lite?1.35:lerp(.92,.62,n);
-    this.sun.color.copy(A[3]).lerp(B[3],u);this.sun.intensity=lerp(A[4],B[4],u)*(1-grey*lerp(.72,.94,n))*(tun?.05:1);this.hemi.intensity=hMul*lerp(A[5],B[5],u)*(1+grey*.22)*(tun?.55:1);this.hemi.color.copy(this.top).lerp(new T.Color('#fff'),lerp(.42,.18,n));this.hemi.groundColor.set('#8d8a6a').lerp(new T.Color('#1d2434'),n);
+    this.dir.set(.38,e,-hz*.92).normalize();const L=this.dir.clone();{const m=this.mh??0;this.ma=this.ma===undefined?m:this.ma+Math.atan2(Math.sin(m-this.ma),Math.cos(m-this.ma))*(1-Math.exp(-.12*dt));this.moon.set(Math.sin(this.ma-.2),.3,Math.cos(this.ma-.2)).normalize()}if(e<.02)L.copy(this.moon).setY(.6).normalize();L.y=Math.max(L.y,.16);L.normalize();
+    // PMREM IBL + gerçekçi gece okunurluğu: kapalı/yağmurlu gecede ay yön ışığı sıfırlanır (bagajda parlak leke yapmaz), hemi araba silüetini korur
+    const ovc=clamp(Math.max(grey,w.rain*1.2,w.fog*.9),0,1),hMul=FX.lite?1.35:lerp(.94,1.32,n);
+    this.sun.color.copy(A[3]).lerp(B[3],u);this.sun.intensity=lerp(A[4],B[4],u)*(1-ovc*lerp(.72,1,n))*(tun?.05:1);this.hemi.intensity=hMul*lerp(A[5],B[5],u)*(1+grey*.24)*(tun?.55:1);this.hemi.color.copy(this.top).lerp(new T.Color('#e2ebff'),lerp(.42,.40,n));this.hemi.groundColor.set('#8d8a6a').lerp(new T.Color('#2c354a'),n);
     const c=car,ah=this.q.lite?20:28;this.sun.target.position.set(c.x+Math.sin(c.h)*ah,c.y,c.z+Math.cos(c.h)*ah);const tx=2*(this.sr||60)/(this.q.shadow||1);this.sun.target.position.x=Math.round(this.sun.target.position.x/tx)*tx;this.sun.target.position.z=Math.round(this.sun.target.position.z/tx)*tx;this.sun.position.copy(this.sun.target.position).addScaledVector(L,200);
     const fd=lerp(lerp(.00105,.00125,n),.0105,w.fog*w.fog)+w.rain*.0007+w.snow*.0018;this.scene.fog.density=fd;this.scene.fog.color.copy(this.hor);
     const D=this.dome.material.uniforms;D.sc.value.copy(this.sun.color);D.cl.value=w.cloud;D.fogA.value=clamp(w.fog*1.3+w.rain*.25+w.snow*.35);this.dome.position.copy(cam);
     this.sea.position.set(cam.x,0,cam.z);const s=this.sea.material.uniforms;s.off.value.set(cam.x%3000,cam.z%3000);s.fd.value=fd;s.sc.value.copy(this.sun.color);
     U.uTime.value=(U.uTime.value+dt)%3600;U.uWet.value=Math.max(this.wet,this.cover*.42);U.uSnow.value=this.cover;U.uRain.value=w.rain;U.uFog.value=w.fog;U.uEnv.value=tun?.12:1;World.pool.opacity=n*lerp(.66,.36,this.cover);World.beam.opacity=n*lerp(.3,.16,this.cover);
-    const vx=c.vx||0,vz=c.vz||0;for(const[o,k,fall,op,vy]of[[this.rain,w.rain,this.fr,.42,-22],[this.snow,w.snow,this.fs,1,-2.6],[this.snow2,w.snow,this.f2,.8,-3.4]]){o.visible=k>.03&&!tun;fall.y=(fall.y+vy*dt)%60;fall.x=(fall.x+(vy<-5?2:1.6)*dt)%60;const m=o.material.uniforms;m.op.value=op*k*lerp(1,.6,n);m.fall.value.copy(fall);m.cam.value.set(((cam.x%60)+60)%60,((cam.y%60)+60)%60,((cam.z%60)+60)%60);m.streak.value.set(2-vx,vy,-vz).multiplyScalar(-.028)}
+    const vx=vel?vel[0]:c.vx||0,vz=vel?vel[1]:c.vz||0;for(const[o,k,fall,op,vy]of[[this.rain,w.rain,this.fr,.42,-22],[this.snow,w.snow,this.fs,1,-2.6],[this.snow2,w.snow,this.f2,.8,-3.4]]){o.visible=k>.03&&!tun;fall.y=(fall.y+vy*dt)%60;fall.x=(fall.x+(vy<-5?2:1.6)*dt)%60;const m=o.material.uniforms;m.op.value=op*k*lerp(1,.6,n);m.fall.value.copy(fall);m.cam.value.set(((cam.x%60)+60)%60,((cam.y%60)+60)%60,((cam.z%60)+60)%60);m.streak.value.set(2-vx,vy,-vz).multiplyScalar(-.028)}
   }
   // göstergede yazan hava; kar yalnız soğuk yolculuklarda (cold) yağar
   get info(){const w=this.w,k=w.snow>.25?'snow':w.rain>.12?'rain':w.fog>.45?'fog':w.cloud>.65?'cloudy':'clear',h=this.t*24;

@@ -28,7 +28,7 @@ const ode=(d,n)=>{d.g.wallet.pay(n);d.g.audio?.play('coin',.6);d.g.toast?.('−'
 const yuru=(p,x,z)=>{const o=p.o,P=o.G.position,D=Math.hypot(x-P.x,z-P.z);if(D<.35){o.pose='stand';o.busy=0;return true}if(o.pose!=='walk')Object.assign(o,{busy:1,pose:'walk',x:P.x,z:P.z,h:Math.atan2(x-P.x,z-P.z),len:D+1,dir:1,yaw:o.G.rotation.y});return false};
 const arkadas=(d,x,z,h,pose)=>d.kisi({x,z,h,pose,kind:'arkadas',ad:'Arkadaşın'});
 const binsin=d=>{if(!d.yan&&suruyor(d))d.yolcu('arkadas')};
-const kalk=d=>{d.oturdu=0;d.g.walk.frozen=false};
+const kalk=d=>{d.oturdu=0;d.g.walk.seatDip=0;d.g.walk.frozen=false};
 // arkadaşın arabası: cebin ağzında kalmış, sonra son boş yere itilir
 const YER=[7.05,-2.9,-7],araba=(d,k)=>{const q=yerel(d,'cafe',YER[0],YER[1]+(YER[2]-YER[1])*k);d.oto.tasi(q.x,q.z,q.h+PI)};
 // arkadaşın annesinin evi: Okul Sokağı'na en yakın bahçeli ev
@@ -112,7 +112,7 @@ adimlar:[
       d.sor('Arkadaşın','Kaç yıl oldu ya, sen hiç gelmez misin?',['Üç yıl olmuş','Geldim işte','Sen de aramadın ki'],i=>{d.saygi('Arkadaşın',[.02,.03,-.02][i]);d.soyle([['Arkadaşın',['Üç mü? Yaşlandık desene.','Geldin de beni aramadın. Neyse, affettim.','Doğru. O kabahat bende, kabul.'][i]],['Arkadaşın','Demin göbekten geçerken aklıma geldi. Bisikletle ortasındaki çime dalmıştık.']]);
         d.sor('Arkadaşın','Zabıta peşimizden koşmuştu, hatırladın mı?',['Dalan sendin, ben değil','Babam bir hafta bisiklet vermedi','Hiç hatırlamıyorum'],j=>{d.saygi('Arkadaşın',[.03,.04,-.02][j]);d.soyle([['Arkadaşın',['Ben mi? Frenim yoktu benim, o sayılmaz.','Benimki zilini söktü. Ne alakaysa.','Hadi canım! Düdüğü hâlâ kulağımda.'][j]],['Arkadaşın','Bak şimdi. Bugün annemin doğum günü, pasta fırında hazır.'],['Arkadaşın','Ama bizim araba öldü. Marş bile basmıyor.']]);
           d.sor('Arkadaşın','Beni fırına bir atar mısın?',['Atlarız, ne olacak','Önce arabana bakalım'],k=>{d.saygi('Arkadaşın',k?.01:.04);d.soyle([['Arkadaşın',k?'Baktım, akü bitik. Yalnız yolun ağzında kaldı, şunu kenara çekelim.':'Eyvallah. Yalnız araba yolun ağzında kaldı, önce şunu çekelim.'],['Arkadaşın','Çaylar benden, elini cebine atma.']],()=>d.atla(15,'Çaylar içildi',()=>{kalk(d);d.kisiSil(d.em);d.data.d=2}))})})})}})},
-  update(d,dt){if(d.oturdu)d.g.walk.dip=.48*Math.exp(7*dt); // walk her karede dip'i söndürür
+  update(d){if(d.oturdu)d.g.walk.seatDip=.48;
     else if(!d.data.d)alis(d,'cafe',yerel(d,'cafe',3.05,-12.2),['-']);return d.data.d===2},
   end:kalk,birak:kalk},
 {id:'it',text:d=>d.data.d?'Arabaya bin':'Arabayı kenara it',ikon:'💪',

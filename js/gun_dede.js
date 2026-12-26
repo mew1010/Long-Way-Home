@@ -199,9 +199,9 @@ const A=[
   begin(d){d.data.kure=d.data.kure||0;kadirSil(d);if(!d.data.yan)dedeKur(d,L(2.6,17.2),D0.h+Math.PI);
     d.engel=YIGIN.map((z,i)=>{if(i<d.data.kure)return null;const o={me:new T.Group(),col:{...L(0,z),h:D0.h,hw:1.1,hl:1.2}};d.araclar.push(o);return o});
     if(!nerede(d,'kurek')){const p=L(2.15,15.7);alSpot(d,'kurek',p,d.esyaKoy('kurek',p.x,p.z,{h:D0.h+.4}),{y:.3,r:.6,max:3})}
-    const sira=i=>{if(i>4)return;const o=d.yol_[i],s=LS(d,0,YIGIN[i]+.5,{y:.45,r:.95,max:3.2,sure:3.4,ses:'scrape',aralik:.9,label:'Karı küre (basılı tut)',on:()=>elde(d)==='kurek',act:d=>{d.data.kure=i+1;karHal(o,1);const j=d.araclar.indexOf(d.engel[i]);if(j>=0)d.araclar.splice(j,1);if(i===1)d.soyle([['Dedem','Belinle değil, dizinle kaldır. Yarın kalkamazsın.']]);sira(i+1)}}),f=s.hold;
-      s.hold=dt=>{const k=f(dt),m=d.g.walk.held?.mesh;if(k<1)karHal(o,k);if(m){d.kt=(d.kt||0)+dt;m.rotation.set(-.25*Math.sin(d.kt*5),.25*Math.cos(d.kt*2.5),0)}return k}};sira(d.data.kure)},
-  update(d){const q=d.data,H=d.g.walk.held;if(H?.id==='kurek'&&!H.al){H.al=1;for(const c of H.rig.children)c.position.y-=.24} // kürek görüşü kapatmasın
+    const sira=i=>{if(i>4)return;const o=d.yol_[i],s=LS(d,0,YIGIN[i]+.5,{y:.45,r:.95,max:3.2,sure:3.4,ses:'scrape',aralik:.9,label:'Karı küre (basılı tut)',on:()=>elde(d)==='kurek',act:d=>{d.data.kure=i+1;karHal(o,1);d.g.walk.held?.mesh?.rotation.set(0,0,0);const j=d.araclar.indexOf(d.engel[i]);if(j>=0)d.araclar.splice(j,1);if(i===1)d.soyle([['Dedem','Belinle değil, dizinle kaldır. Yarın kalkamazsın.']]);sira(i+1)}}),f=s.hold;
+      s.hold=dt=>{const k=f(dt),m=d.g.walk.held?.mesh;if(k<1)karHal(o,k);if(m){d.kt=(d.kt||0)+dt;d.kAkt=1;m.rotation.set(-.25*Math.sin(d.kt*5),.25*Math.cos(d.kt*2.5),0)}return k}};sira(d.data.kure)},
+  update(d,dt){const q=d.data,H=d.g.walk.held;if(H?.id==='kurek'){if(!H.al){H.al=1;for(const c of H.rig.children)c.position.y-=.24}if(!d.kAkt&&dt>0){const k=1-Math.exp(-12*dt);H.mesh.rotation.x*=1-k;H.mesh.rotation.y*=1-k}d.kAkt=0} // kürek görüşü kapatmasın ve bırakınca düzelsin
     if(!q.d&&d.vardi()){q.d=1;d.hedefle({...L(0,16.4),r:2,yaya:1})}
     if(q.d===1&&q.yan&&yaya(d)){q.d=2;inDede(d);d.soyle([['Dedem','Oh, köyümün havası. Kapıya kadar kar dolmuş ama.'],['Dedem','Kürek kapının yanında. Sen önden aç, ben arkandan gelirim.']]);yuru(d,[L(2.6,17.2)],()=>{d.ded.o.G.rotation.y=D0.h+Math.PI;d.data.dp[2]=D0.h+Math.PI})}
     if(q.kure>4){if(elde(d)==='kurek')d.elinden('kurek');d.soyle([['Dedem','Eline sağlık, saray yolu gibi oldu.']]);return true}}},

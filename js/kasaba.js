@@ -8,7 +8,7 @@ import {DS,W} from './road.js';
 import {H,SITES} from './sokak.js';
 import {Kit} from './stops.js';
 import {signTex} from './signs.js';
-import {rng,clamp,lerp,smooth,noise,wrapPi} from './util.js';
+import {rng,clamp,lerp,damp,smooth,noise,wrapPi} from './util.js';
 const TS=120,key=(x,z)=>Math.floor(x/TS)+','+Math.floor(z/TS),UP=V(0,-1e4,0);
 const group=(n,e)=>Math.abs(Math.sin(at0(n,e).h))>.7?0:1; // ışık kolu: 0 doğu-batı, 1 kuzey-güney
 // kavşaktan sokağa bakış: çıkış açısı
@@ -143,11 +143,11 @@ export class Sokak extends Traffic{
   kinds(){const out=[];for(const k of KINDS_)if(!k[1]&&!/tractor|semi|truck/.test(k[0]))for(let i=0;i<Math.ceil(k[2]);i++)out.push(k);return out}
   plan(v){const l=v.seg;v.nx=this.r.pick(l.next);v.con=this.con(l,v.nx)}
   fill(car){for(let i=0;i<60&&this.v.length<this.target();i++)this.spawn(car.x,car.z,45,300)}
-  place(v){const P=v.P||(v.P={g:0});if(v.free){const f=v.free;P.x=f.x;P.z=f.z;P.h=f.h;P.y=this.road.gy(f.x,f.z,this.road.project(f.x,f.z,v.rs||0));return P}const a=on(v.seg,v.u+1.3),b=on(v.seg,v.u-1.3),back=v.u<1.3&&v.ps?on(v.ps,v.ps.L-1.3+v.u):b;const h=Math.atan2(a[0]-back[0],a[1]-back[1])+(v.dl||0),l=v.lat||0;P.x=lerp(a[0],back[0],.5)+Math.cos(h)*l;P.z=lerp(a[1],back[1],.5)-Math.sin(h)*l;P.h=P.h===undefined?h:P.h+wrapPi(h-P.h)*.5;const q=this.road.project(P.x,P.z,v.rs||0);v.rs=q.s;P.y=this.road.gy(P.x,P.z,{s:q.s,d:clamp(q.d,-6,6)});return P}
+  place(v,dt=0){const P=v.P||(v.P={g:0});if(v.free){const f=v.free;P.x=f.x;P.z=f.z;P.h=f.h;P.y=this.road.gy(f.x,f.z,this.road.project(f.x,f.z,v.rs||0));return P}const a=on(v.seg,v.u+1.3),b=on(v.seg,v.u-1.3),back=v.u<1.3&&v.ps?on(v.ps,v.ps.L-1.3+v.u):b;const h=Math.atan2(a[0]-back[0],a[1]-back[1])+(v.dl||0),l=v.lat||0;P.x=lerp(a[0],back[0],.5)+Math.cos(h)*l;P.z=lerp(a[1],back[1],.5)-Math.sin(h)*l;if(P.h===undefined)P.h=h;else if(dt>0)P.h=wrapPi(P.h+wrapPi(h-P.h)*(1-Math.exp(-16*dt)));const q=this.road.project(P.x,P.z,v.rs||0);v.rs=q.s;P.y=this.road.gy(P.x,P.z,{s:q.s,d:clamp(q.d,-6,6)});return P}
   // önündeki yolun örnekleri; ilk engele kadar boşluk
   gap(v,car,ped,lat=v.latT||0,all=!!lat){const look=9+v.v*2.2,O=[];for(const o of this.v)if(o!==v&&Math.abs(o.P.x-v.P.x)+Math.abs(o.P.z-v.P.z)<60&&!(v.sab>0&&!o.free))O.push([o.P.x,o.P.z,o.P.h,o.L/2,o.W/2,o.free?0:o.v,o]);O.push([car.x,car.z,car.h,2.2,.88,car.v,car]);if(ped)O.push([ped.x,ped.z,0,.1,.5,0,ped]);let best=[1e9,0,null];
     for(let x=v.front+.4;x<v.front+look;x+=1.6){let l=v.seg,u=v.u+x;if(u>l.L){u-=l.L;l=l.lane?v.con:l.to;if(u>l.L&&!l.lane){u-=l.L;l=l.to}}const p=on(l,u);p[0]+=Math.cos(p[2])*lat;p[1]-=Math.sin(p[2])*lat;for(const[ox,oz,h,hl,hw,sp,o]of O){const dx=p[0]-ox,dz=p[1]-oz,f=dx*Math.sin(h)+dz*Math.cos(h),w=dx*Math.cos(h)-dz*Math.sin(h);if(Math.abs(f)<hl+.5&&Math.abs(w)<hw+v.W/2+.3){const c=Math.cos(h-p[2]);if(o.v>1&&c<-.5&&o!==car&&!all)continue;best=[x-v.front,Math.max(0,sp*c),o];break}}if(best[2])break}return best}
-  update(dt,car,inp){this.me=car;this.t+=dt;this.ansT-=dt;const sn=Math.sin(car.h),cs=Math.cos(car.h),ped=this.ped;
+  update(dt,car,inp){if(dt<=0)return;this.me=car;this.t+=dt;this.ansT-=dt;const sn=Math.sin(car.h),cs=Math.cos(car.h),ped=this.ped;
     for(const v of[...this.v]){const D=Math.hypot(v.P.x-car.x,v.P.z-car.z);if(D>370||v.gone||(v.still>25||v.free&&v.free.t>25)&&D>40&&this.unseen(v)){v.con?.n.in.delete(v);this.remove(v)}}
     if(this.v.length<this.target()&&(this.spT=(this.spT||0)-dt)<0){this.spT=.4;this.spawn(car.x,car.z,170,330)}
     for(const v of this.v){if(v.free){this.slide(v,dt);continue}const l=v.seg,inC=!l.lane;let want=(inC?l.v:l.v*v.mul)*(this.cover>.3?.92:1),stop=1e9;const rest=l.L-v.u-v.front;v.hon=Math.max(0,v.hon-dt);v.sab=Math.max(0,(v.sab||0)-dt);
@@ -160,14 +160,16 @@ export class Sokak extends Traffic{
           if(ok&&rest<14&&!this.v.some(o=>o!==v&&o.seg===l&&o.u>v.u&&!n.in.has(o)))n.in.add(v);else if(!ok)stop=Math.max(.1,rest-(n.t&&this.road.pts[l.e.i0].urban>.5?5:1))}}
       else v.sig=l.turn;
       const[g,sp,who]=this.gap(v,car,ped),am=v.heavy?1.2:2.2,ss=2.2+Math.max(0,v.v*1.2+v.v*(v.v-sp)/(2*Math.sqrt(am*3.2)));
-      let a=am*(1-(v.v/Math.max(want,.5))**(v.v>want?2:4));if(who)a-=am*(ss/Math.max(g,.5))**2;if(stop<90)a-=am*((1.2+v.v*1.1+v.v*v.v/(2*Math.sqrt(am*3.2)))/Math.max(stop,.5))**2;if(stop<.9&&v.v<1.6||who&&g<1)a=-6;a=clamp(a,-8,am);v.v=Math.max(0,v.v+a*dt);if(v.v<.05&&a<0)v.v=0;v.a=a;v.brake=a<-.7||v.v<.2?1:0;v.nod=lerp(v.nod||0,a,Math.min(1,6*dt));
+      let a=am*(1-(v.v/Math.max(want,.5))**(v.v>want?2:4));if(who)a-=am*(ss/Math.max(g,.5))**2;if(stop<90)a-=am*((1.2+v.v*1.1+v.v*v.v/(2*Math.sqrt(am*3.2)))/Math.max(stop,.5))**2;if(stop<.9&&v.v<1.6||who&&g<1)a=-6;a=clamp(a,-8,am);v.v=Math.max(0,v.v+a*dt);if(v.v<.05&&a<0)v.v=0;v.a=a;v.brake=a<-.7||v.v<.2?1:0;v.nod=damp(v.nod||0,a,6,dt);
       v.still=v.v<.3?v.still+dt:0;if(who&&who!==car&&who!==ped&&v.still>7&&stop>50&&!who.free&&(inC||!who.seg.lane)&&Math.cos(who.P.h-v.P.h)<.7){v.sab=2.5;v.still=0} // iki araç birbirini bekliyorsa biri geçer
       // yolda duran arabanın (ya da kazanın) solundan, karşı şerit boşsa geçer
       if(!inC&&who&&!v.latT&&v.still>3.5&&(who===car?car.v<.4:who.free)&&rest>26){const o=this.gap(v,car,ped,3.1,true);if(!o[2]||o[0]>32)Object.assign(v,{latT:3.1,latS:3})}else if(v.latT&&(v.latS-=dt)<0){const o=this.gap(v,car,ped,0);if(!o[2]||o[0]>14||rest<14)v.latT=0}
-      {const o=v.lat||0,s=clamp((v.latT||0)-o,-Math.min(1.7,v.v*.45)*dt,Math.min(1.7,v.v*.45)*dt);v.lat=o+s;v.dl=dt?lerp(v.dl||0,Math.atan2(s/dt,Math.max(v.v,2)),.1):0}
+      {const o=v.lat||0,s=clamp((v.latT||0)-o,-Math.min(1.7,v.v*.45)*dt,Math.min(1.7,v.v*.45)*dt);v.lat=o+s;v.dl=damp(v.dl||0,Math.atan2(s/dt,Math.max(v.v,2)),6,dt)}
       if(who===car&&v.still>5&&car.v<.6&&v.hon<=0&&stop>50){v.hon=this.r.range(7,14);this.sound('horn',v)}
       const du=v.v*dt;v.u+=du;v.sp+=du;while(v.u>v.seg.L){v.u-=v.seg.L;v.ps=v.seg;if(v.seg.lane)v.seg=v.con;else{v.seg.n.in.delete(v);v.seg=v.seg.to;this.plan(v)}}
-      this.place(v);if(v.fq.length){if((v.fq[0]-=dt)<=0)v.fq.shift()}v.flash=v.fq.length%2;v.hz=Math.max(0,v.hz-dt);
+      // kavşak ve dönel kavşak eğriliğine göre ön tekerlek dönüş açısı
+      {const h1=on(v.seg,v.u+2.4)[2],h0=on(v.seg,v.u-1.2)[2];v.st=damp(v.st||0,clamp(wrapPi(h1-h0)*1.15+(v.dl||0)*.7,-.42,.42),10,dt)}
+      this.place(v,dt);if(v.fq.length){if((v.fq[0]-=dt)<=0)v.fq.shift()}v.flash=v.fq.length%2;v.hz=Math.max(0,v.hz-dt);
       if(inp?.flash&&v.fcd<=0&&Math.cos(v.P.h-car.h)<-.8&&Math.hypot(v.P.x-car.x,v.P.z-car.z)<50){v.fq=[.3,.2];v.fcd=9}v.fcd-=dt}
     // main ve hud araçları oyuncunun ekseninde s,d ile okur
     for(const v of this.v){const x=v.P.x-car.x,z=v.P.z-car.z,c=Math.cos(v.P.h-car.h);v.s=car.s+x*sn+z*cs;v.d=car.d+(-x*cs+z*sn);v.dir=c>=0?1:-1}

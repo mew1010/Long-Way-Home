@@ -1,4 +1,5 @@
 import {T,V,mat} from './geo.js';
+import {groundY} from './road.js';
 import {clamp,lerp,smooth as sm,damp,wrapPi,rng} from './util.js';
 // Duraklarda ve evde yaşayan insanlar, kedi ve köpek. Tek parça derili gövde (kişi başına bir çizim), eklemler IK ile oynar.
 const C=c=>new T.Color(c),mix=(a,b,k)=>a.clone().lerp(b,k),gs=(x,s)=>Math.exp(-x*x/(s*s));
@@ -188,7 +189,7 @@ const sc=new Map();export function person(g,cl){const q=LOD;if(!sc.has(cl)){cons
 const glass=()=>{const b=new Body(),t=C('#a8380f'),c=C('#d9e4e2');b.tube([[0,0,0,.02,.02],[.004,0,0,.021,.021],[.02,0,0,.022,.022],[.042,0,0,.0165,.0165],[.06,0,0,.0195,.0195],[.066,0,0,.021,.021]],{seg:14,sub:2,col:p=>p.y<.005?c:t,w:0}).tube([[.0655,0,0,.0212,.0212],[.082,0,0,.0245,.0245],[.083,0,0,.0235,.0235],[.068,0,0,.019,.019]],{seg:14,sub:1,col:c,w:0});return b.build()};
 // iki kemikli IK: hedef ve dirsek/diz yönü kişi uzayında; son kemik (el/ayak) q yönelimini alır
 const _i=new T.Matrix4(),_t=V(),_o=V(),_d=V(),_e=V(),_k=V(),_q=new T.Quaternion(),_r=new T.Quaternion();
-function ik(B,a,b,c,L2,rest2,tx,ty,tz,px,py,pz,q){const A=B[a],E=B[b];_i.copy(A.parent.matrixWorld).invert();_t.set(tx,ty,tz).applyMatrix4(_i).sub(A.position);_e.set(px,py,pz).transformDirection(_i);const L1=E.position.length(),D=clamp(_t.length(),Math.abs(L1-L2)+.01,(L1+L2)*.999);_d.copy(_t).normalize();_e.addScaledVector(_d,-_e.dot(_d)).normalize();
+function ik(B,a,b,c,L2,rest2,tx,ty,tz,px,py,pz,q){const A=B[a],E=B[b];_i.copy(A.parent.matrixWorld).invert();_t.set(tx,ty,tz).applyMatrix4(_i).sub(A.position);_e.set(px,py,pz).transformDirection(_i);const L1=E.position.length(),D=clamp(_t.length(),Math.abs(L1-L2)+.01,(L1+L2)*.999);_d.copy(_t).normalize();_e.addScaledVector(_d,-_e.dot(_d));if(_e.lengthSq()<1e-6)_e.set(1,0,0).cross(_d);if(_e.lengthSq()<1e-6)_e.set(0,1,0).cross(_d);_e.normalize();
   const co=clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1);_o.copy(_d).multiplyScalar(co).addScaledVector(_e,Math.sqrt(1-co*co));_t.copy(_d).multiplyScalar(D);A.quaternion.setFromUnitVectors(_k.copy(E.position).normalize(),_o);_t.addScaledVector(_o,-L1).normalize();E.quaternion.copy(_q.copy(A.quaternion).invert()).multiply(_r.setFromUnitVectors(rest2,_t));
   if(c!==undefined&&q){A.parent.matrixWorld.decompose(_k,_r,_o);_r.multiply(A.quaternion).multiply(E.quaternion).invert();B[c].quaternion.copy(_r).multiply(q)}}
 const Q=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ')),FL=new T.Quaternion(),QF=new T.Quaternion(),EU=new T.Euler(),WAVE=Q(0,Math.PI/2,0).multiply(Q(0,0,Math.PI));
@@ -207,54 +208,58 @@ export class People{
     this.l.push(p);return id}
   remove(id){const i=this.l.findIndex(p=>p.id===id);if(i<0)return;const p=this.l[i];this.root.remove(p.G);p.s.dispose();this.l.splice(i,1)}
   update(dt){const g=this.g,c=g.cam.position,w=g.walk?.active,P=w?c:g.car||c;for(const p of this.l)p.D=Math.hypot(p.G.position.x-c.x,p.G.position.z-c.z);
-    this.l.slice().sort((a,b)=>a.D-b.D).forEach((p,i)=>{p.G.visible=i<MAX&&p.D<FAR;p.me.geometry=p.D<14?p.hi3:p.lo3;if(p.G.visible)this.anim(p,dt,P,w?c.y:P.y+1.2)})}
+    this.l.slice().sort((a,b)=>a.D-b.D).forEach((p,i)=>{p.G.visible=p.elle?p.D<220:i<MAX&&p.D<FAR;p.me.geometry=p.D<14?p.hi3:p.lo3;if(p.G.visible)this.anim(p,dt,P,w?c.y:P.y+1.2)})}
   anim(p,dt,P,py){
     p.t+=dt;const G=p.G,B=p.B,t=p.t,dx=P.x-G.position.x,dz=P.z-G.position.z,d=Math.hypot(dx,dz),near=d<6&&d>.3&&!p.busy;
-    // hat boyunca git gel
-    let go=0;if(p.elle){p.sp=damp(p.sp||0,clamp(p.elle.sp/1.4),8,dt);p.gait+=p.elle.sp*dt/p.sz;p.yaw=G.rotation.y}else if(p.pose==='walk'){go=near&&d<2.2?0:1;const want=p.dir>0?p.h:p.h+Math.PI,da=wrapPi(want-p.yaw);p.yaw+=clamp(da,-2.4*dt,2.4*dt);if(Math.abs(da)>.5)go*=.25;p.sp=damp(p.sp||0,go,5,dt);const v=(p.an?.8:1.05)*p.sp*dt;G.position.x+=Math.sin(p.yaw)*v;G.position.z+=Math.cos(p.yaw)*v;p.gait+=v/p.sz;const rx=G.position.x-p.x,rz=G.position.z-p.z,u=rx*Math.sin(p.h)+rz*Math.cos(p.h);if(u>p.len)p.dir=-1;else if(u<0)p.dir=1;
+    // hat boyunca git gel; adım evresi gerçek ayak genişliğiyle eşleştirilir (ayak kaymaz, koşarken titreşmez)
+    let go=0;if(p.elle){const v=p.elle.sp||0;p.sp=damp(p.sp||0,clamp(v/1.4),8,dt);p.run=damp(p.run||0,clamp((v-1.4)/2.9),8,dt);const S=lerp(.285,.48,p.run)*Math.max(.25,p.sp);p.gait+=v*dt/Math.max(.25,2*S/.6*p.sz);p.yaw=G.rotation.y}else if(p.pose==='walk'){go=near&&d<2.2?0:1;const want=p.dir>0?p.h:p.h+Math.PI,da=wrapPi(want-p.yaw);p.yaw+=clamp(da,-2.4*dt,2.4*dt);if(Math.abs(da)>.5)go*=.25;p.sp=damp(p.sp||0,go,5,dt);const v=(p.an?.8:1.05)*p.sp*dt;G.position.x+=Math.sin(p.yaw)*v;G.position.z+=Math.cos(p.yaw)*v;
+      if(p.an)p.gait+=v/(.55*p.sz);else{const S=.285*Math.max(.25,p.sp);p.gait+=v/Math.max(.25,2*S/.6*p.sz)}
+      if(dt>0&&this.g.road?.project){const q=this.g.road.project(G.position.x,G.position.z,p.rs??this.g.car?.s??0);p.rs=q.s;const gy=groundY(this.g.road,G.position.x,G.position.z,q);if(Math.abs(gy-G.position.y)<3)G.position.y=damp(G.position.y,gy,14,dt)}
+      const rx=G.position.x-p.x,rz=G.position.z-p.z,u=rx*Math.sin(p.h)+rz*Math.cos(p.h);if(u>p.len)p.dir=-1;else if(u<0)p.dir=1;
       const o=rx*Math.cos(p.h)-rz*Math.sin(p.h);G.position.x-=Math.cos(p.h)*o*dt;G.position.z+=Math.sin(p.h)*o*dt;G.rotation.y=p.yaw}
     // bakış: yakındaki oyuncu, yoksa ara sıra etrafa
     if((p.glT-=dt)<0){p.glT=2+this.r()*4;p.gl=(this.r()-.5)*1.3}const rel=wrapPi(Math.atan2(dx,dz)-G.rotation.y),see=near&&Math.abs(rel)<2.1,eye=(p.an?.67:1.64)*p.sz,ly=see?clamp(rel,-1.25,1.25):p.gl*(p.pose==='work'?.35:1),lp=see?clamp(-Math.atan2(py-(G.position.y+eye),d),-.6,.5):p.pose==='work'?.35:.04;p.look=damp(p.look,ly,see?5:2.5,dt);p.pit=damp(p.pit,lp,4,dt);
     if(see&&!p.near){p.near=1;p.hi=2.2}else if(d>11)p.near=0;p.hi=Math.max(0,p.hi-dt);
     for(const b of B){b.position.copy(b.userData.p);b.quaternion.identity()}
-    p.an?this.pet(p,see):this.man(p,dt);B[0].updateMatrixWorld(true);
+    p.an?this.pet(p,see,dt):this.man(p,dt);B[0].updateMatrixWorld(true);
     if(p.cup){const h=B[12].matrixWorld;p.cup.position.set(.04,-.085,0).applyMatrix4(h);p.cup.position.y-=.014-.018*p.sip;p.cup.rotation.set(-p.sip*.6,p.look*p.sip,0,'YXZ')}}
   man(p,dt){
-    const B=p.B,t=p.t,k=p.k,ps=p.pose,sit=ps==='sit',old=k.old?1:0,br=Math.sin(t*1.5+p.ph),sh=Math.sin(t*.42+p.ph),ws=sm(-.35,.35,sh)*2-1,sp=ps==='walk'?p.sp||0:0,hb=B[0],ch=B[1],hd=B[2],up=()=>hb.updateMatrixWorld(true),rot=(i,x,y=0,z=0)=>B[i].rotation.set(x,y,z);
-    const fx=s=>k.skirt?.075*s:.1*s;let cr=.02+old*.055+(ps==='work'?.09:0)+(ps==='lean'?-.06:0);
+    const B=p.B,t=p.t,k=p.k,ps=p.pose,sit=ps==='sit',old=k.old?1:0,br=Math.sin(t*1.5+p.ph),sh=Math.sin(t*.42+p.ph),ws=sm(-.35,.35,sh)*2-1,sp=ps==='walk'?p.sp||0:0,run=p.run||0,ph=p.gait*6.2832,hb=B[0],ch=B[1],hd=B[2],up=()=>hb.updateMatrixWorld(true),rot=(i,x,y=0,z=0)=>B[i].rotation.set(x,y,z);
+    const fx=s=>k.skirt?.075*s:.1*s;let cr=.02+old*.055+(ps==='work'?.09:0)+(ps==='lean'?-.06:0)+run*.1;
     if(sit){hb.position.set(0,p.seat+.095,0);hb.rotation.x=-.12;cr+=.1}
-    else{hb.position.x+=ws*.028*(1-sp);hb.position.y-=.012+old*.02+sp*(.034+.012*Math.cos(p.gait*13.23));hb.rotation.z=-ws*.045*(1-sp);hb.rotation.y=-sp*.09*Math.cos(p.gait*6.614)}
+    else{hb.position.x+=ws*.028*(1-sp);hb.position.y-=.012+old*.02+sp*(.034+run*.025+(.012+run*.022)*Math.cos(ph*2));hb.rotation.z=-ws*.045*(1-sp);hb.rotation.y=-sp*(.09+run*.06)*Math.cos(ph)}
     if(ps==='lean'){hb.position.z=-.03;hb.rotation.x=-.05}
-    ch.rotation.set(cr+br*.008,p.look*.18+sp*.16*Math.cos(p.gait*6.614),-hb.rotation.z*1.3);ch.position.y+=br*.0025;
+    ch.rotation.set(cr+br*.008,p.look*.18+sp*(.16+run*.08)*Math.cos(ph),-hb.rotation.z*1.3);ch.position.y+=br*.0025;
     // selam: baş eğme
     const hi=sm(0,.4,p.hi)*sm(2.2,1.8,p.hi),nod=p.hi>.9&&p.hi<1.8?Math.sin((1.8-p.hi)/.9*3.14)*.22:0;
     hd.rotation.set(p.pit-cr*.85+nod-hb.rotation.x*.8,p.look*.8,Math.sin(t*.6+p.ph)*.025,'YXZ');if(k.kid)hd.scale.setScalar(1.24);
-    if((p.bl-=dt)<0)p.bl=2+this.r()*3.5;if(faceTex)B[15].position.z+=p.bl<.13?.0048:0;else B[15].scale.y=p.bl<.13?.1:1;{const tk=p.near?sm(0,.3,p.hi)+.35*sm(.3,.8,Math.sin(t*.7+p.ph)):0;B[16].rotation.x=tk*.055*Math.max(0,Math.sin(t*11)*Math.sin(t*4.3+1));}up();
+    if((p.bl-=dt)<0)p.bl=2+this.r()*3.5;const bl=p.bl<.16?Math.sin(Math.max(0,p.bl)/.16*Math.PI):0;if(faceTex)B[15].position.z+=bl*.0048;else B[15].scale.y=1-.9*bl;{const tk=p.near?sm(0,.3,p.hi)+.35*sm(.3,.8,Math.sin(t*.7+p.ph)):0;B[16].rotation.x=tk*.055*Math.max(0,Math.sin(t*11)*Math.sin(t*4.3+1));}up();
     // ayaklar
+    const S=lerp(.285,.48,run)*Math.max(.25,sp);
     [[7,8,13,1],[9,10,14,-1]].forEach(([a,b,c,s],i)=>{let x=fx(s),y=.085,z=-.012,pt=0,ry=s*.14;
       if(sit){x=.11*s;z=(k.kid?.34:.4)+(s>0?.05:-.02);if(k.kid){y=Math.max(.085,p.seat-.3);z+=Math.sin(t*2.2+i*3)*.05}pt=0}
       else if(ps==='lean'&&s<0){y=.2;z=-.13;pt=.65}
       else{if(ps!=='walk'){z+=s*.025;if(ws*s<0){z+=.045*Math.abs(ws);x+=s*.02*Math.abs(ws)}}
-        if(sp>.02){const S=.285,c0=((p.gait/.95+(i?.5:0))%1+1)%1,st=.6;if(c0<st)z+=sp*lerp(S,-S,c0/st),pt=sp*(.45*sm(.42,st,c0)-.22*sm(.1,0,c0));else{const e=(c0-st)/(1-st);z+=sp*lerp(-S,S,sm(0,1,e));y+=sp*.1*Math.sin(e*3.1416);pt=sp*lerp(.45,-.22,e)}y+=Math.max(0,pt)*.12;x*=1-.25*sp;ry*=.6}}
+        if(sp>.02){const c0=((p.gait+(i?.5:0))%1+1)%1,st=.6;if(c0<st)z+=lerp(S,-S,c0/st),pt=sp*(.45*sm(.42,st,c0)-.22*sm(.1,0,c0));else{const e=(c0-st)/(1-st);z+=lerp(-S,S,sm(0,1,e));y+=sp*(.1+run*.07)*Math.sin(e*3.1416);pt=sp*lerp(.45,-.22,e)}y+=Math.max(0,pt)*.12;x*=1-.25*sp;ry*=.6}}
       QF.setFromEuler(EU.set(pt,ry,0,'YXZ'));ik(B,a,b,c,L2,LEG[i],x,y,z,s*.12,sit?.9:.05,1,QF)});
     // kollar
-    const swing=-sp*.4*Math.cos(p.gait*6.614);p.sip=0;
+    const swing=-sp*(.4+run*.38)*Math.cos(ph);p.sip=0;
     if(ps==='lean'){ik(B,3,4,11,A2,ARM[0],-.1,1.19,.165,1,-.7,-.2);ik(B,5,6,12,A2,ARM[1],.1,1.225,.195,-1,-.7,-.2)}
     else if(ps==='work'){const a=t*2.1+p.ph;ik(B,3,4,11,A2,ARM[0],.13+Math.sin(a*.5)*.03,1.03,.33+Math.cos(a*.5)*.02,1,-.6,-.6);ik(B,5,6,12,A2,ARM[1],-.1+Math.sin(a)*.07,1.04+.02*Math.sin(a*2),.36+Math.cos(a)*.05,-1,-.6,-.6)}
     else if(sit){const y=p.seat+.19;ik(B,3,4,11,A2,ARM[0],.115,y+.02,.27,1,-.3,-.6);
       if(p.cup){const c=(t+p.ph)%9;p.sip=sm(0,1,c)*sm(3.2,2.2,c);const s=p.sip,m=B[2].matrixWorld;_t.set(-.092,-.015,.172).applyMatrix4(m);const X=lerp(-.13,_t.x,s),Y=lerp(y+.13,_t.y,s),Z=lerp(.3,_t.z,s);ik(B,5,6,12,A2,ARM[1],X,Y-.02*Math.sin(s*3.14),Z+.05*Math.sin(s*3.14),-.6,-1,-.1,QF.setFromEuler(EU.set(-1.5,lerp(.3,1.25+p.look,s),0,'YXZ')))}
       else ik(B,5,6,12,A2,ARM[1],-.115,y+.02,.27,-1,-.3,-.6)}
     else if(p.tasi){ik(B,3,4,11,A2,ARM[0],p.tasi,1.02,.32,1,-.7,-.5);ik(B,5,6,12,A2,ARM[1],-p.tasi,1.02,.32,-1,-.7,-.5)}
-    else{rot(3,-swing+.02+br*.01,0,-.01+ws*.015);rot(4,-.16-sp*.25);rot(5,swing+.02+br*.01,0,.01+ws*.015);rot(6,-.16-sp*.25)}
+    else{rot(3,-swing+.02+br*.01,0,-.01+ws*.015);rot(4,-.16-sp*(.25+run*.7));rot(5,swing+.02+br*.01,0,.01+ws*.015);rot(6,-.16-sp*(.25+run*.7))}
     // el sallama (sürekli ya da selam)
     const wv=ps==='wave'?1:p.cup||p.tasi||ps==='work'||ps==='lean'?0:hi;if(wv>.01){const a=B[5].quaternion.clone(),b=B[6].quaternion.clone(),c=B[12].quaternion.clone(),s=Math.sin(t*7.5),H=ps==='wave'?1.66:1.5;ik(B,5,6,12,A2,ARM[1],-.33-s*.05,H,.17,-.7,-1,-.1,QF.copy(WAVE).premultiply(_r.setFromEuler(EU.set(0,0,s*.28))));B[5].quaternion.slerpQuaternions(a,B[5].quaternion.clone(),wv);B[6].quaternion.slerpQuaternions(b,B[6].quaternion.clone(),wv);B[12].quaternion.slerpQuaternions(c,B[12].quaternion.clone(),wv)}}
-  pet(p,see){
+  pet(p,see,dt){
     const B=p.B,t=p.t,cat=p.kind==='cat',sit=p.pose==='sit',sp=p.pose==='walk'?p.sp||0:0,h=B[0],L=.19,br=Math.sin(t*(cat?2:3.2))*.004;let e=0;
-    if(sit){h.position.set(0,.16,-.13);e=.72;h.rotation.x=-e}h.position.y+=br+sp*.008*Math.sin(p.gait*18);B[1].rotation.x=sit?.12:0;
+    if(sit){h.position.set(0,.16,-.13);e=.72;h.rotation.x=-e}h.position.y+=br+sp*.008*Math.sin(p.gait*9.9);B[1].rotation.x=sit?.12:0;
     B[2].rotation.set(e*.85-.05+p.pit*.8,p.look*.9,Math.sin(t*.5+p.ph)*.06+(see&&!cat?Math.sin(t*.9)*.12:0),'YXZ');
-    // kuyruk: köpek sevinince hızlı sallar, kedi ağır ağır kıvırır
-    const w=cat?1.4:see?13:5,a=cat?.45:see?.5:.22;for(let i=0;i<3;i++)B[11+i].rotation.set(sit?(i?.12:e-.1):cat?.35:.25-i*.1,Math.sin(t*w-i*.7)*a*(cat?.4+i*.4:1)+(sit&&cat?.5:0),0);
-    h.updateMatrixWorld(true);[[3,4,1,1],[5,6,-1,1],[7,8,1,0],[9,10,-1,0]].forEach(([u,l,s,f],i)=>{let x=(f?.066:.078)*s,y=.02,z=f?.18:-.225;if(sit){z=f?.15:.06;if(!f)x=.1*s}if(sp>.02){const c=((p.gait/.55+(i===0||i===3?0:.5))%1+1)%1;if(c<.55)z+=sp*lerp(.14,-.14,c/.55);else{const q=(c-.55)/.45;z+=sp*lerp(-.14,.14,q);y+=sp*.06*Math.sin(q*3.14)}}ik(B,u,l,undefined,L,DN,x,y,z,0,0,f?-1:1)})}
+    // kuyruk: birikimli evreyle sallanır, oyuncu yaklaşınca faz atlamaz
+    const w=cat?1.4:see?13:5,ta=cat?.45:see?.5:.22;p.tailPh=(p.tailPh||0)+w*dt;p.tailA=damp(p.tailA??ta,ta,7,dt);const a=p.tailA;for(let i=0;i<3;i++)B[11+i].rotation.set(sit?(i?.12:e-.1):cat?.35:.25-i*.1,Math.sin(p.tailPh-i*.7)*a*(cat?.4+i*.4:1)+(sit&&cat?.5:0),0);
+    h.updateMatrixWorld(true);[[3,4,1,1],[5,6,-1,1],[7,8,1,0],[9,10,-1,0]].forEach(([u,l,s,f],i)=>{let x=(f?.066:.078)*s,y=.02,z=f?.18:-.225;if(sit){z=f?.15:.06;if(!f)x=.1*s}if(sp>.02){const c=((p.gait+(i===0||i===3?0:.5))%1+1)%1;if(c<.55)z+=sp*lerp(.14,-.14,c/.55);else{const q=(c-.55)/.45;z+=sp*lerp(-.14,.14,q);y+=sp*.06*Math.sin(q*3.14)}}ik(B,u,l,undefined,L,DN,x,y,z,0,0,f?-1:1)})}
 }
 // js/riders.js (trafikteki sürücüler) aynı gövdeyi kendi sıklığında kurar
 export {human,Body,HB,ik,sk,ARM,LEG,A2,L2 as LL};export const atLOD=(q,f)=>{const o=LOD,F=FLAT;LOD=q;FLAT=true;const r=f();LOD=o;FLAT=F;return r};
