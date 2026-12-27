@@ -5,7 +5,7 @@ import {Oda,RENK,KIM} from './oda.js';
 import {SOZ,GOSTER} from './birlik.js';
 import {nameOk} from './intro.js';
 import {itemMesh,campChairMesh,ITEMS} from './cargo.js';
-import {ILLER,townOk} from './memleket.js';
+import {YERLER,townOk} from './memleket.js';
 export const SITE='https://mew1010.github.io/Long-Way-Home/';
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const DERT={'peer-unavailable':'Bu kodla açık bir oda yok. Kodu kontrol et.',zaman:'Bağlanılamadı. İnternetini kontrol edip yeniden dene.',dolu:'Oda dolu, en çok 4 kişi oynanıyor.',surum:'Oyunun sürümleri farklı. İkiniz de sayfayı yenileyin.',ag:'Bağlantı dosyası yüklenemedi. Sayfayı yenile.','browser-incompatible':'Bu tarayıcı çok oyunculu oyunu desteklemiyor.'};
@@ -34,7 +34,7 @@ export function lobi(g,{show,store,opt,yol,begin}){
   $('oBas').onclick=()=>{const t=townOk($('oTown').value);if(!t){yaz('Nereye gidiyorsunuz? Memleketi yaz.',1);$('oTown').focus();return}opt.town=t;store.set('opt',opt);g.oda.baslat({seed:(Math.random()*1e9)|0,town:t,len:opt.len,weather:opt.weather,time:opt.time,traffic:opt.traffic})};
   $('oGeri').onclick=()=>{vazgec();history.replaceState(null,'',location.pathname);show('home')};
   addEventListener('pagehide',()=>g.oda?.ag.yolla({t:'bay'}));
-  if(!$('iller').children.length)$('iller').append(...ILLER.map(t=>Object.assign(el('option'),{value:t})));$('odaL').href=SITE;$('odaL').textContent=SITE.replace('https://','');
+  if(!$('yerler').children.length)$('yerler').append(...YERLER.map(t=>Object.assign(el('option'),{value:t})));$('odaL').href=SITE;$('odaL').textContent=SITE.replace('https://','');
   return ac}
 // hazır mesaj listesi: Y açar, rakam ya da dokunuş yollar. Dönen işlev tuşu kullandıysa true der
 export function sozler(g){const e=$('soz'),gonder=i=>{kapat();g.oda?.bir.soyle(i)},kapat=()=>{e.hidden=true;clearTimeout(z)};let z;

@@ -4,17 +4,17 @@ import {KINDS,human,Body,HB,ik,sk,ARM,LEG,A2,LL,atLOD} from './people.js';
 // Trafikteki sürücü, yolcu ve motorcular. people.js gövdesi oturur pozda pişirilir; geometriler ortak, kişi başına baş + sol kol + gövde.
 const G1='#141517',LOOK={
   emre:{hair:'#2a1c15',style:'short',top:'#2f4f7a',bot:'#222',beard:1,skin:'#cf9673'},
-  selin:{fem:1,hair:'#4a2a1a',style:'bob',top:'#b8433f',bot:'#222'},
-  hasan:{belly:.6,hair:'#6d6661',style:'short',top:'#d9dde0',bot:'#222',mus:1,over:'vest',oc:'#3d4a3f'},
-  fatma:{fem:1,belly:.3,top:'#5c6f86',bot:'#222',hat:'scarf',hc:'#2f6f73'},
+  selin:{fem:1,skin:'#efcdb4',hair:'#b5803f',style:'bob',top:'#b8433f',bot:'#222'},
+  hasan:{belly:.6,skin:'#7d5238',hair:'#57504b',style:'short',top:'#d9dde0',bot:'#222'},
+  fatma:{fem:1,belly:.3,hair:'#7a4a2c',style:'bob',top:'#5c6f86',bot:'#222'},
   kemal:{old:1,hair:'#d6d3ce',style:'short',top:'#8a6f52',bot:'#222',hat:'flat',hc:'#4e4a44',mus:1,glass:1},
-  deniz:{hair:'#17120f',style:'short',top:'#e6e2d8',bot:'#222',sleeve:'short',hat:'cap',hc:'#a83232',shades:1},
-  zeynep:{fem:1,hair:'#20140f',style:'bun',top:'#3f7a6a',bot:'#222',glass:1},
-  murat:{hair:'#3a2a20',style:'bald',top:'#4b4e6d',bot:'#222',beard:1,skin:'#b97f5c'},
+  deniz:{skin:'#8a5a3c',hair:'#17120f',style:'short',top:'#e6e2d8',bot:'#222',sleeve:'short',hat:'cap',hc:'#a83232',shades:1},
+  zeynep:{fem:1,skin:'#ecc3a2',hair:'#17130f',style:'bun',top:'#3f7a6a',bot:'#222',glass:1},
+  murat:{hair:'#3a2a20',style:'bald',top:'#4b4e6d',bot:'#222',beard:1,skin:'#6b4630'},
   polis:{hair:'#1f1916',style:'short',top:'#23365c',bot:'#222',hat:'cap',hc:'#18243f',shades:1},
   can:{kid:1,hair:'#4a2f1c',style:'short',top:'#e0aa2e',bot:'#222',skin:'#e0b292'},
-  elif:{kid:1,fem:1,hair:'#6b4226',style:'bob',top:'#d9738a',bot:'#222'},
-  ciftci:{belly:.4,hair:'#4b4542',style:'short',top:'#a5673f',bot:'#3a4a63',shoe:'#2a211b',hat:'flat',hc:'#6b6250',mus:1,skin:'#b97f5c'},
+  elif:{kid:1,fem:1,skin:'#8a5a3c',hair:'#1d1411',style:'bob',top:'#d9738a',bot:'#222'},
+  ciftci:{belly:.4,hair:'#4b4542',style:'short',top:'#a5673f',bot:'#3a4a63',shoe:'#2a211b',hat:'cap',hc:'#4f6b45',skin:'#d9a582'},
   baba:KINDS.baba,dede:KINDS.dede,kardes:KINDS.kardes,arkadas:KINDS.arkadas,
   m0:{top:'#1d1f24',bot:'#1b1c20',helm:'#c8372d',full:1,trim:'#c8372d'},
   m1:{hair:'#2a1c15',style:'short',beard:1,top:'#4a2f22',bot:'#2c3a55',helm:'#22242a',trim:'#33211a',shades:1},
@@ -94,7 +94,7 @@ export function motoModel(){const g=new Geo(),L=2.1,ov=(z,w,y0,y1)=>({z,ring:[[w
   // far, gösterge, stop, plaka
   g.blob(0,.98,.6,.1,.1,.1,FR,2,0);for(let i=0;i<16;i++){const p=(j,r,z)=>V(Math.cos(j/16*6.2832)*r,.98+Math.sin(j/16*6.2832)*r,z),c=V(0,.98,.4);g.quad(p(i,.098,.66),p(i+1,.098,.66),p(i+1,.084,.7),p(i,.084,.7),CR,0,c);g.tri(p(i,.084,.698),p(i+1,.084,.698),V(0,.98,.715),'#eef2f4',1,c)}
   for(const s of[1,-1])g.cyl(.045*s,1.08,.47,.036,.036,.03,10,FR);g.box(0,.845,-.915,.13,.05,.03,'#8f1a16',2);
-  rod(g,V(0,.8,-.85),V(0,.66,-.97),.012,FR,4);g.box(0,.58,-.985,.2,.14,.012,'#eeeee8');g.box(.085,.58,-.993,.026,.14,.004,'#1f4fa3');for(const[y,l]of[[.665,'34'],[.6,'MTR 7']]){let x=.055;for(const c of l){if(c!==' ')g.box(x,y,-.993,.018,.04,.004,'#15171a');x-=.027}}
+  rod(g,V(0,.8,-.85),V(0,.66,-.97),.012,FR,4);g.box(0,.58,-.985,.2,.14,.012,'#eeeee8');for(const[y,l]of[[.665,'34'],[.6,'MTR 7']]){let x=.055;for(const c of l){if(c!==' ')g.box(x,y,-.993,.018,.04,.004,'#15171a');x-=.027}}
   return{geo:g,wheels:[],spokes:[.72,-.68],L,W:.8,H:1.9,lampY:.94,mass:280}}
 function bikeWheel(){const g=new Geo(),tor=(R,r,n,k,col)=>{const p=(a,b)=>V(Math.cos(b)*r*1.05,Math.sin(a)*(R+Math.sin(b)*r),Math.cos(a)*(R+Math.sin(b)*r));for(let i=0;i<n;i++)for(let j=0;j<k;j++){const a=i/n*6.2832,b=(i+1)/n*6.2832,u=j/k*6.2832,v=(j+1)/k*6.2832,m=(a+b)/2;g.quad(p(a,u),p(b,u),p(b,v),p(a,v),col,0,V(0,Math.sin(m)*R,Math.cos(m)*R))}};
   tor(.272,.048,24,7,'#1b1c1e');tor(.226,.013,24,4,CR);g.tube(0,0,0,.035,.12,10,'#8d9298');for(let i=0;i<20;i++){const a=i/20*6.2832,s=i%2?1:-1,b=a+(i%4<2?.35:-.35);rod(g,V(.045*s,Math.sin(b)*.033,Math.cos(b)*.033),V(0,Math.sin(a)*.224,Math.cos(a)*.224),.0028,'#dfe3e6',3)}

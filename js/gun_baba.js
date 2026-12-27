@@ -99,7 +99,7 @@ basla(d){const g=d.g,rig=g.rig;K={};rig.wheels=rig.wheels.map(w=>({...w,w0:w.w,r
     for(const[x,z,n]of[[47,9,3],[46,-6,2],[-6,-45,4],[14,-46,2],[-46,-6,3]]){for(let i=0;i<n;i++){k.S.cyl(x+(i%2)*.05,i*.21,z,.33,.33,.2,14,i%2?'#1b1c1e':'#26282b');k.S.cyl(x+(i%2)*.05,i*.21+.01,z,.19,.19,.196,10,'#0d0e0f')}k.post(x,z,.36)}
     for(const[x,z,r]of[[-47,12,1.5],[-45,16,1.1],[36,-32,1.3],[33,-35,.9],[-38,-28,1.4],[10,47,1.2]]){k.S.blob(x,.1,z,r,r*.55,r*.85,'#e6ebf0',2,.18);k.post(x,z,r*.75)}
     k.S.cyl(VAR.x,0,VAR.z,.3,.3,.88,16,'#2f5d8a');for(const y of[.28,.58])k.S.cyl(VAR.x,y,VAR.z,.315,.315,.03,16,'#28507a');k.post(VAR.x,VAR.z,.32);
-    for(const s of[1,-1])k.b(-10+s*1.1,-.3,45,.09,2.4,.09,'#7a5a3c');k.b(-10,1.1,45,2.7,1.05,.05,'#d9d2c0');k.text('SATILIK ARSA',-10,1.62,45.04,2.5,.8,'#f0ead8','#b3281e')}});
+    for(const s of[1,-1])k.b(-10+s*1.1,-.3,45,.09,2.4,.09,'#7a5a3c');k.b(-10,1.1,45,2.7,1.05,.05,'#d9d2c0');k.text('LAND FOR SALE',-10,1.62,45.04,2.5,.8,'#f0ead8','#b3281e')}});
   d.komsu=d.arac({kind:'sedan',...L(KOMSU.x,KOMSU.z),h:KOMSU.h,renk:'#3f6f8f',kal:1})},
 yarim(d,i){if(i>1&&i<6)d.soyle([[B,'Sen geç kalma, eve sür. Beni usta bırakır.']]);toparla(d);d.yolcu(surer(d)?'baba':null);d.g.rig.set('hood',0);d.g.rig.set('trunk',0)},
 kapanis(d,gec){return gec>0?null:[['Annem',d.data.kir?'Hoş geldiniz. {ad}, bu ellerin hali ne? Doğru lavaboya.':'Hoş geldiniz, tam vaktinde.'],[B,d.data.zincir?'Bugün sanayide de çalıştı, arsada da. Kışın gözüm arkada kalmaz artık.':'Birkaç iş yarım kaldı ama olsun, bir gün daha gideriz.'],['Annem','Yine mi o arsa! Yirmi senedir akıllanmadın.']]},

@@ -36,13 +36,13 @@ assert(dist>=3000&&dist<=10000,'mesafe 3-10 km arası olmalı: '+dist);
 assert(dst.s1<g.road.home,'hedef evden önce olmalı');
 assert.equal(offer.pay,tasimaUcret(dist/1000));
 assert.equal(offer.pay%10,0);
-assert(Q.jobLabel(src).includes('TL')&&Q.jobLabel(src).includes('km'));
+assert(Q.jobLabel(src).includes('¤')&&Q.jobLabel(src).includes('km'));
 
 // 3) Kabul: koli ele verilir, telefonda görünür, aynı anda en çok 1 iş
 assert.equal(Q.jobAct(src),true);
 assert.equal(g.walk.held?.id,'emanet');
 assert.equal(Q.job.to,dst.s0);
-assert(Q.jobTask&&Q.jobTask.p===dst.s0&&Q.jobTask.text.includes('TL'));
+assert(Q.jobTask&&Q.jobTask.p===dst.s0&&Q.jobTask.text.includes('¤'));
 const other=allStops(g.road).find(s=>s.s0!==src.s0&&s.s0!==dst.s0&&['market','bakery','mechanic','pharmacy','florist','cafe'].includes(s.type));
 if(other){assert.equal(Q.offerFor(other),null,'aynı anda ikinci teklif çıkmaz');assert.equal(Q.acceptJob(other),false)}
 

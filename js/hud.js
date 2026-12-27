@@ -105,7 +105,7 @@ export class Hud{
   walk(b){this.foot=b;H5.classList.toggle('onfoot',b);if(!b)this.focus(null),this.card(null)}
   // ekranın ortasındaki noktanın altındaki yazı; hold01 basılı tutma ilerlemesi
   // pompa başında: ne kadar doldu, ne tuttu
-  dolum(on,car,tl){const e=$('dolum');if(!e)return;if(e.hidden===on)e.hidden=!on;if(!on)return;const y=car.fuel<car.tank-.05,s=(y?'Benzin alınıyor':'Araç onarılıyor')+'|'+(y?Math.floor(car.fuel)+' / '+Math.round(car.tank)+' L':'%'+Math.round(car.hp*100))+'|'+Math.round(tl).toLocaleString('tr-TR')+' TL';if(s!==this.dl){this.dl=s;s.split('|').forEach((t,i)=>e.children[i].textContent=t)}e.lastElementChild.style.setProperty('--d',y?car.fuel/car.tank:car.hp)}
+  dolum(on,car,tl){const e=$('dolum');if(!e)return;if(e.hidden===on)e.hidden=!on;if(!on)return;const y=car.fuel<car.tank-.05,s=(y?'Benzin alınıyor':'Araç onarılıyor')+'|'+(y?Math.floor(car.fuel)+' / '+Math.round(car.tank)+' L':'%'+Math.round(car.hp*100))+'|'+Math.round(tl).toLocaleString('tr-TR')+' ¤';if(s!==this.dl){this.dl=s;s.split('|').forEach((t,i)=>e.children[i].textContent=t)}e.lastElementChild.style.setProperty('--d',y?car.fuel/car.tank:car.hp)}
   focus(label,hold=0,key='E'){const on=label!=null;if(label!==this.lab){this.lab=label;H5.classList.toggle('aim',on);if(on){$('fl').textContent=label;$('fl').previousElementSibling.dataset.k=key}}$('ring').style.strokeDashoffset=100-100*clamp(hold||0)}
   // yalnız yolda bırakacak arıza yazıyla gelir, ufak dertler göstergede simge olarak kalır
   // arıza: simge çizilerek gelir; yanında adı, tek iş ve nereye gidileceği

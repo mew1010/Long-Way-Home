@@ -4,9 +4,9 @@ import {rng,clamp,lerp,smooth,noise} from './util.js';
 import {biomes} from './memleket.js';
 export const DS=4, W=3.5, SHOULDER=.6;
 export const BIOMES=['forest','autumn','farm','coast','mountain'];
-const TOWNS=['Çamlıova','Kızılcık','Taşköprü','Sakızlı','Dereağzı','Gökpınar','Akçakoyun','Yelkenli','Narlıbahçe','Karanfilköy','Ulupınar','Balıklı','Söğütdibi','Menekşe','İncirliova','Fenerburnu'];
-const CITIES=['Yeşilhisar','Aydınkent','Limanköy','Güneşli','Demirkapı','Mavişehir'];
-const STOPS={market:['Köşem Market','Yolüstü Market','Bereket Bakkal','Umut Market'],bakery:['Has Fırın','Taş Fırın','Başak Unlu Mamuller'],cafe:['Çınaraltı Çay Bahçesi','Dostlar Çay Bahçesi','Yol Arkadaşı Çay Evi'],mechanic:['Usta Oto Lastik','Kardeşler Oto Lastik','Güven Oto Servis'],pharmacy:['Şifa Eczanesi','Hayat Eczanesi','Deniz Eczanesi'],florist:['Köyden Yol Tezgâhı','Bahçeden Meyve Çiçek'],rest:['Dinlenme Alanı'],view:['Seyir Terası']};
+const TOWNS=['Pinecross','Redberry','Stonebridge','Gumwood','Brookmouth','Skyspring','Ramsfold','Sailport','Orchard End','Rosefield','Highspring','Fisherton','Willowfoot','Violet Hill','Figtree','Lanternpoint'];
+const CITIES=['Greenhaven','Brightwell','Port Alder','Sunfield','Irongate','Bluewater'];
+const STOPS={market:['Corner Market','Roadside Market','Plenty Grocery','Hope Market'],bakery:['Golden Crust','Stone Oven Bakery','Wheatsheaf Bakery'],cafe:['Plane Tree Café','Old Friends Café','Fellow Traveller Café'],mechanic:['Handy Tyres','Brothers Tyre Shop','Steady Auto Service'],pharmacy:['Wellspring Pharmacy','Family Pharmacy','Seaside Pharmacy'],florist:['Farm Road Stand','Garden Fruit & Flowers'],rest:['Rest Area'],view:['Viewpoint']};
 export const LOT=800; // başlangıç otoparkının ortası (m)
 export class Road{
   constructor(seed,home,town){this.town=town;this.reg=biomes(town); // town: memleket
@@ -20,7 +20,7 @@ export class Road{
     this.rs=rng(seed^0x3c6ef372);this.nextStop=1600;this.stopBag=[];this.curveQ=[];this.straightFor=400;
     this.lights=[];this.rings=[];this.juncs=[];this.medians=[];this.surfs=[];this.hills=[];this.nextHill=2300;this.nextDirt=6500;this.crashAt=9000+(seed%9)*1300;this.rj=rng(seed^0x51ed270b); // kavşak, refüj, zemin ve rampa planı (ayrı rastgele dizi)
     this.homeDone=false;
-    if(home>2500){this.stops.push({type:'parking',s0:LOT-36,s1:LOT+36,name:'Otopark',pad:39,ext:36});const t={s0:470,s1:1420,city:true,name:CITIES[seed%6]};this.towns.push(t);this.addLight(1288)} // yolculuk çalıştığımız şehirden başlar
+    if(home>2500){this.stops.push({type:'parking',s0:LOT-36,s1:LOT+36,name:'Parking',pad:39,ext:36});const t={s0:470,s1:1420,city:true,name:CITIES[seed%6]};this.towns.push(t);this.addLight(1288)} // yolculuk çalıştığımız şehirden başlar
     this.ensure(4000);
   }
   // --- bölüm planı ---

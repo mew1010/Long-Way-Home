@@ -1,4 +1,4 @@
-# Yordamsal yüz atlası: python3 tools/faces.py -> img/face.webp (4x3 göz, her biri 512). Fotoğraf yok, kimseye benzetilmedi.
+# Yordamsal yüz atlası: python3 tools/faces.py -> img/face.webp (4x4 göz, her biri 512). Fotoğraf yok, kimseye benzetilmedi.
 # Göz ölçüsü mm: X -100..100, Y -100..100 (Y=0 -> baş yüksekliği 1,62 m). Alfa: yüz ortasında 1, kenarda köşe rengine erir.
 # Sıra ve ten rengi js/people.js içindeki KINDS.face / skin ile aynı olmalı.
 import numpy as np, os
@@ -84,18 +84,23 @@ def face(i,skin,sex,age,hair,iris,beard=0,brow=1.,lid=1.,lipw=1.,lipc=None,kid=0
     # kenarda ortalama tene dön
     img=np.clip(img,0,1); o=np.dstack([img,al])*255
     return Image.fromarray(o.astype('uint8'),'RGBA').resize((512,512),Image.LANCZOS)
-F=[('#dba888','f',25,'#2e1c14','#5b3a20',dict(lipc='#b5605a')),            # 0 kasiyer
+F=[('#8a5a3c','f',25,'#120c0a','#3a2212',dict(lipc='#8f4640')),            # 0 kasiyer
  ('#d6a07e','f',41,'#3d261a','#6a4a28',dict(lipc='#b0635a')),              # 1 anne
- ('#e2b699','f',31,'#54361f','#5f7350',dict(lipc='#bd6a62',lid=.94)),      # 2 musteri1
- ('#d2a07f','f',37,'#2a1b14','#4a2d18',dict(lipc='#ac5f5a',lipw=1.05)),    # 3 musteri3
- ('#d8aa8c','f',72,'#8f867e','#5c5a48',dict(lid=.78,brow=.6,lipw=.92)),    # 4 yaslikadin
- ('#cd9873','m',28,'#241812','#4d3018',dict(beard=1)),                     # 5 musteri0
- ('#c98f6b','m',48,'#38302c','#57402a',dict(lid=.9)),                      # 6 cayci
- ('#b67d59','m',39,'#1d1715','#3c2414',dict(beard=.75,brow=1.15)),         # 7 usta
- ('#cf9a78','m',54,'#5a514c','#525a4c',dict(lid=.86)),                     # 8 baba, musteri2
- ('#d5a07f','m',44,'#2a221e','#50371f',dict(lid=.95,lipw=1.04)),           # 9 firinci
- ('#d3a183','m',74,'#b5afa8','#4d5557',dict(lid=.76,brow=1.1,lipw=.92)),   # 10 yasliadam, dede
- ('#e2b294','m',8,'#4e3220','#5a381c',dict(kid=1,lid=1.08,brow=.6,lipw=.86,lipc='#c47a70'))] # 11 cocuk
-at=Image.new('RGBA',(2048,1536))
-for i,(a,b,c,d,e,k) in enumerate(F): at.paste(face(i,a,b,c,d,e,**k),(i%4*512,i//4*512))
+ ('#e2b699','f',31,'#54361f','#5f7350',dict(lipc='#bd6a62',lid=.94)),      # 2 kardes
+ ('#ecc3a2','f',33,'#17130f','#2e1c12',dict(lipc='#c06a66',lid=.82)),      # 3 musteri3
+ ('#e6bfa6','f',72,'#9a938c','#56707e',dict(lid=.78,brow=.6,lipw=.92)),    # 4 yaslikadin
+ ('#a06d48','m',28,'#120d0b','#2f1c10',dict(beard=1)),                     # 5 musteri0
+ ('#e8bfa2','m',36,'#7a4022','#5f7350',dict(lid=.95)),                     # 6 cayci
+ ('#6b4630','m',39,'#100c0a','#2a180d',dict(beard=.75,brow=1.1,lipw=1.1)), # 7 usta
+ ('#cf9a78','m',54,'#5a514c','#525a4c',dict(lid=.86)),                     # 8 baba
+ ('#e9c3a8','m',44,'#8a683c','#5a7488',dict(lid=.95,lipw=1.04)),           # 9 firinci
+ ('#d3a183','m',74,'#b5afa8','#4d5557',dict(lid=.76,brow=1.1,lipw=.92)),   # 10 dede
+ ('#e2b294','m',8,'#4e3220','#5a381c',dict(kid=1,lid=1.08,brow=.6,lipw=.86,lipc='#c47a70')), # 11 cocuk
+ ('#7d5238','m',54,'#4a4440','#2f1c10',dict(lid=.88,lipw=1.1)),            # 12 musteri2
+ ('#b98a64','m',70,'#a8a29b','#3f2c1c',dict(lid=.76,lipw=.95)),            # 13 yasliadam
+ ('#efcdb4','f',31,'#8a6232','#55748a',dict(lipc='#c9736b')),              # 14 musteri1
+ ('#d9aa86','m',27,'#33231a','#4d3018',dict(beard=.9))]                    # 15 arkadas
+at=Image.new('RGBA',(2048,2048))
+from concurrent.futures import ProcessPoolExecutor as P
+with P(4) as ex: [at.paste(q.result(),(i%4*512,i//4*512)) for i,q in enumerate([ex.submit(face,i,a,b,c,d,e,**k) for i,(a,b,c,d,e,k) in enumerate(F)])]
 p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img','face.webp'); at.save(p,quality=82,alpha_quality=70,method=5,exact=True); print(os.path.getsize(p)//1024,'KB')

@@ -114,7 +114,7 @@ export class Kasaba extends World{
       // ortada havuzlu saat kulesi
       S.at(n.x-o.x,y+.3,n.z-o.z,.3);S.cyl(0,0,0,3,2.9,.6,20,'#a79c8a');S.cyl(0,.6,0,2.7,2.7,.02,20,'#5d7f8c');S.box(0,0,0,1.7,7,1.7,'#c9bda6',0,.86,.86);S.box(0,7,0,1.9,.2,1.9,'#a79c8a');S.box(0,7.2,0,1.5,1.7,1.5,'#d8cdb8');S.box(0,8.9,0,1.9,.18,1.9,'#a79c8a');S.box(0,9.1,0,1.7,1.5,1.7,'#5c4a3c',0,.05,.05);for(let k=0;k<4;k++){const a=k*Math.PI/2,s=Math.sin(a),q=Math.cos(a);S.box(s*.77,7.6,q*.77,q?.95:.03,.95,q?.03:.95,'#fff3cf',7);S.box(s*.79,8.05,q*.79,.05,.34,.05,'#1b1c1e');S.box(s*.79+q*.12,8.05,q*.79+s*.12,q?.26:.04,.05,q?.04:.26,'#1b1c1e')}S.m=null;c.col.push({x:n.x,z:n.z,r:3})}}
   bina(c,o,S,q,grow){const N=this.road,y=H(q.x,q.z),b=q.b,put=(k,g,x,Y,z,ry,m={})=>c[k].push({g,x:x-o.x,y:Y,z:z-o.z,ry,...m}),loc=(x,z)=>({x:q.x+Math.cos(q.h)*x+Math.sin(q.h)*z,z:q.z-Math.sin(q.h)*x+Math.cos(q.h)*z}),col=(x,z,hw,hl)=>c.col.push({...loc(x,z),h:q.h,hw,hl});
-    if(q.mq){S.at(q.x-o.x,y,q.z-o.z,q.h);M.mosque(S);S.m=null;col(0,0,7,7);return}
+    if(q.mq){S.at(q.x-o.x,y,q.z-o.z,q.h);M.townHall(S);S.m=null;col(0,0,7,7);return}
     const Y=q.city?q.py+.1:y;put('base',b.base,q.x,Y,q.z,q.h);put('det',b.det,q.x,Y,q.z,q.h);col(0,0,b.w/2,b.d/2);for(const m of b.more)col(m.x,m.z,m.hw,m.hl);for(const g of b.signs)M.tab(c.tab,g,q.x-o.x,Y,q.z-o.z,q.h);
     if(q.city){S.at(q.x-o.x,q.py+.12,q.z-o.z,q.h);S.box(0,-1.2,b.zg+.35,b.w+1,1.2,1.5,'#a39d92');S.m=null;return}
     const gy=(x,z)=>{const a=loc(x,z);return N.gy(a.x,a.z,N.project(a.x,a.z))},zf=b.d/2+2.1;put('lot',b.yard,q.x,y,q.z,q.h,{zf,k:(gy(0,b.F+1)-y)/(b.F+1-zf),kx:(gy(6,b.F)-gy(-6,b.F))/12});for(const[k,x,z,a]of b.plants){const g=loc(x,z);grow(k,g.x,gy(x,z)-.05,g.z,a,x+z)}

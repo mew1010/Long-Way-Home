@@ -8,20 +8,20 @@ export const NODES={C:[0,0,'ring'],W1:[220,0,'light'],W2:[430,0],E1:[-220,0,'lig
   K0:[-190,1960],K1:[-250,2130],K2:[-400,2230,'end'],K3:[-110,2280,'end'],CIK:[60,-1250,'end'],EV:[220,500,'end']};
 // [a,b,ad,tür,ara noktalar] tür: cadde 2+2 şerit, sokak 1+1, koy kırsal asfalt, toprak
 export const EDGES=[
-  ['W1','A1','İstasyon Caddesi','cadde'],['A1','C','İstasyon Caddesi','cadde'],['C','B1','İstasyon Caddesi','cadde'],['B1','E1','İstasyon Caddesi','cadde'],
-  ['N1','C','Cumhuriyet Caddesi','cadde'],['C','S1','Cumhuriyet Caddesi','cadde'],['N2','N1','Cumhuriyet Caddesi','sokak'],['S1','S2','Cumhuriyet Caddesi','sokak'],
-  ['W1','W2','Park Sokağı','sokak'],['W2','SW','Çınar Sokağı','sokak',[[445,-70],[400,-160],[310,-200]]],['E1','E2','Sanayi Yolu','sokak'],
-  ['A1','A2','Terzi Sokağı','sokak'],['B1','B2','Fırın Sokağı','sokak'],['N1','A2','Okul Sokağı','sokak'],['A2','NW','Okul Sokağı','sokak'],['N1','B2','Bağlar Sokağı','sokak'],['B2','NE','Bağlar Sokağı','sokak'],
-  ['W1','NW','Dere Sokağı','sokak'],['W1','SW','Dere Sokağı','sokak'],['NE','E1','Değirmen Sokağı','sokak'],['SE','E1','Değirmen Sokağı','sokak'],
-  ['S1','SW','Çarşı Sokağı','sokak'],['S1','SE','Çarşı Sokağı','sokak'],['NE','N2','Tepe Sokağı','sokak',[[-215,290],[-150,375],[-70,400]]],['SE','E2','Fidanlık Sokağı','sokak',[[-300,-200],[-400,-150],[-432,-70]]],
-  ['E2','SAN','Sanayi Yolu','sokak',[[-510,-25]]],['SAN','SAN2','Sanayi Yolu','sokak'],['S2','CIK','Şehir Yolu','koy',[[0,-660],[20,-800],[70,-960],[70,-1100]]],
-  ['N2','K0','Köy Yolu','koy',[[0,540],[-60,690],[-190,800],[-230,930],[-130,1070],[10,1190],[40,1330],[-50,1470],[-190,1580],[-250,1720],[-210,1850]]],
-  ['K0','K1','Köy İçi','toprak'],['K1','K2','Köy İçi','toprak',[[-320,2160]]],['K1','K3','Köy İçi','toprak',[[-190,2220]]],['NW','EV','Ev Sokağı','sokak']];
+  ['W1','A1','Station Road','cadde'],['A1','C','Station Road','cadde'],['C','B1','Station Road','cadde'],['B1','E1','Station Road','cadde'],
+  ['N1','C','Main Street','cadde'],['C','S1','Main Street','cadde'],['N2','N1','Main Street','sokak'],['S1','S2','Main Street','sokak'],
+  ['W1','W2','Park Street','sokak'],['W2','SW','Plane Tree Lane','sokak',[[445,-70],[400,-160],[310,-200]]],['E1','E2','Workshop Road','sokak'],
+  ['A1','A2','Tailor Street','sokak'],['B1','B2','Baker Street','sokak'],['N1','A2','School Street','sokak'],['A2','NW','School Street','sokak'],['N1','B2','Vineyard Lane','sokak'],['B2','NE','Vineyard Lane','sokak'],
+  ['W1','NW','Brook Street','sokak'],['W1','SW','Brook Street','sokak'],['NE','E1','Mill Lane','sokak'],['SE','E1','Mill Lane','sokak'],
+  ['S1','SW','Market Street','sokak'],['S1','SE','Market Street','sokak'],['NE','N2','Hill Street','sokak',[[-215,290],[-150,375],[-70,400]]],['SE','E2','Nursery Lane','sokak',[[-300,-200],[-400,-150],[-432,-70]]],
+  ['E2','SAN','Workshop Road','sokak',[[-510,-25]]],['SAN','SAN2','Workshop Road','sokak'],['S2','CIK','City Road','koy',[[0,-660],[20,-800],[70,-960],[70,-1100]]],
+  ['N2','K0','Village Road','koy',[[0,540],[-60,690],[-190,800],[-230,930],[-130,1070],[10,1190],[40,1330],[-50,1470],[-190,1580],[-250,1720],[-210,1850]]],
+  ['K0','K1','Village Lane','toprak'],['K1','K2','Village Lane','toprak',[[-320,2160]]],['K1','K3','Village Lane','toprak',[[-190,2220]]],['NW','EV','Home Street','sokak']];
 const TUR={cadde:{R:2,L:2,u:1,v:50},sokak:{R:1,L:1,u:.8,v:40},koy:{R:1,L:1,u:0,v:70},toprak:{R:1,L:1,u:.32,v:30}};
 // işyerleri: sokağın sağında, u konum oranı
-const STOPS=[['S1','SE','market','Bereket Market',.5],['S1','SW','bakery','Has Fırın',.5],['W1','SW','cafe','Çınaraltı Çay Bahçesi',.5],['SE','E1','pharmacy','Şifa Eczanesi',.5],['NE','E1','florist','Bahçeden Meyve Çiçek',.5],['W1','W2','rest','Belediye Parkı',.55],['E2','SAN','mechanic','Usta Oto Lastik',.55]];
+const STOPS=[['S1','SE','market','Plenty Market',.5],['S1','SW','bakery','Golden Crust',.5],['W1','SW','cafe','Plane Tree Café',.5],['SE','E1','pharmacy','Wellspring Pharmacy',.5],['NE','E1','florist','Garden Fruit & Flowers',.5],['W1','W2','rest','Town Park',.55],['E2','SAN','mechanic','Handy Tyres',.55]];
 // günlerin özel yerleri: çevresi boş ve düz bırakılır. h: +z yönünün dönüşü (yola bakan taraf)
-export const SITES={dede:{x:-372,z:2262,h:Math.PI*.82,r:24,ad:'Dedemin evi'},arsa:{x:-640,z:-190,h:0,r:52,ad:'Boş arsa'},pazar:{x:300,z:-245,h:0,r:26,ad:'Pazar yeri'},cesme:{x:-222,z:2150,h:Math.PI/2,r:7,ad:'Köy çeşmesi'}};
+export const SITES={dede:{x:-372,z:2262,h:Math.PI*.82,r:24,ad:'Dedemin evi'},arsa:{x:-640,z:-190,h:0,r:52,ad:'Boş arsa'},pazar:{x:300,z:-245,h:0,r:26,ad:'Pazar yeri'},cesme:{x:-222,z:2150,h:Math.PI/2,r:7,ad:'Köy pınarı'}};
 const cat=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
 const box=(x,z,x0,x1,z0,z1,m)=>smooth(x0-m,x0,x)*(1-smooth(x1,x1+m,x))*smooth(z0-m,z0,z)*(1-smooth(z1,z1+m,z));
 // doğal zemin: kasaba ve köy düz, arası tepelik, uzakta dağlar

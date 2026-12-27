@@ -301,7 +301,7 @@ export class Rig{
     if(w.on){const t0=w.t;w.t+=dt;if(t0<D/2&&w.t>=D/2)this.swish();if(t0<D&&w.t>=D){if(w.n)w.n--;if(g.care&&s.rain>.2)g.care.dirt*=.8}const per=Math.max(D,w.n?0:P);if(w.t>=per){if(want||w.n){w.t=Math.min(D*.5,Math.max(0,w.t-per));w.per=per;this.swish()}else if(w.t>=Math.max(4,D+2.6))w.on=false}}
     const n=w.on&&w.t<D?.5-.5*Math.cos(w.t/D*6.2832):0;this.wipers.forEach(a=>a.rotation.z=1.5108-1.54*n);q.set(w.t,w.per||99,D,w.on?1:0)}
   swish(){this.g.audio?.play?.('wiper',this.cockpit?.42:.14)}
-  setPlate(text){const m=this.plateMat;m.map?.dispose();m.map=m.emissiveMap=plateTex(text||'34 LWH 07');m.needsUpdate=true}
+  setPlate(text){const m=this.plateMat;m.map?.dispose();m.map=m.emissiveMap=plateTex(text||'LWH 07');m.needsUpdate=true}
   isOpen(n){return this.parts[n].to>.5}
   toggle(n){this.set(n,this.isOpen(n)?0:1)}
   set(n,o){const p=this.parts[n];if(!p||p.to===o)return;p.to=o;p.rest=false;if(n==='trunk'&&o)this.g.walk?.reclaimChair?.();if(n==='sunroof')this.play('sunroof');else if(o)this.play(this.snd(n)+'_open')}

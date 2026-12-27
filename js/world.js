@@ -182,7 +182,7 @@ export class World{
       c.low.push({x:j.x,z:j.z,r:g,t:j.y+.15});const col=(u,v,q)=>c.col.push({x:j.x+sh*u-ch*v,z:j.z+ch*u+sh*v,r:q});
       at(S,0,0,0,j.id*.7);S.cyl(0,.2,0,2.3,2.2,.35,16,'#a9a294');col(0,0,2.1);
       if(j.id%2){S.box(0,.55,0,1.5,1.1,1.5,'#b7ad98');S.box(0,1.65,0,1.15,5.2,1.15,'#cbbfa5',0,.92,.92);S.box(0,6.8,0,1.45,.18,1.45,'#a59a84');S.box(0,6.98,0,1.05,1.3,1.05,'#cbbfa5');for(let i=0;i<4;i++){const a=i*Math.PI/2;at(S,0,0,0,j.id*.7+a);for(let q=0;q<14;q++){const f=t=>V(Math.cos(t/14*6.2832)*.4,7.63+Math.sin(t/14*6.2832)*.4,.535);S.tri(f(q),f(q+1),V(0,7.63,.535),'#f6f0dc',6,V(0,7.63,0))}S.box(0,7.63,.54,.05,.28,.02,'#1b1c1e');S.box(.1,7.61,.54,.2,.05,.02,'#1b1c1e')}at(S,0,0,0,j.id*.7);S.cyl(0,8.28,0,.85,.02,1.3,4,'#7c3f2c')} // saat kulesi
-      else{S.cyl(0,.55,0,1.5,1.6,.16,18,'#f0ece2');for(const[y,a,b,h]of[[.71,.62,.8,.5],[1.21,.8,.55,.7],[1.91,.55,.82,.75]])S.cyl(0,y,0,a,b,h,18,'#8c2413');S.cyl(0,2.66,0,.82,.87,.22,18,'#dfe9ea');S.box(1.15,.72,.3,.5,.3,.32,'#fbfaf5')} // ince belli bardak
+      else{S.cyl(0,.55,0,1.95,1.95,.03,20,'#7fb0c4');S.cyl(0,.55,0,.3,.42,1.05,12,'#b7ad98');S.cyl(0,1.55,0,.45,1.2,.22,18,'#cbbfa5');S.cyl(0,1.77,0,1.08,1.08,.02,18,'#7fb0c4');S.cyl(0,1.77,0,.16,.22,.8,12,'#b7ad98');S.cyl(0,2.52,0,.2,.6,.16,16,'#cbbfa5');S.cyl(0,2.68,0,.1,.03,.45,8,'#dfeef4')} // fıskiye
       S.m=null;for(let i=0;i<5;i++){const a=i*1.257+.5,u=Math.cos(a)*5.2,v=Math.sin(a)*5.2;(c.homeP=c.homeP||[]).push([i%2?'cypress':'bush',j.x+sh*u-ch*v,j.y+.25,j.z+ch*u+sh*v,i%2?.42:.5,i]);col(u,v,i%2?.2:.4);if(!(i%2))c.col.at(-1).soft=true}return}
     for(const n of[1,-1]){const e=E(n),k=p.sh;for(let d=k+.3;d<e-.5;d+=1)st(j.s-7.4,j.s-10.4,n*d,n*(d+.5)),st(j.s+7.4,j.s+10.4,n*d,n*(d+.5));st(j.s-n*12,j.s-n*12.45,n*(k+.2),n*(e-.5))}
     // direkler ve lambalar: ana yol (0..2) ve yan yol (3..5) için kırmızı, sarı, yeşil
@@ -248,13 +248,13 @@ export class World{
   }
   towns(c,S,r,i0,i1,o){const road=this.road,put=(k,g,x,y,z,ry,m={})=>c[k].push({g,x:x-o.x,y,z:z-o.z,ry,...m});Object.assign(c,{base:[],det:[],cars:[],lot:[]});c.tab=new Geo();c.tab.u=[];
     for(const t of road.towns)for(const n of[1,-1]){
-      const rr=rng(road.seed+Math.round(t.s0)*3+n),th=road.theme(t.s0+1),step=t.city?[17.5,19,23][th]:15.5;let mosqueAt=t.isHome?-1:Math.floor(rr()*((t.s1-t.s0)/step)),pv=-1;
+      const rr=rng(road.seed+Math.round(t.s0)*3+n),th=road.theme(t.s0+1),step=t.city?[17.5,19,23][th]:15.5;let hallAt=t.isHome?-1:Math.floor(rr()*((t.s1-t.s0)/step)),pv=-1;
       for(let j=0,s=t.s0+20;s<t.s1-15;s+=step,j++)for(const row of[0,1]){const v=rr(),u=rr();if(s<i0*DS||s>=i1*DS)continue;if(v<(row?t.city?.35:.6:.08))continue;
-          if(n>0&&t.s0===470&&s>LOT-104&&s<LOT||(this.near(road.stations,s,45)||this.near(road.stops||[],s,30))&&n>0||(t.isHome&&n>0&&Math.abs(s-road.home)<62))continue;const p=road.pts[Math.round(s/DS)],e=n>0?p.hr+p.pad:p.hl,mq=j===mosqueAt&&n>0&&!row,q=(road.seed+Math.round(s)*7+row*13+n*5)>>>0,b=mq?null:t.city?M.block(q,th):M.house(q);
+          if(n>0&&t.s0===470&&s>LOT-104&&s<LOT||(this.near(road.stations,s,45)||this.near(road.stops||[],s,30))&&n>0||(t.isHome&&n>0&&Math.abs(s-road.home)<62))continue;const p=road.pts[Math.round(s/DS)],e=n>0?p.hr+p.pad:p.hl,mq=j===hallAt&&n>0&&!row,q=(road.seed+Math.round(s)*7+row*13+n*5)>>>0,b=mq?null:t.city?M.block(q,th):M.house(q);
           if(p.j&&Math.abs(s-p.j.s)<(p.j.ring?28:t.city?21:18))continue;
           const S0=s+(u-.5)*(t.city?2:.8),w=this.spot(S0,n*(e+(mq?14:t.city?3.4+(b.zg||0):9.2+b.d/2)+row*(t.city?23:25)),mq||!t.city?5:3);if(!w||w.y<2.5||w.raised||p.tun)continue;
           const ry=w.h+(n>0?Math.PI/2:-Math.PI/2),loc=(x,z)=>({x:w.x+Math.cos(ry)*x+Math.sin(ry)*z,z:w.z-Math.sin(ry)*x+Math.cos(ry)*z}),col=(x,z,hw,hl)=>c.col.push({...loc(x,z),h:ry,hw,hl});
-          if(mq){S.at(w.x-o.x,w.y,w.z-o.z,ry);M.mosque(S);S.m=null;col(0,0,7,7);continue}
+          if(mq){S.at(w.x-o.x,w.y,w.z-o.z,ry);M.townHall(S);S.m=null;col(0,0,7,7);continue}
           const Y=t.city&&!row?Math.max(w.y,p.y+.1):w.y;put('base',b.base,w.x,Y,w.z,ry);put('det',b.det,w.x,Y,w.z,ry);col(0,0,b.w/2,b.d/2);for(const m of b.more)col(m.x,m.z,m.hw,m.hl);if(row)continue;
           for(const g of b.signs)M.tab(c.tab,g,w.x-o.x,Y,w.z-o.z,ry);
           if(t.city){ // kaldırımdan dükkâna taş zemin, aralıkta park etmiş araba
@@ -324,9 +324,9 @@ export class World{
     const LP=road.lanePlan;for(let i=1;i<LP.length;i++){const a=LP[i-1],b=LP[i];if(b.s<s0-400||b.s>s1+400)continue;if(b.R<.9){put(b.s-120,1,'narrow',{},1.25,1.25);const e=LP[i+1];if(e)put(e.s+220+100,-1,'narrow',{},1.25,1.25)}else if(b.R<a.R)put(b.s-130,1,'merge',{},1.25,1.25);else if(b.R>a.R&&a.R>.9)put(b.s-30,1,'lanes',{n:b.R},1.5,1.5);if(b.L>a.L&&a.R>.9)put(b.s+220+130,-1,'merge',{},1.25,1.25)}
     for(const t of road.stations){for(const m of[1000,300])put(t.s0-m,1,'fuel',{m},2.5,1.5,2.2);put(t.s0-20,1,'fuel',{m:0},2.5,1.5,2.2,2.5)}
     for(const t of road.stops){if(t.type==='parking')continue;put(t.s0-300,1,'stop',{k:t.type,m:300},2.5,1.5,2.2);put(t.s0-24,1,'stop',{k:t.type,m:0},2.5,1.5,2.2,2.5)}
-    // yön ve kilometre levhası (otoyolda yeşil, devlet yolunda mavi), karayolu sınırı, otoyol giriş ve çıkışı
+    // yön ve kilometre levhası (otoyolda yeşil, devlet yolunda mavi), otoyol giriş ve çıkışı
     const left=s=>Math.max(1,Math.round((road.home-s)/1000)),dir=(s,l)=>{const r=[...l,...(isFinite(road.home)&&road.town?[[road.town,left(s)]]:[])];if(r.length&&s<road.home-3000)put(s,1,'yon',{g:road.lanesAt(s)[0]>1.6,r},r.length>1?4:3.4,r.length>1?1.7:.85,2.2,1.8)};
-    for(const t of road.towns)if(!t.isHome){dir(t.s0-1100,[[t.name,1]]);const n=road.towns.find(q=>q.s0>t.s1&&!q.isHome);dir(t.s1+190,n?[[n.name,Math.max(1,Math.round((n.s0-t.s1-190)/1000))]]:[]);if(t.city){put(t.s0-75,1,'kgm',{end:1},2.7,1.55,1.9);put(t.s1+75,1,'kgm',{},2.7,1.55,1.9)}}
+    for(const t of road.towns)if(!t.isHome){dir(t.s0-1100,[[t.name,1]]);const n=road.towns.find(q=>q.s0>t.s1&&!q.isHome);dir(t.s1+190,n?[[n.name,Math.max(1,Math.round((n.s0-t.s1-190)/1000))]]:[])}
     road.lanePlan.forEach((l,i,L)=>{const m=l.R>1.6,w=L[i-1]?.R>1.6;if(!i||m===w||l.s>road.home-1500||road.urbanAt(l.s)>.3)return;put(l.s+(m?236:-30),1,'otoyol',m?{}:{end:1},1.9,1.9,1.9)});
     for(const t of road.towns){if(t.isHome){if(t.name!=='Ev')put(t.s0+20,1,'town',{name:t.name},3.2,1.1,1.8);continue}put(t.s0-10,1,'town',{name:t.name},3.2,1.1,1.8);put(t.s1+10,-1,'town',{name:t.name},3.2,1.1,1.8);put(t.s1+14,1,'townEnd',{name:t.name},3.2,1.1,1.8)}
     for(const t of road.tunnels){put(t.s0-140,1,'tunnel',{len:Math.round((t.s1-t.s0)/10)*10},1.3,1.7);put(t.s1+140,-1,'tunnel',{len:Math.round((t.s1-t.s0)/10)*10},1.3,1.7)}

@@ -7,7 +7,7 @@ export class Phone{
     const r=this.el=$('phone');r.className='';$('ban').classList.remove('on');r.replaceChildren(el('i','isl'),
       el('div','st',el('span','tm'),el('span','ic',svg('M2 16h2v3H2zM7 13h2v6H7zM12 9h2v10h-2zM17 5h2v14h-2z'),el('b','','5G'),el('span','bat',el('i')))),
       el('div','lk',el('div','dt'),el('div','ck'),this.nts=el('div','nts'),this.lkT=el('div','tk')),
-      el('div','im',el('header','',this.back=el('button','bk',svg('M15 4l-8 8 8 8')),el('span','av','A'),el('b','','Ailem'),el('small','','Annem, Babam, Kız kardeşim, Dedem')),this.bigT=el('div','tk'),this.log=el('div','log'),this.rep=el('div','rep'),this.inp=el('div','inp','iMessage'),this.kb=el('div','kb',...KB.map(r=>el('div','',...[...r].map(c=>el('i',c===' '?'sp':'',c===' '?'boşluk':c)))))),el('i','hb'),el('div','tb',el('u')));
+      el('div','im',el('header','',this.back=el('button','bk',svg('M15 4l-8 8 8 8')),el('span','av','A'),el('b','','Ailem'),el('small','','Annem, Babam, Kız kardeşim, Dedem')),this.bigT=el('div','tk'),this.log=el('div','log'),this.rep=el('div','rep'),this.inp=el('div','inp','Mesaj'),this.kb=el('div','kb',...KB.map(r=>el('div','',...[...r].map(c=>el('i',c===' '?'sp':'',c===' '?'boşluk':c)))))),el('i','hb'),el('div','tb',el('u')));
     this.back.ariaLabel='Telefonu küçült';r.onclick=e=>{e.stopPropagation();if(!this.big)this.toggle(true);else if(e.target.closest('.bk,.hb'))this.toggle(false)};
     r.onpointerdown=r.onmousedown=e=>{e.stopPropagation();if(e.type==='mousedown')e.preventDefault()};this.render()}
   get msgs(){return this.g.quests?.messages||this.own}
@@ -22,7 +22,7 @@ export class Phone{
   up(s){this.upT=Math.max(this.upT,s);this.el.classList.add('up')}
   toggle(b=!this.big){this.big=b;if(b)$('ban').classList.remove('on');this.el.classList.toggle('big',b);document.documentElement.classList.toggle('phonebig',b);if(b){this.unread=0;this.nts.replaceChildren();this.upT=0;this.el.classList.remove('up','ntf')}this.render()}
   // yazı kutusunda harf harf yazma; basılan tuş kısa süre yanar. null: kutu boşalır
-  type(t,c){this.inp.classList.toggle('on',!!t);if(!t){this.inp.textContent='iMessage';this.kb.querySelector('.dn')?.classList.remove('dn');return}this.inp.replaceChildren(el('span','',t),el('i','cr'),el('b','',svg('M12 19V6M6 11l6-6 6 6')));this.inp.scrollTop=1e6;
+  type(t,c){this.inp.classList.toggle('on',!!t);if(!t){this.inp.textContent='Mesaj';this.kb.querySelector('.dn')?.classList.remove('dn');return}this.inp.replaceChildren(el('span','',t),el('i','cr'),el('b','',svg('M12 19V6M6 11l6-6 6 6')));this.inp.scrollTop=1e6;
     this.kb.querySelector('.dn')?.classList.remove('dn');const k=c.toLocaleLowerCase('tr');[...this.kb.querySelectorAll('i')].find(e=>e.textContent===k||c===' '&&e.className==='sp')?.classList.add('dn')}
   // cevaplanmayı bekleyen son mesaj
   get ask(){if(this.g.quests?.draft?.w)return this.g.quests.draft;const l=this.msgs;for(let i=l.length-1;i>=0;i--)if(l[i].replies?.length)return l[i];return this.g.quests?.draft||null}

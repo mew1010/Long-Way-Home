@@ -1,4 +1,4 @@
-// Son gün: kahvaltı, arkadaşla ve aileyle vedalaşma, yola çıkış. Oyun Şehir Yolu'nda kendiliğinden biter.
+// Son gün: kahvaltı, arkadaşla ve aileyle vedalaşma, yola çıkış. Oyun City Road'nda kendiliğinden biter.
 import {T} from './geo.js';
 const AL=[['honey',1.9],['cheese',2.7],['oranges',3.4]],SON=['Annem','Babam','Dedem','Kız kardeşim'];
 const K={Annem:'anne',Babam:'baba',Dedem:'dede','Kız kardeşim':'kardes'};
@@ -39,7 +39,7 @@ adimlar:[
     'Kız kardeşim':()=>[['Kız kardeşim',D.soz===2?'Otobüs biletime bakıyorum, haberin olsun!':'Fotoğrafı sana da attım. Arka plan yap bak!']]};
     SON.forEach((ad,i)=>d.spot({...w(d,[-2.1,-3.1,2.1,3][i],-5.6),y:1.35,r:.42,max:3,label:ad==='Dedem'?'Elini öp':'Sarıl',sure:1.6,act:d=>{D.sar.push(ad);d.saygi(ad,.06);d.soyle(L[ad]())}}))},
   done:d=>d.data.sar.length===4&&!d.konusuyor},
-{id:'yol',text:'Şehir yoluna çık',ikon:'🛣️',puan:150,to:{x:70,z:-1010,ad:'Şehir Yolu',r:16},
+{id:'yol',text:'Şehir yoluna çık',ikon:'🛣️',puan:150,to:{x:70,z:-1010,ad:'City Road',r:16},
   begin(d){kapida(d,{Annem:'stand',Babam:'wave',Dedem:'wave','Kız kardeşim':'wave'});d.data.x=d.g.car.x;d.data.z=d.g.car.z;d.soyle([['Annem','Su dökeceğim arkandan, su gibi git, su gibi gel.']])},
   update(d,dt){const D=d.data,c=d.g.car,a=Math.hypot(c.x-D.x,c.z-D.z);if(!D.d&&a>5){D.d=1;d.g.audio.play('pour',1);d.koy(su(),D.x,D.z,{y:.03});d.soyle([['Annem','Güle güle canım!'],['Kız kardeşim','El sallamayı unutma!']]);d.mesaj('Babam','Hız yapma. Varınca bir haber ver.')}
     const t=d.yon.to;return!!D.d&&t&&Math.hypot(t.x-c.x,t.z-c.z)<22}},

@@ -23,7 +23,7 @@ const alis=(d,tur,kapi,ids)=>{cep(d);const p=d.yon.p,yakin=uz(kapi,p)<45;
   return tamam(d,ids)&&!d.g.wallet.debt};
 const metin=(ids,t)=>d=>ids.includes(elde(d))?'Bagaja koy':d.g.wallet.debt&&tamam(d,ids)?'Kasada öde':typeof t==='function'?t(d):t;
 const yaklasti=(d,p,r)=>d.yon.p.foot&&uz(p,d.yon.p)<r;
-const ode=(d,n)=>{d.g.wallet.pay(n);d.g.audio?.play('coin',.6);d.g.toast?.('−'+n+' TL',1.8)};
+const ode=(d,n)=>{d.g.wallet.pay(n);d.g.audio?.play('coin',.6);d.g.toast?.('−'+n+' ¤',1.8)};
 // kişiyi noktaya yürütür; her karede çağrılır, varınca true. busy: oyuncu yolunda dursa da takılmaz
 const yuru=(p,x,z)=>{const o=p.o,P=o.G.position,D=Math.hypot(x-P.x,z-P.z);if(D<.35){o.pose='stand';o.busy=0;return true}if(o.pose!=='walk')Object.assign(o,{busy:1,pose:'walk',x:P.x,z:P.z,h:Math.atan2(x-P.x,z-P.z),len:D+1,dir:1,yaw:o.G.rotation.y});return false};
 const arkadas=(d,x,z,h,pose)=>d.kisi({x,z,h,pose,kind:'arkadas',ad:'Arkadaşın'});
@@ -31,7 +31,7 @@ const binsin=d=>{if(!d.yan&&suruyor(d))d.yolcu('arkadas')};
 const kalk=d=>{d.oturdu=0;d.g.walk.seatDip=0;d.g.walk.frozen=false};
 // arkadaşın arabası: cebin ağzında kalmış, sonra son boş yere itilir
 const YER=[7.05,-2.9,-7],araba=(d,k)=>{const q=yerel(d,'cafe',YER[0],YER[1]+(YER[2]-YER[1])*k);d.oto.tasi(q.x,q.z,q.h+PI)};
-// arkadaşın annesinin evi: Okul Sokağı'na en yakın bahçeli ev
+// arkadaşın annesinin evi: School Street'e en yakın bahçeli ev
 const ev=d=>{if(d.evi)return d.evi;const L=d.g.world.lots.filter(o=>!o.city&&!o.mq),o=L.reduce((a,b)=>uz(a,{x:170,z:200})<uz(b,{x:170,z:200})?a:b),at=(x,z)=>({x:o.x+Math.cos(o.h)*x+Math.sin(o.h)*z,z:o.z-Math.sin(o.h)*x+Math.cos(o.h)*z}),N=d.g.road,q=N.project(o.x,o.z),y=N.pose(q.s,Math.sign(q.d)*(N.at(q.s,{}).hr-1.2),{});
   return d.evi={at,on:o.b.d/2,h:o.h,y:d.zemin(o.x,o.z),yol:{x:y.x,z:y.z,ad:'Arkadaşının evi',r:13}}};
 
@@ -51,12 +51,12 @@ const kur=k=>{const b=(...a)=>k.b(...a);b(0,-.4,-5,15.5,.43,25,'#a39d92');b(0,-.
   for(let i=0;i<5;i++)for(let j=0;j<4;j++)b(3.85+(i%2)*.9,.7+j*.09,-9.7+i*.74,.8,.085,.62,['#8f2f2f','#2f5d8a','#e9d9a8','#3f7d58','#7c3f58','#d9722e'][(i*3+j)%6]);
   for(let i=0;i<4;i++)for(let j=0;j<3;j++)k.S.cyl(-4.3+(i%2?.4:-.4),.7+j*.07,-15.2+i*.94,.24,.36,.16,14,['#c8372d','#2f7fb8','#e3a72f'][(i+j)%3]);
   // giriş: iki direk, tabela
-  for(const x of[-3,3]){b(x,0,7.6,.14,3.9,.14,'#4a5157');k.post(x,7.6,.14)}b(0,3.2,7.6,6.2,.8,.08,'#3b4045');k.text('HALK PAZARI',0,3.6,7.65,6,.7,'#c8372d','#fff');
+  for(const x of[-3,3]){b(x,0,7.6,.14,3.9,.14,'#4a5157');k.post(x,7.6,.14)}b(0,3.2,7.6,6.2,.8,.08,'#3b4045');k.text('FARMERS MARKET',0,3.6,7.65,6,.7,'#c8372d','#fff');
   for(const z of[-5.4,5.6])k.bin(6.9,z);for(let i=0;i<4;i++)b(-6.9,i*.3,-5.4+(i%2)*.06,.62,.28,.86,WOOD2);k.lamp(-7,8.5);k.lamp(7,8.5);
   k.man(5.9,-2.6,-PI/2,'yasliadam');k.man(5.9,-8.2,-PI/2,'musteri1');k.man(-5.9,-13.8,PI/2,'musteri2','work');k.man(-5.9,3,PI/2,'musteri3');k.man(.9,-6,-2,'yaslikadin','walk');k.man(-1.6,-12,.2,'musteri1','walk');k.man(1.9,-9.4,1.2,'musteri3');k.man(6.4,-5.4,-1,'cat')};
 const PORTAKALCI=pazar(2.6,3),OBUR=pazar(-2.6,-8.2),KOY=pazar(-2.4,-1.8),GIRIS={...SITES.pazar,...pazar(0,14),r:12};
 // portakal alma: seçerek (basılı tut) ya da hazır torba
-const portakal=(d,fiyat,{x,z},sec)=>{const e=x>SITES.pazar.x?1:-1;return d.spot({x:x+e*1.2,z,y:.95,r:.6,max:3,label:sec?'Portakal seç (basılı tut)':`Portakalları al · ${fiyat} TL`,sure:sec?3.5:0,ses:'pickup',on:()=>!d.var('oranges'),act:(d,s)=>{if(!d.ver('oranges'))return sec&&portakal(d,fiyat,{x,z},sec);ode(d,fiyat);if(s)d.spotSil(s)}})};
+const portakal=(d,fiyat,{x,z},sec)=>{const e=x>SITES.pazar.x?1:-1;return d.spot({x:x+e*1.2,z,y:.95,r:.6,max:3,label:sec?'Portakal seç (basılı tut)':`Portakalları al · ${fiyat} ¤`,sure:sec?3.5:0,ses:'pickup',on:()=>!d.var('oranges'),act:(d,s)=>{if(!d.ver('oranges'))return sec&&portakal(d,fiyat,{x,z},sec);ode(d,fiyat);if(s)d.spotSil(s)}})};
 const doldur=(d,f)=>d.sor('Pazarcı','Kendin mi seçersin, ben mi doldurayım?',['Kendim seçerim','Sen doldur'],i=>{if(i)d.data.curuk=1;d.soyle([['Pazarcı',i?'Hemen. En iyilerinden koyuyorum, merak etme.':'Seç tabii. Altını üstüne getirme yeter.']],()=>portakal(d,f,PORTAKALCI,!i))});
 const pazarlik=d=>d.sor('Pazarcı','Kilosu kırk. İki kilo seksen eder, koyayım mı?',['Koy bakalım','Altmış yapalım','Kırka olmaz mı?'],i=>{
   if(!i)return doldur(d,80);
@@ -79,7 +79,7 @@ adimlar:[
     bir(d,'bos',()=>{const L=d.g.cargo;for(let i=L.list.length;i--;)if(!['oil','antifreeze','washer','sparetyre','toolbox'].includes(L.list[i].id))L.take(i)})}, // yoldan kalanlar indirildi: günün poşetlerine yer açılır
   update(d){const D=d.data;if(!D.d&&d.vardi()){D.d=1;d.soyle([['Annem','Günaydın {ad}! Bagajı boşalttık, sana bir liste yaptım.'],['Annem','Önce eczane. Dedenin ilacı dün bitmiş, yeni söylüyor.']]);
       d.sor('Annem','Şu parayı da al, kendi cebinden harcama.',['Sağ ol anne','Bende var, kalsın'],i=>{if(i){d.saygi('Annem',.03);d.soyle([['Annem','Olmaz öyle şey. Al şunu, naz yapma.']])}
-        d.soyle([],()=>{D.d=2;const a=d.anne;d.spot({x:a.x,z:a.z,y:1.15,r:.6,max:3.4,label:'Listeyi ve parayı al',act:(d,s)=>{d.spotSil(s);D.d=3;bir(d,'para',()=>d.g.wallet.tl+=1500);d.g.audio?.play('coin',.6);d.g.toast?.('+1.500 TL',2);d.soyle([['Annem','Akşam yedide sofradayız. Hadi, yolun açık olsun.']]);
+        d.soyle([],()=>{D.d=2;const a=d.anne;d.spot({x:a.x,z:a.z,y:1.15,r:.6,max:3.4,label:'Listeyi ve parayı al',act:(d,s)=>{d.spotSil(s);D.d=3;bir(d,'para',()=>d.g.wallet.tl+=1500);d.g.audio?.play('coin',.6);d.g.toast?.('+1.500 ¤',2);d.soyle([['Annem','Akşam yedide sofradayız. Hadi, yolun açık olsun.']]);
           d.mesaj('Annem','Liste: dedenin ilacı, süt, şeker, çay, yumurta, 2 kilo portakal (pazardan!), ekmek')}})})})}
     return D.d===3&&!d.konusuyor}},
 {id:'eczane',text:metin(['medicine'],'Dedenin ilacını al'),ikon:'💊',to:'pharmacy',dk:5,begin(d){d.okK=null},
@@ -125,7 +125,7 @@ adimlar:[
     const c=g.car;ok(d,'bin',{x:c.x+Math.cos(c.h)*1.4,z:c.z-Math.sin(c.h)*1.4,yaya:1,r:2,ad:'Araba'});if(!d.konusuyor)yuru(d.em,c.x-Math.cos(c.h)*1.5,c.z+Math.sin(c.h)*1.5);
     if(suruyor(d)){binsin(d);return true}}},
 {id:'firin',text:metin(['cake','bread'],'Pastayı ve ekmeği al'),ikon:'🎂',to:'bakery',dk:5,
-  begin(d){d.okK=null;bir(d,'pp',()=>{d.g.wallet.tl+=700;d.g.audio?.play('coin',.6);d.g.toast?.('+700 TL (arkadaşından)',2.5);d.soyle([['Arkadaşın','Pastayla çiçeğin parası benden, al şunu. Kasada sen verirsin.']])})},
+  begin(d){d.okK=null;bir(d,'pp',()=>{d.g.wallet.tl+=700;d.g.audio?.play('coin',.6);d.g.toast?.('+700 ¤ (arkadaşından)',2.5);d.soyle([['Arkadaşın','Pastayla çiçeğin parası benden, al şunu. Kasada sen verirsin.']])})},
   on(d,e,x){if(e==='trunk'&&x==='bread')bir(d,'uy',()=>d.sor('Arkadaşın','Ekmek mis gibi koktu. Ucundan koparsak mı?',['Kopar, kimse anlamaz','Dokunma, sofraya gidecek'],i=>{if(!i){d.data.uc=1;d.saygi('Arkadaşın',.03)}d.soyle([['Arkadaşın',i?'Tamam be, bakmıyorum bile.':'Oh be. Şehirde bunun yarısı yok.']])}))},
   update(d){binsin(d);if(elde(d)==='cake')bir(d,'yz',()=>d.sor('Fırıncı','Dur, üstüne bir şey yazayım. Ne olsun?',['İyi ki doğdun anne','Nice mutlu yıllara','Kaç yaşına girdiğini yaz'],i=>{d.data.yazi=i;d.soyle([['Fırıncı',i===2?'Yazarım da sorumluluk kabul etmem.':'Güzel. Kutuyu düz tut, krema kaymasın.']])}));
     return alis(d,'bakery',yerel(d,'bakery',.2,-12.7),['cake','bread'])}},
