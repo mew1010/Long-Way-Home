@@ -1,5 +1,4 @@
 // Son gün: kahvaltı, arkadaşla ve aileyle vedalaşma, yola çıkış. Oyun City Road'nda kendiliğinden biter.
-import {T} from './geo.js';
 const AL=[['honey',1.9],['cheese',2.7],['oranges',3.4]],SON=['Annem','Babam','Dedem','Kız kardeşim'];
 const K={Annem:'anne',Babam:'baba',Dedem:'dede','Kız kardeşim':'kardes'};
 const w=(d,x,z)=>{const p=d.g.home.w(x,0,z);return{x:p.x,z:p.z}},yon=d=>d.g.road.homePos.h+Math.PI/2; // evden yola bakan yön
