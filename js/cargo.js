@@ -85,7 +85,9 @@ export const ITEMS={
     for(const sx of[-.048,.048])for(const sy of[.026,.118]){rod(g,V(sx,sy,-.335),V(sx,sy,.335),.0085,7,FR);g.cyl(sx,sy-.012,-.352,.011,.011,.024,7,DK);g.cyl(sx,sy-.012,.332,.012,.012,.024,7,DK)}
     pillow(g,.134,.118,.52,CV,.022);g.box(0,.028,-.01,.138,.102,.34,C2,0,.96,.95);
     for(const z of[-.15,.13]){g.box(0,.018,z,.142,.126,.024,ST);g.box(0,.142,z,.03,.01,.028,'#26282b')}
-    rod(g,V(-.06,.145,-.12),V(-.06,.145,.12),.006,6,ST)},FL)};
+    rod(g,V(-.06,.145,-.12),V(-.06,.145,.12),.006,6,ST)},FL),
+  // yol üstü taşıma kolisi: aile kargosundan (parcel) ayrı indeks ve görünüm (0..32 değişmez)
+  emanet:I('Emanet koli','Emanet koliyi',[.4,.28,.3],3.4,g=>{carton(g,.38,.26,.28,'#c69a63','#2b66b1');for(const x of[-.11,.11])g.box(x,0,0,.016,.264,.284,'#e3a72f');g.box(.02,.262,-.02,.14,.003,.1,'#f6f4ee');g.box(.02,.264,-.04,.1,.002,.016,'#2b66b1');for(const s of[1,-1]){g.box(-.06,.14,s*.141,.13,.09,.003,'#f6f4ee');g.box(-.06,.165,s*.1425,.09,.016,.002,'#2b66b1');g.box(-.06,.125,s*.1425,.08,.012,.002,'#444')}},FL)};
 function pillow(g,w,h,d,col,y0=0){const n=28,q=(p,e)=>Math.sign(p)*Math.abs(p)**e,P=(i,t)=>{const a=i/n*2*PI,k=[.86,.985,1,.985,.86][t];return V(q(Math.cos(a),.35)*w/2*k,y0+h*[0,.2,.5,.8,1][t],q(Math.sin(a),.35)*d/2*k)};for(let i=0;i<n;i++){for(let t=0;t<4;t++)g.quad(P(i,t),P(i+1,t),P(i+1,t+1),P(i,t+1),col,0,V(0,y0+h/2,0));g.tri(P(i,4),P(i+1,4),V(0,y0+h,0),col,0,V(0,y0,0));g.tri(P(i,0),P(i+1,0),V(0,y0,0),col,0,V(0,y0+h,0))}}
 function leaves0(g){for(let i=0;i<9;i++){const a=i/9*2*PI;g.blob(.13,.12+Math.cos(a)*.092,Math.sin(a)*.092,.035,.03,.03,i%2?GREEN:'#55943a',1,.35)}}
 const geos={};let M,AT;

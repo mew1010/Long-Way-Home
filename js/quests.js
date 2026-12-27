@@ -1,6 +1,6 @@
 // Evden gelen mesajlar ve görevler. Olaylar: on('trunk'|'took'|'home',eşya) on('act',tür). Mola süresi burada sayılır, 'stop' tek başına tik atmaz
 import {rng,lerp} from './util.js';
-import {siparis,IS} from './wallet.js';
+import {siparis,IS,tl} from './wallet.js';
 const A='Annem',B='Babam',E='Kız kardeşim',D='Dedem',N='Nermin Teyze';
 // hangi eşya hangi durakta (stops.js rafları g.stops.sells verirse o geçerli)
 export const SELL={station:['oil','antifreeze','washer','water'],market:['milk','eggs','cheese','tea','coffee','sugar','water','bread','groceries','parcel','catfood','dogfood','batteries','lightbulb','toy','newspaper','watermelon','oranges','honey','blanket'],
@@ -90,10 +90,15 @@ const WEATHER={snow:[B,'Kar başlamış oralarda. Takip mesafesini aç, frene as
 const LATER=['Şu an sürüyorum, durunca yazarım','Direksiyondayım, sonra konuşalım 🚗','Durunca bakarım'],SOON={[A]:'Tamam kuzum, yola bak sen ❤️',[B]:'Doğru, sürerken yazma',[E]:'tamam tamam yola bak 🙈',[D]:'olur evlat',[N]:'Aman yavrum önüne bak sen 🌸'};
 // 25 km'de 5, 60'ta 9, 150'de 14 görev; sınırsızda 0 (sürekli)
 export const quota=km=>!isFinite(km)?0:km<=60?Math.round(Math.max(1,lerp(5,9,(km-25)/35))):Math.round(lerp(9,14,Math.min(2,(km-60)/90)));
+// yol üstü taşıma işleri: yalnızca görevlisi olan duraklarda, mesafeye göre 10'a yuvarlı ücret
+const STAFF=['market','mechanic','station','bakery','pharmacy','florist','cafe'];
+const DAT={market:'markete',mechanic:'lastikçiye',station:'benzinliğe',bakery:'fırına',pharmacy:'eczaneye',florist:'çiçekçiye',cafe:'çay bahçesine'};
+export const tasimaUcret=km=>Math.round((200+km*45)/10)*10;
+const yerde=ad=>{const m=ad.toLocaleLowerCase('tr').match(/[aeıioöuü](?=[^aeıioöuü]*$)/),ince=m&&/[eiöü]/.test(m[0]),sert=/[fstkçşhp]$/i.test(ad),iyelik=/(dibi|ağzı|burnu)$/i.test(ad);return ad+"'" +(iyelik?'n':'')+(sert&&!iyelik?'t':'d')+(ince?'eki':'aki')};
 // verilen görev yapılana ya da eve varana dek listede kalır; sınırsız yolda liste 6'yı geçmesin
 const START=800,OPEN=6,cap=s=>s[0].toLocaleUpperCase('tr')+s.slice(1);
 export class Quests{
-  constructor(g){this.g=g;this.r=rng((g.road.seed??g.seed??1)^0x51ab);Object.assign(this,{tasks:[],messages:[],q:[],used:[],brought:[],given:0,nextS:START+250,talkS:START+2600,talkI:this.r.int(0,TALK.length-1),chain:null,once:{},draft:null,hold:0,tick:0,time:0,n:0});this.hp=g.car?.hp??1}
+  constructor(g){this.g=g;this.r=rng((g.road.seed??g.seed??1)^0x51ab);Object.assign(this,{tasks:[],messages:[],q:[],used:[],brought:[],given:0,nextS:START+250,talkS:START+2600,talkI:this.r.int(0,TALK.length-1),chain:null,once:{},draft:null,hold:0,tick:0,time:0,n:0,job:null,jobDone:[]});this.deliveredTo=new Set();this.hp=g.car?.hp??1}
   get home(){const h=this.g.road.home;return h>0?h:Infinity}
   get open(){return this.tasks.filter(t=>!t.done)}
   sells(type,item){const x=this.g.stops?.sells;return(typeof x==='function'?x.call(this.g.stops,type):SELL[type]||[]).includes(item)}
@@ -103,6 +108,39 @@ export class Quests{
     for(const p of R.stops||[])see(p,p.type);for(const p of R.stations||[])see(p,'station');
     if(a.a==='help')for(const p of R.events||[])if(p.type==='breakdown'&&p.dir>0)see(p,'help');return b}
   has(i){return(this.g.cargo?.list||[]).some(c=>c.id===i)||this.g.walk?.held?.id===i}
+  inTrunk(i){return(this.g.cargo?.list||[]).some(c=>c.id===i)}
+  // koli yakında yerdeyse kayıp değildir
+  get yerdeKoli(){const w=this.g.walk;return!!w?.ground?.some(i=>i.id==='emanet'&&Math.hypot(i.m.position.x-w.x,i.m.position.z-w.z)<60)}
+  // --- yol üstü paralı taşıma işi (tek iş, deterministik, cezasız) ---
+  get jobTask(){const j=this.job;return j?{id:'tasima-'+j.from,text:`Koliyi ${j.toText} bırak (${tl(j.pay)})`,done:false,p:j.to,tasima:1}:null}
+  offerFor(st){const R=this.g.road;if(!st||R?.net||this.job||this.jobDone.includes(st.s0)||this.deliveredTo?.has(st.s0))return null;
+    const type=st.type||(R.stations?.includes(st)?'station':null);if(!STAFF.includes(type))return null;
+    const s0=st.s0,src=(st.s0+(st.s1??st.s0+60))/2;R.ensure?.(s0+11000);
+    const r=rng(((R.seed??this.g.seed??1)^Math.imul(Math.round(s0),2654435761))>>>0);if(r()>.68)return null; // bazı duraklarda teklif çıkar
+    const home=this.home,all=[];for(const p of R.stops||[])if(STAFF.includes(p.type))all.push({st:p,type:p.type,m:(p.s0+p.s1)/2});
+    for(const p of R.stations||[])all.push({st:p,type:'station',m:(p.s0+p.s1)/2});
+    const cand=all.filter(c=>c.st.s0!==s0&&(c.st.s1??c.st.s0)<home&&c.m-src>=3000&&c.m-src<=10000);if(!cand.length)return null;
+    const diff=cand.filter(c=>c.type!==type),t=r.pick(diff.length?diff:cand),d=t.m-src,km=Math.max(1,Math.round(d/1000)),pay=tasimaUcret(d/1000);
+    const town=(R.towns||[]).filter(q=>!q.isHome).sort((a,b)=>Math.abs((a.s0+a.s1)/2-t.m)-Math.abs((b.s0+b.s1)/2-t.m))[0];
+    const toText=(town&&Math.abs((town.s0+town.s1)/2-t.m)<2200?yerde(town.name):'ilerideki')+' '+DAT[t.type];
+    return{from:s0,to:t.st.s0,toType:t.type,toText,km,pay}}
+  showParcel(st){return!!(st&&!this.g.road?.net&&(this.deliveredTo?.has(st.s0)||this.offerFor(st)))}
+  jobLabel(st){if(!st||this.g.road?.net)return null;const j=this.job,held=this.g.walk?.held?.id==='emanet',trunk=this.inTrunk('emanet');
+    if(j){if(st.s0===j.to)return held?`Emanet koliyi teslim et · ${tl(j.pay)}`:trunk?'Koliyi bagajdan alıp buraya bırak':this.yerdeKoli?'Koli yerde duruyor, önce onu al':'Koli kayboldu, işi iptal et';
+      if(st.s0===j.from)return held?'Koliyi geri ver (işten vazgeç)':trunk?'Vazgeçmek için koliyi bagajdan alıp geri ver':this.yerdeKoli?'Koli yerde duruyor, önce onu al':'Koli kayboldu, işi iptal et';return null}
+    const o=this.offerFor(st);return o?`Şu koliyi ${o.toText} bırakır mısın? ${o.km} km, ${tl(o.pay)}`:null}
+  jobAct(st){if(!st||this.g.road?.net)return false;const j=this.job,held=this.g.walk?.held?.id==='emanet',trunk=this.inTrunk('emanet');
+    if(j){if(st.s0===j.to){if(held)return this.deliverJob(st);if(trunk){this.g.toast?.('Koli bagajda, bagajdan alıp buraya bırak.',3);return false}if(this.yerdeKoli){this.g.toast?.('Koli yerde duruyor, önce onu al.',3);return false}return this.cancelJob(true)}
+      if(st.s0===j.from){if(held)return this.cancelJob(false);if(trunk){this.g.toast?.('Vazgeçmek için koliyi bagajdan alıp geri ver.',3);return false}if(this.yerdeKoli){this.g.toast?.('Koli yerde duruyor, önce onu al.',3);return false}return this.cancelJob(true)}return false}
+    return this.acceptJob(st)}
+  acceptJob(st){const o=this.offerFor(st);if(!o)return false;if(this.g.walk?.give&&!this.g.walk.give('emanet'))return false;
+    this.job={...o};this.g.toast?.(`Koliyi aldın. Bagaja koyup ${o.toText} bırak.`,4);this.g.phone?.up?.(5);this.g.phone?.render?.();return true}
+  deliverJob(st){const j=this.job;if(!j||!st||st.s0!==j.to||this.jobDone.includes(j.from)||this.g.walk?.held?.id!=='emanet')return false;
+    this.g.walk.take?.();this.jobDone.push(j.from);this.deliveredTo.add(j.to);this.job=null;
+    this.g.audio?.play?.('place',.6);this.g.wallet?.earn(j.pay,'Taşıma ücreti');this.g.phone?.render?.();return true}
+  cancelJob(lost=false){if(!this.job)return false;if(!lost&&this.g.walk?.held?.id==='emanet'){this.g.walk.take?.();this.g.audio?.play?.('place',.5)}
+    const gr=this.g.walk?.ground;if(gr)for(let i=gr.length-1;i>=0;i--)if(gr[i].id==='emanet'){this.g.scene?.remove(gr[i].m);gr.splice(i,1)}
+    this.job=null;this.g.toast?.(lost?'Taşıma işi iptal edildi.':'Taşıma işinden vazgeçtin, koli geri verildi.',3);this.g.phone?.render?.();return true}
   // --- mesaj kuyruğu ---
   say(from,text,wait=2.5,x={}){const last=this.q.length?this.q[this.q.length-1].at:this.time;this.q.push({at:Math.max(last,this.time)+wait,m:{from,text,...x}})}
   ad(t){const n=this.g.opt?.name||'';return t.replace(/\{ad\} | ?\{ad\}/g,k=>n&&k.replace('{ad}',()=>n))}
@@ -131,7 +169,7 @@ export class Quests{
   on(e,x){const o=this.open;
     if(e==='trunk'){const t=o.find(t=>t.item===x);if(t)this.finish(t)}
     else if(e==='act'){if(Object.hasOwn(IS,x))this.g.wallet?.earn(...IS[x]);const k=/tyre|air|inflate|lastik/i.test(x)?'tyre':/hood|engine|check|oil|coolant/i.test(x)?'hood':/dog|köpek/i.test(x)?'dog':/help|breakdown|repair|jump/i.test(x)?'help':/photo|foto|view/i.test(x)?'photo':/tea|rest|coffee|sit|mola/i.test(x)?'tea':/wipe|glass/i.test(x)?'wipe':x,t=o.find(t=>t.act===k);if(t)this.finish(t)}
-    else if(e==='home'){this.brought.push(x);const t=o.find(t=>t.item===x);if(t)this.finish(t)}}
+    else if(e==='home'){if(x===undefined){if(this.job){this.job=null;const i=this.g.cargo?.list?.findIndex(b=>b.id==='emanet')??-1;if(i>=0)this.g.cargo.take?.(i);this.g.phone?.render?.()}return}this.brought.push(x);const t=o.find(t=>t.item===x);if(t)this.finish(t)}}
   // davranışın durumdan okunan başlangıç değeri
   level(a){const g=this.g;return a==='tyre'?Math.min(...(g.care?.tyres||[{p:1}]).map(t=>t.p)):0}
   watch(t,s,dt){const g=this.g,c=g.car;
@@ -163,11 +201,12 @@ export class Quests{
     if(s>=Math.max(due,this.nextS)&&(!N||this.given<N)&&(N||this.open.length<OPEN)&&!this.q.length&&rest>2500){const c=this.pick(s);if(c){this.give(c.a,c.p,s);this.nextS=s+(N?900:this.r.range(3500,5500))}else this.nextS=s+200}
     else if(s>this.talkS&&rest>6000&&!this.q.length){const[f,x,replies,b]=TALK[this.talkI++%TALK.length];this.say(f,x,1,{replies:[...replies],b});this.talkS=s+this.r.range(4500,8000)}}
   // varış sonucu: yapılan +100, yapılmayan -50; mood: isteyenin memnuniyeti (0..1)
-  ending(){const l=this.tasks.map(t=>({from:t.from,text:t.text,item:t.item,act:t.act,ok:!!(t.done||t.item&&this.has(t.item))})),got=l.filter(t=>t.ok).length,miss=l.length-got;
+  ending(){if(this.job){this.job=null;this.g.phone?.render?.()}const l=this.tasks.map(t=>({from:t.from,text:t.text,item:t.item,act:t.act,ok:!!(t.done||t.item&&this.has(t.item))})),got=l.filter(t=>t.ok).length,miss=l.length-got;
     const mood=[A,B,E,D,N].filter(f=>f!==N||l.some(t=>t.from===N)).map(who=>({who,v:l.reduce((v,t)=>t.from!==who?v:v+(t.ok?.15:-.3),.7)})).map(m=>({...m,v:Math.min(1,Math.max(.05,m.v))}));
     if(!this.once.end){this.once.end=1e9;this.q=[];this.send({from:A,text:'Kapıdayız, hoş geldin ❤️'})}
     return{title:this.ad('Eve vardın {ad}'),list:l.sort((a,b)=>b.ok-a.ok),got,miss,mood,score:got*100-miss*50,stars:Math.max(1,Math.round((l.length?got/l.length:.6)*5)-(this.g.car.hp<.55?1:0))}}
-  save(){const{tasks,messages,q,draft,used,brought,given,nextS,talkS,talkI,chain,once,quiet,time,n,lastType}=this;return JSON.parse(JSON.stringify({tasks,messages,q,draft,used,brought,given,nextS,talkS,talkI,chain,once,quiet,time,n,lastType}))}
-  load(d){if(!d)return;Object.assign(this,JSON.parse(JSON.stringify(d).replaceAll('"Elif"',`"${E}"`)));this.tasks=[...this.tasks,...this.gone||[]].filter(t=>BY[t.k]);delete this.gone; // eski kayıtta düşmüş görevler geri gelir
+  save(){const{tasks,messages,q,draft,used,brought,given,nextS,talkS,talkI,chain,once,quiet,time,n,lastType,job,jobDone}=this,o={tasks,messages,q,draft,used,brought,given,nextS,talkS,talkI,chain,once,quiet,time,n,lastType};if(job||jobDone.length)o.tasima={job,done:jobDone};return JSON.parse(JSON.stringify(o))}
+  load(d){if(!d)return;const{tasima,...rest}=JSON.parse(JSON.stringify(d).replaceAll('"Elif"',`"${E}"`));Object.assign(this,rest);this.tasks=[...this.tasks,...this.gone||[]].filter(t=>BY[t.k]);delete this.gone; // eski kayıtta düşmüş görevler geri gelir
+    this.job=tasima?.job&&Number.isFinite(tasima.job.from)&&Number.isFinite(tasima.job.to)?tasima.job:null;this.jobDone=Array.isArray(tasima?.done)?tasima.done.filter(Number.isFinite):[];this.deliveredTo=new Set();
     this.r=rng(((this.g.road.seed??this.g.seed??1)^0x51ab)+this.given*977);this.hp=this.g.car?.hp??1}
 }

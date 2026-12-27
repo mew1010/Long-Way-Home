@@ -11,7 +11,7 @@ export class Phone{
     this.back.ariaLabel='Telefonu küçült';r.onclick=e=>{e.stopPropagation();if(!this.big)this.toggle(true);else if(e.target.closest('.bk,.hb'))this.toggle(false)};
     r.onpointerdown=r.onmousedown=e=>{e.stopPropagation();if(e.type==='mousedown')e.preventDefault()};this.render()}
   get msgs(){return this.g.quests?.messages||this.own}
-  get tasks(){return this.g.quests?.tasks||[]}
+  get tasks(){const Q=this.g.quests,t=Q?.tasks||[],j=Q?.jobTask;return j?[j,...t]:t}
   clock(){const m=(this.g.sky?.t??.5)*1440%1440|0;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
   push(m){if(!this.msgs.includes(m))this.msgs.push(m);m.t??=this.clock();if(m.me){this.readT=1.4;return this.render()}
     if(this.big)this.typing=1.3;else{this.unread++;this.banner(m);this.up(8);const n=el('div','nt',el('i','app',svg('M12 4c5 0 9 3 9 7s-4 7-9 7l-2-.1L6 20l.6-3C4.400 15.700 3 13.500 3 11c0-4 4-7 9-7z')),el('div','',el('b','',m.from||'Ailem'),el('time','',m.t),el('p','',m.text)));this.nts.prepend(n);this.nts.children[3]?.remove();this.el.style.setProperty('--n',this.nts.children.length-1);this.el.classList.remove('buzz');void this.el.offsetWidth;this.el.classList.add('buzz','ntf')}
