@@ -130,7 +130,7 @@ export const innerMat=()=>new T.ShaderMaterial({side:T.BackSide,transparent:true
     return vec4(p/max(wetR,.05),wet,ice);
   }
   #endif
-  void main(){vec3 V=normalize(vP);float f=pow(1.-abs(dot(V,normalize(vN))),4.),b=smoothstep(.86,1.,vT)*.55,a=.022+.11*f;
+  void main(){vec3 V=normalize(vP);float f=pow(max(0.,1.-abs(dot(V,normalize(vN)))),4.),b=smoothstep(.86,1.,vT)*.55,a=.022+.11*f;
     vec2 wi=wipedInfo();float wp=wi.x,arcEdge=wi.y;
     vec3 c=mix(uHor,uTop,.4)*.35*uEnv*a*(1.-b)+vec3(.012,.03,.028)*b;a+=b;
     #ifndef LITE
@@ -190,7 +190,7 @@ const TA=`
 #endif
 uniform sampler2DArray uTA;vec4 ta(vec2 u,float l){vec4 c=texture(uTA,vec3(u,l));return vec4(c.rgb/.22,c.a);}
 vec4 tw(vec3 p,vec3 n,float s,float l){float w=smoothstep(.35,.65,abs(n.x)/(abs(n.x)+abs(n.z)+1e-4));return w<.01?ta(p.xy/s,l):w>.99?ta(p.zy/s,l):mix(ta(p.xy/s,l),ta(p.zy/s,l),w);} // iki yönlü duvar izdüşümü
-vec3 bmp(vec3 n,vec3 p,float h,float k){vec3 X=dFdx(p),Y=dFdy(p),a=cross(Y,n),b=cross(n,X);k*=smoothstep(130.,40.,length(p));float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(abs(d)*n-g*k);}\n`;
+vec3 bmp(vec3 n,vec3 p,float h,float k){vec3 X=dFdx(p),Y=dFdy(p),a=cross(Y,n),b=cross(n,X);k*=smoothstep(130.,40.,length(p));float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(max(abs(d),1e-12)*n-g*k);}\n`;
 const PBR_FN=`
 #ifndef LITE
 uniform sampler2DArray uPBR;

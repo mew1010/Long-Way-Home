@@ -270,7 +270,7 @@ export function volBeamMat(col='#ffe8be',strength=1,down=false){
       }
       float dist=length(vV);vec3 V=vV/max(dist,.001);
       float edge=pow(abs(dot(normalize(vN),V)),${down?'1.85':'2.05'});
-      float along=smoothstep(0.,.22,vT)*pow(1.-vT,${down?'1.7':'2.05'});
+      float along=smoothstep(0.,.22,vT)*pow(max(0.,1.-vT),${down?'1.7':'2.05'});
       float nearF=smoothstep(${down?'1.4,4.8':'2.6,6.8'},dist);
       float farF=smoothstep(230.,60.,dist);
       float air=${down?'clamp(.24+uFog*1.05+uRain*.52+uSnow*.68,.2,1.35)':'clamp(.30+uFog*1.15+uRain*.55+uSnow*.75,.26,1.45)'};
@@ -284,6 +284,8 @@ export function volBeamMat(col='#ffe8be',strength=1,down=false){
 }
 
 // 5) HDR Kompozisyon: seçici emissive bloom (Jimenez 2014) + güneş huzmesi + filmik color grading + vinyet + ince gren + FXAA
+// tek bir NaN/sonsuz piksel bloom'da ekranı kaplayan siyah kutuya büyür; isnan bazı sürücülerde derlemede silindiği için bitlere bakılır
+const OKU=`vec3 oku(sampler2D t,vec2 u){vec3 c=texture2D(t,u).rgb;uvec3 e=floatBitsToUint(c)&0x7f800000u;return e.r==0x7f800000u||e.g==0x7f800000u||e.b==0x7f800000u?vec3(0.):c;}\n`;
 export class PostFX{
   constructor(ren,tier){
     this.ren=ren;this.tier=tier;this.ok=false;this.w=0;this.h=0;this.quad=quadGeo();
@@ -301,11 +303,11 @@ export class PostFX{
   buildMats(){
     const mk=(fs,u)=>new T.ShaderMaterial({vertexShader:FULL_VS,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false,toneMapped:false});
     // Bloom ön-süzgeç + Karis ortalaması (gündüz kar/gökyüzü patlamaz, yalnız eşiği aşan parlak ışıklar geçer)
-    this.mPref=mk(`uniform sampler2D tSrc;uniform vec2 uTexel;uniform float uThr,uKnee;varying vec2 vUv;
+    this.mPref=mk(OKU+`uniform sampler2D tSrc;uniform vec2 uTexel;uniform float uThr,uKnee;varying vec2 vUv;
       vec3 pref(vec3 c){float br=max(c.r,max(c.g,c.b));float rq=clamp(br-uThr+uKnee,0.,2.*uKnee);rq=rq*rq/(4.*uKnee+1e-4);return c*max(rq,br-uThr)/max(br,1e-4);}
       void main(){
-        vec3 a=pref(texture2D(tSrc,vUv+uTexel*vec2(-1.,-1.)).rgb),b=pref(texture2D(tSrc,vUv+uTexel*vec2(1.,-1.)).rgb);
-        vec3 c=pref(texture2D(tSrc,vUv+uTexel*vec2(-1.,1.)).rgb),d=pref(texture2D(tSrc,vUv+uTexel*vec2(1.,1.)).rgb);
+        vec3 a=pref(oku(tSrc,vUv+uTexel*vec2(-1.,-1.))),b=pref(oku(tSrc,vUv+uTexel*vec2(1.,-1.)));
+        vec3 c=pref(oku(tSrc,vUv+uTexel*vec2(-1.,1.))),d=pref(oku(tSrc,vUv+uTexel*vec2(1.,1.)));
         float wa=1./(1.+max(a.r,max(a.g,a.b))),wb=1./(1.+max(b.r,max(b.g,b.b))),wc=1./(1.+max(c.r,max(c.g,c.b))),wd=1./(1.+max(d.r,max(d.g,d.b)));
         gl_FragColor=vec4((a*wa+b*wb+c*wc+d*wd)/(wa+wb+wc+wd),1.);}`,
       {tSrc:{value:null},uTexel:{value:new T.Vector2()},uThr:{value:1.2},uKnee:{value:.35}});
@@ -330,22 +332,22 @@ export class PostFX{
       {tSrc:{value:null},uTexel:{value:new T.Vector2()},uRad:{value:1.25}});
     this.mUp.transparent=true;this.mUp.blending=T.AdditiveBlending;
     // Gündüz/günbatımı hafif güneş huzmesi (yalnız high, güneş öndeyken)
-    this.mSun=mk(`uniform sampler2D tSrc;uniform vec2 uSunPos;uniform vec3 uSunCol;uniform float uAmt;varying vec2 vUv;
+    this.mSun=mk(OKU+`uniform sampler2D tSrc;uniform vec2 uSunPos;uniform vec3 uSunCol;uniform float uAmt;varying vec2 vUv;
       void main(){
         vec2 d=(uSunPos-vUv)/14.;vec2 p=vUv;float dec=1.;vec3 acc=vec3(0.);
-        for(int i=0;i<14;i++){p+=d;vec3 s=texture2D(tSrc,clamp(p,0.002,0.998)).rgb;
+        for(int i=0;i<14;i++){p+=d;vec3 s=oku(tSrc,clamp(p,0.002,0.998));
           float lum=dot(s,vec3(.2126,.7152,.0722));
           float skyM=smoothstep(.45,1.25,lum)*smoothstep(1.1,.05,length(p-uSunPos));
           acc+=s*skyM*dec;dec*=.9;}
         gl_FragColor=vec4(acc*uSunCol*uAmt*.055,1.);}`,
       {tSrc:{value:null},uSunPos:{value:new T.Vector2(.5,.5)},uSunCol:{value:new T.Color('#ffd09a')},uAmt:{value:0}});
     // Son bileşik geçiş: hafif FXAA + derinlik-yumuşak hacimsel ışık + emissive bloom + güneş huzmesi + filmik ton eğrisi + saat/hava renk düzeltme + vinyet + ince gren
-    this.mComp=mk(`uniform sampler2D tSrc,tBloom,tSun,tVol;uniform vec2 uTexel;uniform float uBloomAmt,uSunAmt,uVolAmt,uExp,uNight,uDusk,uSnow,uRain,uFog,uTime,uFxaa;varying vec2 vUv;
+    this.mComp=mk(OKU+`uniform sampler2D tSrc,tBloom,tSun,tVol;uniform vec2 uTexel;uniform float uBloomAmt,uSunAmt,uVolAmt,uExp,uNight,uDusk,uSnow,uRain,uFog,uTime,uFxaa;varying vec2 vUv;
       float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
       vec3 fxaa(vec2 uv){
-        vec3 m=texture2D(tSrc,uv).rgb;if(uFxaa<.5)return m;
-        vec3 nw=texture2D(tSrc,uv+vec2(-1.,-1.)*uTexel).rgb,ne=texture2D(tSrc,uv+vec2(1.,-1.)*uTexel).rgb;
-        vec3 sw=texture2D(tSrc,uv+vec2(-1.,1.)*uTexel).rgb,se=texture2D(tSrc,uv+vec2(1.,1.)*uTexel).rgb;
+        vec3 m=oku(tSrc,uv);if(uFxaa<.5)return m;
+        vec3 nw=oku(tSrc,uv+vec2(-1.,-1.)*uTexel),ne=oku(tSrc,uv+vec2(1.,-1.)*uTexel);
+        vec3 sw=oku(tSrc,uv+vec2(-1.,1.)*uTexel),se=oku(tSrc,uv+vec2(1.,1.)*uTexel);
         float lm=lum(m),lnw=lum(nw),lne=lum(ne),lsw=lum(sw),lse=lum(se);
         float lmin=min(lm,min(min(lnw,lne),min(lsw,lse))),lmax=max(lm,max(max(lnw,lne),max(lsw,lse)));
         float rng=lmax-lmin;if(rng<max(.045,lmax*.11))return m;
@@ -353,8 +355,8 @@ export class PostFX{
         float red=max((lnw+lne+lsw+lse)*.03125,.0078125);
         float rcp=1./(min(abs(dir.x),abs(dir.y))+red);
         dir=clamp(dir*rcp,vec2(-4.),vec2(4.))*uTexel;
-        vec3 a=.5*(texture2D(tSrc,uv+dir*(1./3.-.5)).rgb+texture2D(tSrc,uv+dir*(2./3.-.5)).rgb);
-        vec3 b=a*.5+.25*(texture2D(tSrc,uv+dir*-.5).rgb+texture2D(tSrc,uv+dir*.5).rgb);
+        vec3 a=.5*(oku(tSrc,uv+dir*(1./3.-.5))+oku(tSrc,uv+dir*(2./3.-.5)));
+        vec3 b=a*.5+.25*(oku(tSrc,uv+dir*-.5)+oku(tSrc,uv+dir*.5));
         float lb=lum(b);return(lb<lmin||lb>lmax)?a:b;
       }
       // yumuşak omuzlu filmik ACES eğrisi (parlak farlar ve güneş sararmadan/patlamadan sönümlenir)
@@ -367,9 +369,9 @@ export class PostFX{
       }
       void main(){
         vec3 c=fxaa(vUv);
-        if(uVolAmt>.001)c+=texture2D(tVol,vUv).rgb*uVolAmt;
-        c+=texture2D(tBloom,vUv).rgb*uBloomAmt;
-        if(uSunAmt>.001)c+=texture2D(tSun,vUv).rgb*uSunAmt;
+        if(uVolAmt>.001)c+=oku(tVol,vUv)*uVolAmt;
+        c+=oku(tBloom,vUv)*uBloomAmt;
+        if(uSunAmt>.001)c+=oku(tSun,vUv)*uSunAmt;
         c*=uExp*mix(1.,1.12,uNight);
         c=filmic(c);
         // doğrusal -> sRGB (renk düzeltme, S-eğrisi ve gren sRGB'de yapılır: koyu gölgeler ezilmez ve beyaz beneklenmez)
