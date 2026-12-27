@@ -1,5 +1,6 @@
 // Evden gelen mesajlar ve görevler. Olaylar: on('trunk'|'took'|'home',eşya) on('act',tür). Mola süresi burada sayılır, 'stop' tek başına tik atmaz
 import {rng,lerp} from './util.js';
+import {siparis,IS} from './wallet.js';
 const A='Annem',B='Babam',E='Kız kardeşim',D='Dedem',N='Nermin Teyze';
 // hangi eşya hangi durakta (stops.js rafları g.stops.sells verirse o geçerli)
 export const SELL={station:['oil','antifreeze','washer','water'],market:['milk','eggs','cheese','tea','coffee','sugar','water','bread','groceries','parcel','catfood','dogfood','batteries','lightbulb','toy','newspaper','watermelon','oranges','honey','blanket'],
@@ -36,7 +37,7 @@ export const ASKS=[
   {k:'spare',f:B,q:['Senin stepne kaç yıllık biliyor musun','Lastikçi görürsen bir stepne al, bagajda dursun'],x:'Yedek lastik al',i:'sparetyre',r:['Haklısın','Bir şey olmaz baba'],b:['Haklıyım tabii','Bana da öyle demiştim, yağmurda iki saat bekledim'],ok:'Aferin. İçim rahat etti'},
   {k:'wood',f:A,q:['Akşam soğuk olacakmış, sobayı kurduk','Yol kenarında odun satan olursa bir bağ al'],x:'Bir bağ odun al',i:'firewood',r:['Soba mı kurdunuz','Alırım anne'],b:['Deden ısrar etti, kestane yapacakmış','İyi olur canım ❤️'],ok:'Tamam, deden sobanın başına geçti bile',next:'woodtea'},
   {k:'woodtea',sub:1,f:D,q:['soba yandı','sıcak sıcak simit olsa iyi giderdi yanına'],x:'Soba başına simit al',i:'simit',r:['Mesaj alındı dede','Kestane var ya'],b:['ben bişey demedim','kestane başka simit başka'],ok:'sobanın üstüne koyarız ısınır'},
-  {k:'honey',f:N,q:['Yavrum yol kenarında bal satarlar oralarda','Bir kavanoz alsan bana, hakikisinden'],x:'Nermin Teyze\'ye bal al',i:'honey',r:['Hakikisini nasıl anlayacağım','Bakarım Nermin Teyze'],b:['Kristallenmişse hakikidir yavrum','Sağ ol evladım 🤲'],ok:'Parasını annene bıraktım yavrum'},
+  {k:'honey',f:N,q:['Yavrum yol kenarında bal satarlar oralarda','Bir kavanoz alsan bana, hakikisinden'],x:'Nermin Teyze\'ye bal al',i:'honey',r:['Hakikisini nasıl anlayacağım','Bakarım Nermin Teyze'],b:['Kristallenmişse hakikidir yavrum','Sağ ol evladım 🤲'],ok:'Parasını yolladım yavrum, üstü sende kalsın'},
   {k:'paper',f:D,q:['gazete al gelirken','spor sayfası içinde olsun geçen yoktu'],x:'Dedene gazete al',i:'newspaper',r:['Tamam dede','Telefondan okusana'],b:['haydi bakalım','telefonda yazı küçük'],ok:'iyi'},
   {k:'water',f:A,q:['Mahallenin suyu kesik, akşama gelirmiş','Bir paket içme suyu al ne olur ne olmaz'],x:'Bir paket su al',i:'water',r:['Tamam','Yine mi kesik'],b:['Sen de iç yolda','Boru patlamış, her hafta aynı'],ok:'İyi, çayı onunla koyarız'},
   {k:'oil',f:B,q:['O arabanın yağı eksiltiyordu','Benzinlikten bir kutu yağ al, bagajda bulunsun'],x:'Bir kutu motor yağı al',i:'oil',r:['Alayım baba','Daha yeni değişti'],b:['Yağsız kalma 👍','Değişen eksilmez mi'],ok:'Tamam. Kaputu açmışken seviyeye de bakarsın'},
@@ -126,10 +127,10 @@ export class Quests{
   hint(p,s,f,item){const km=(p.s0-s)/1000,w=km<1.3?'az ilerde':Math.round(km)+' km ilerde',n=p.type==='florist'&&item!=='flowers'?'yol üstü tezgâhı':PLACE[p.type]||'durak',x=this.r.pick([`${w} ${n} var galiba`,`haritada ${w} ${n} görünüyor`,`${w} ${n} olacak`]);return f===E||f===D?x:cap(x)}
   // iş bitince bekleyen hazır yanıtlar anlamsız kalır
   mute(t){for(const m of[...this.messages,...this.q.map(q=>q.m)])if(m.task===t.id)delete m.replies}
-  finish(t){if(t.done)return;t.done=true;this.mute(t);this.say(t.from,BY[t.k].ok,4);this.chain=BY[t.k].next||this.chain;this.g.audio?.chime?.();this.g.phone?.render?.()}
+  finish(t){if(t.done)return;t.done=true;this.mute(t);if(t.item)this.g.wallet?.earn(siparis(t.item),t.from+' yolladı');this.say(t.from,BY[t.k].ok,4);this.chain=BY[t.k].next||this.chain;this.g.audio?.chime?.();this.g.phone?.render?.()}
   on(e,x){const o=this.open;
     if(e==='trunk'){const t=o.find(t=>t.item===x);if(t)this.finish(t)}
-    else if(e==='act'){const k=/tyre|air|inflate|lastik/i.test(x)?'tyre':/hood|engine|check|oil|coolant/i.test(x)?'hood':/dog|köpek/i.test(x)?'dog':/help|breakdown|repair|jump/i.test(x)?'help':/photo|foto|view/i.test(x)?'photo':/tea|rest|coffee|sit|mola/i.test(x)?'tea':/wipe|glass/i.test(x)?'wipe':x,t=o.find(t=>t.act===k);if(t)this.finish(t)}
+    else if(e==='act'){if(Object.hasOwn(IS,x))this.g.wallet?.earn(...IS[x]);const k=/tyre|air|inflate|lastik/i.test(x)?'tyre':/hood|engine|check|oil|coolant/i.test(x)?'hood':/dog|köpek/i.test(x)?'dog':/help|breakdown|repair|jump/i.test(x)?'help':/photo|foto|view/i.test(x)?'photo':/tea|rest|coffee|sit|mola/i.test(x)?'tea':/wipe|glass/i.test(x)?'wipe':x,t=o.find(t=>t.act===k);if(t)this.finish(t)}
     else if(e==='home'){this.brought.push(x);const t=o.find(t=>t.item===x);if(t)this.finish(t)}}
   // davranışın durumdan okunan başlangıç değeri
   level(a){const g=this.g;return a==='tyre'?Math.min(...(g.care?.tyres||[{p:1}]).map(t=>t.p)):0}

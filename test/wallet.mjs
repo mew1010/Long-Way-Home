@@ -1,6 +1,6 @@
 // cüzdan, memleket ve "kendiliğinden yanıt gitmez" kuralı
 import assert from 'node:assert/strict';
-import {Wallet,START,FINE} from '../js/wallet.js';
+import {Wallet,START,FINE,PRICE,siparis,IS} from '../js/wallet.js';
 import {townOk,biomes,ILLER} from '../js/memleket.js';
 import {Quests} from '../js/quests.js';
 let said=0;const g={toast(){},quests:{say(){said++}}},w=new Wallet(g);
@@ -12,4 +12,8 @@ assert.equal(ILLER.length,81);assert(ILLER.every(biomes));assert.equal(biomes('�
 const q=Object.create(Quests.prototype);Object.assign(q,{q:[],time:0,draft:null});const m={from:'Annem',text:'?',replies:['a','b','c'],b:['1',['Babam','2'],'3']};
 q.reply(m,'b',1);assert.equal(q.q[0].m.from,'Babam');assert(!m.replies);q.reply(m,'a',0);assert.equal(q.q.length,1,'aynı mesaja iki yanıt gitmez');
 w.tl=100;w.debt=60;assert(!w.can(50)&&w.can(40));x.load(w.save());assert.equal(x.debt,60,'kasadaki borç kayda girer');
+// sipariş masrafını çıkarır ve bir kez ödenir; yolda yapılan iş de para getirir
+for(const id in PRICE)assert(siparis(id)>PRICE[id],id);
+{const c=new Wallet({}),g={wallet:c,road:{seed:1,home:60800},phone:{}},n=new Quests(g);n.tasks=[{id:'a',k:'milk',from:'Annem',item:'milk',done:false}];
+  n.on('trunk','milk');n.on('home','milk');assert.equal(c.tl,START+siparis('milk'));n.on('act','help');n.on('act','clear');n.on('act','tea');assert.equal(c.tl,START+siparis('milk')+IS.help[0]+IS.clear[0])}
 console.log('tamam');
