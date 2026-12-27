@@ -1,6 +1,6 @@
 // Gerçekçi görüntü hattı: prosedürel PBR dokuları, PMREM ortam yansıması, eğimli yol düzlemsel yansıması, hacimsel ışık ve HDR kompozisyon
 import {T,V,U} from './geo.js';
-import {clamp,lerp,smooth,rng} from './util.js';
+import {clamp,lerp,smooth,rng,damp} from './util.js';
 
 const FULL_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const quadGeo=()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,2,0,0,2],2));return g};
@@ -438,7 +438,7 @@ export class PostFX{
     if(clear)this.ren.clear();
     this.ren.render(this.sc,this.cam);
   }
-  render(scene,cam,sky,tun){
+  render(scene,cam,sky,tun,dt=0){
     const sz=this.ren.getDrawingBufferSize(new T.Vector2()),w=sz.x|0,h=sz.y|0;
     if(!this.ok||w<4||h<4||!this.ensure(w,h)){this.ren.setRenderTarget(null);this.ren.render(scene,cam);return}
     const prevAC=this.ren.autoClear,prevSh=this.ren.shadowMap.autoUpdate,prevMask=cam.layers.mask;
@@ -510,7 +510,7 @@ export class PostFX{
     cu.tVol.value=useVol?this.volRT.texture:dummyTex();
     cu.uTexel.value.set(1/w,1/h);
     cu.uBloomAmt.value=lerp(.16,.30,nt)*(1+wr.rain*.22+wr.fog*.18);
-    cu.uSunAmt.value=sunAmt;cu.uVolAmt.value=useVol?1:0;cu.uExp.value=this.ren.toneMappingExposure||1.08;
+    cu.uSunAmt.value=sunAmt;cu.uVolAmt.value=useVol?1:0;this.poz=damp(this.poz??1,tun?lerp(1.22,1.06,nt):1,tun?.9:1.6,dt);cu.uExp.value=(this.ren.toneMappingExposure||1.08)*this.poz; // göz tünelde yavaşça alışır, çıkışta kısa süre kamaşır
     cu.uNight.value=nt;cu.uDusk.value=dusk;cu.uSnow.value=U.uSnow.value;cu.uRain.value=wr.rain;cu.uFog.value=wr.fog;
     cu.uTime.value=U.uTime.value;cu.uFxaa.value=this.tier==='high'?1:0;
     const lsz=this.ren.getSize(new T.Vector2());this.ren.setRenderTarget(null);this.ren.setViewport(0,0,lsz.x,lsz.y);
@@ -540,7 +540,7 @@ export class GFX{
       const sz=this.ren.getDrawingBufferSize(new T.Vector2());
       this.refl.render(scene,cam,road,car,walk,world,traffic,marks,hideRefl,sz.x,sz.y,dt);
     }else{U.uPlanarAmt.value=0;U.uReflTex.value=dummyTex()}
-    if(this.post?.ok)this.post.render(scene,cam,sky,tun);
+    if(this.post?.ok)this.post.render(scene,cam,sky,tun,ctx.dt);
     else{const pm=cam.layers.mask;cam.layers.enable(1);VOL_U.uHasDepth.value=0;this.ren.setRenderTarget(null);this.ren.render(scene,cam);cam.layers.mask=pm}
   }
   dispose(){this.env?.dispose();this.refl?.dispose();this.post?.dispose();U.uPlanarAmt.value=0;U.uBloom.value=0;U.uReflTex.value=dummyTex()}

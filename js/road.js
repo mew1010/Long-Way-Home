@@ -110,7 +110,8 @@ export class Road{
   planStops(to){const r=this.rs;while(this.nextStop<Math.min(to+2000,this.home-1000)){const s=Math.round(this.nextStop/DS)*DS,len=56;
       if(this.near(this.stations,s,len,300)||this.near(this.tunnels,s,len,200)||this.inCity(s,130)||this.near(this.juncs,s,len,140)||this.near(this.hills,s,len,170)||this.near(this.surfs,s,len,60)||this.laneBusy(s,200)){this.nextStop+=40;continue}
       const last=this.stops.at(-1)?.type;if(!this.stopBag.length){const b=['market','rest','bakery','cafe','mechanic','pharmacy','view','florist'];for(let i=7;i>0;i--){const j=r.int(0,i);[b[i],b[j]]=[b[j],b[i]]}b.splice(r.int(5,8),0,'market');this.stopBag=b}
-      const B=this.stopBag,v=B.indexOf('view');let i=v>=0&&this.scenic(s)?v:B.findIndex(t=>t!==last&&(t!=='view'||B.length===1));if(i<0)i=0;const type=B.splice(i,1)[0];
+      const B=this.stopBag,v=B.indexOf('view');let i=v>=0&&this.scenic(s)?v:B.findIndex(t=>t!==last&&(t!=='view'||B.length===1));if(i<0)i=0;let type=B.splice(i,1)[0];
+      if(this.v3){const y=this.stops.findLast(t=>t.type==='view');if(this.scenic(s)&&s-(y?.s1||0)>6500)type='view';else if(type==='view')type=last==='rest'?'cafe':'rest'} // teras yalnız manzaralı yerde, orada da daha sık
       this.stops.push({type,s0:s,s1:s+len,name:this.v3&&EK[type]?this.yeniAd([...STOPS[type],...EK[type]],r):r.pick(STOPS[type]),pad:type==='view'?17:19.4});this.nextStop=s+r.range(1350,1900)}}
   // sağda deniz ya da vadi var mı
   scenic(s){return this.weight(s,'coast')>.7&&this.sideSeed%2<1||this.weight(s,'mountain')>.6&&noise(s/900,this.sideSeed)<-.08}

@@ -70,7 +70,7 @@ function interior(){const g=new Geo(),q=(P,f,c)=>face(g,P,f,c);
     for(let i=0;i<9;i++)g.box(s*.34,.351,.2+i*.055,.42,.006,.014,'#1c1918');g.box(s*.34,.34,-.62,.5,.012,.34,'#2a2422')}
   g.box(0,.33,.12,.2,.17,1.2,CARPET,0,.75,1);g.box(0,.49,-.06,.17,.05,.42,L,0,.9,.96);g.box(0,.49,.35,.15,.03,.28,B);
   // vites, el freni, pedallar, direksiyon mili
-  g.box(0,.513,.36,.13,.01,.13,CH,0,.94,.94);for(let i=0;i<4;i++)g.cyl(0,.52+i*.013,.36,.05-i*.008,.043-i*.008,.014,16,'#17181a');hose(g,[[0,.56,.36],[0,.7,.335]],.0065,CH,3,8);g.cyl(0,.695,.336,.011,.015,.012,12,CH);g.blob(0,.728,.331,.026,.028,.026,'#17130f',2,0);g.cyl(0,.754,.331,.012,.009,.003,12,'#efe9d8');stitch(g,[.075,.541,-.25],[.075,.541,.13],[0,1,0],18);stitch(g,[-.075,.541,-.25],[-.075,.541,.13],[0,1,0],18);hose(g,[[.05,.54,-.02],[.05,.6,.16]],.012,CH,2,6);hose(g,[[.05,.57,.07],[.05,.61,.18]],.017,B,2,6);
+  g.box(0,.513,.36,.13,.01,.13,CH,0,.94,.94);for(let i=0;i<4;i++)g.cyl(0,.52+i*.013,.36,.05-i*.008,.043-i*.008,.014,16,'#17181a');stitch(g,[.075,.541,-.25],[.075,.541,.13],[0,1,0],18);stitch(g,[-.075,.541,-.25],[-.075,.541,.13],[0,1,0],18);hose(g,[[.05,.54,-.02],[.05,.6,.16]],.012,CH,2,6);hose(g,[[.05,.57,.07],[.05,.61,.18]],.017,B,2,6);
   for(const[x,w,h]of[[.21,.05,.13],[.35,.08,.07],[.47,.08,.07]]){g.mat(new T.Matrix4().makeRotationX(-.45).setPosition(x,.4,.84));g.box(0,0,0,w,h,.018,K);for(let i=0;i<3;i++)g.box(0,h*(.2+i*.28),-.012,w*.8,.007,.006,CH);g.mat(null);hose(g,[[x,.46,.84],[x,.62,.96]],.008,G1,2,4)}hose(g,[[.36,.795,.46],[.36,.64,.9]],.03,B,2,8);for(const[s,y]of[[1,.0],[-1,-.01]]){hose(g,[[.36+s*.03,.78+y,.5],[.36+s*.12,.792+y,.49],[.36+s*.2,.805+y,.48]],.0055,CH,6,7);hose(g,[[.36+s*.185,.802+y,.482],[.36+s*.232,.81+y,.476]],t=>.008+.004*t,K,3,9);g.blob(.36+s*.232,.81+y,.476,.012,.012,.012,K,1,0)}
   // torpido: gövde, üst siperlik, gömme gösterge yuvası, torpido gözü, radyo, havalandırma
   g.box(0,.62,.815,1.53,.29,.37,L,0,1,.8);g.box(0,.9,.79,1.55,.034,.4,B);for(const x of[-.36,.36])g.box(x,.935,.91,.42,.004,.04,'#141517');
@@ -145,8 +145,10 @@ function boot(g){const q=(P,f,c,ex)=>face(g,P,f,c,ex),{y,z0}=TR,zB=-1.08,X=.64,R
     g.box(vx+.12,y+vh*.7,vz-vd/2-.009,.065,.038,.004,'#efe6ce')}
   // stepne kapağı: halıda yuvarlak derz ve çekme kulpu
   const o=V(0,y+.004,-1.66);for(let i=0;i<32;i++){const a=i/32*6.2832,b=(i+1)/32*6.2832,p=(t,r)=>V(Math.cos(t)*r,y+.004,o.z+Math.sin(t)*r);g.tri(p(a,.32),p(b,.32),o,'#423b37',0,V(0,-9,o.z));g.quad(p(a,.33),p(b,.33),p(b,.315),p(a,.315),'#191716',0,V(0,-9,o.z))}g.box(0,y+.004,-1.92,.09,.008,.035,G1);g.box(0,y+.008,-1.92,.07,.006,.018,K);g.box(.5,.8,-1.24,.09,.03,.03,'#efe9d8',6)}
+// vites kolu: dibi (0,.56,.36) çevresinde oynar
+function kolGeo(){const g=new Geo();hose(g,[[0,0,0],[0,.14,-.025]],.0065,CH,3,8);g.cyl(0,.135,-.024,.011,.015,.012,12,CH);g.blob(0,.168,-.029,.026,.028,.026,'#17130f',2,0);g.cyl(0,.194,-.029,.012,.009,.003,12,'#efe9d8');return g.smooth().build()}
 function wheelGeo(hands){const g=new Geo(),R=.175,r=.0115;if(hands){const SK='#d9a27a',SD='#c98f69',NL='#f0c9b0';
-    for(const s of[1,-1]){const a=.38,c=Math.cos(a),n=Math.sin(a),P=(o,t,z)=>[s*((R+o)*c-t*n),(R+o)*n+t*c,z]; // o dışa, t simit boyunca yukarı, z sürücüden uzağa
+    {const s=hands,a=.38,c=Math.cos(a),n=Math.sin(a),P=(o,t,z)=>[s*((R+o)*c-t*n),(R+o)*n+t*c,z]; // o dışa, t simit boyunca yukarı, z sürücüden uzağa
       // dört parmak simidi dıştan arkaya, oradan içe sarar
       [[.034,.0088],[.0145,.0094],[-.005,.0092],[-.0235,.008]].forEach(([t,f],i)=>{const q=(d,k,u)=>P(Math.cos(d)*k,t+u,Math.sin(d)*k),e=i===3?.93:1;hose(g,[q(-.35,.034,-.006),q(.35,.034,-.002),q(1.15,.027*e,0),q(2.0,.0235*e,0),q(2.85,.0225*e,0),q(3.55,.0215*e,.001)],u=>f*(1.12-.24*u),SK,14,8);g.blob(...q(3.6,.0215*e,.001),f*.9,f*.92,f*.9,SK,1,0);g.blob(...q(3.62,.0275*e,.001),f*.62,f*.62,f*.4,NL,1,0);g.blob(...q(.3,.036,-.001),f*1.12,f*1.08,f*1.1,SD,1,0)});
       // el ayası, başparmak yastığı, başparmak
@@ -227,7 +229,7 @@ export function carModel(){if(PM)return PM;const cab=new Geo(),m=car({cab,rig:1,
   {const p=part('trunk',[[pl(0,0,-1,1.46),pl(0,1,0,.79),pl(1,0,0,-.7),pl(-1,0,0,-.7)]],down(.028),down(.11),[0,.95,-1.46]),src=add(new Geo(),p.ext);lining(p.ext,src,0,-.028,.028);p.ext.box(0,.775,-2.15,.05,.03,.03,G2);for(const s of[1,-1])hose(p.ext,[[s*.62,.915,-1.5],[s*.64,.9,-1.8]],.012,'#8a8a8a',2,5);p.ext.box(0,.89,-1.75,.5,.012,.24,'#201d1c')}
   {const p=part('sunroof',[[pl(0,1,0,1.3,0),pl(1,0,0,-.32),pl(-1,0,0,-.32),pl(0,0,1,-.26),pl(0,0,-1,-.16)]],(v,q)=>[v[0],v[1]-.018,v[2]],(v,q)=>[v[0],1.349,v[2]],[0,0,0],'#a79d89'),e=p.ext,t=new T.Color('#22303c'),k=new T.Color('#141517');for(let i=0;i<e.e.length;i++){const top=e.n[i*3+1]>.8;e.e[i]=top?15:0;(top?t:k).toArray(e.c,i*3)}}
   const eb=new Geo(),fan=new Geo(),bt=new Geo(),rk=new Geo(),rkS=new Geo();bay(eb,fan);boot(bt);roofRack(rk,rkS);const out={};for(const k in P)out[k]={ext:P[k].ext.build(),int:P[k].int.e.length?P[k].int.smooth().build():null,piv:P[k].piv};
-  const hr=new Geo();headrest(hr,.36);return PM={wheels:m.wheels,parts:out,body:body.build(),cab:add(interior(),cab).smooth().build(),bay:eb.smooth().build(),fan:fan.build(),boot:bt.smooth().build(),rack:rk.smooth().build(),rackCap:rkS.build(),head:hr.build(),plate:plateGeo(),wheel:wheelGeo(0),hands:wheelGeo(1)}}
+  const hr=new Geo();headrest(hr,.36);return PM={wheels:m.wheels,parts:out,body:body.build(),cab:add(interior(),cab).smooth().build(),bay:eb.smooth().build(),fan:fan.build(),boot:bt.smooth().build(),rack:rk.smooth().build(),rackCap:rkS.build(),head:hr.build(),plate:plateGeo(),wheel:wheelGeo(0),hands:[wheelGeo(1),wheelGeo(-1)],kol:kolGeo()}}
 // tavan portbagajı ve kayışlı bavul yükü: sunroof (z=-0.26..0.16, açılınca -0.68'e ve y=1.468'e kayar) üstünden 2.7 cm boşlukla geçer
 function roofRack(g,capG){
   const y0=1.495,y1=1.562,z0=-.84,z1=-.3,rx=.5,RL='#191b1e';
@@ -283,13 +285,13 @@ export class Rig{
     this.cool=tank(-.5,1.72,'#39b56a');this.wash=tank(.5,1.72,'#2f86e0');
     const rg=new T.CylinderGeometry(.007,.007,.82,6).translate(0,.41,0),rm=new T.MeshLambertMaterial({color:'#b9bec3'});this.ownG.push(rg);this.ownM.push(rm);this.rod=new T.Mesh(rg,rm);this.rod.position.set(-.64,.83,1.93);bay.add(this.rod);
     // direksiyon, gömme gösterge paneli, iç dikiz aynası (uzak arkadaş arabasında ayna/gösterge dokusu açılmaz)
-    const w=this.wheel=new T.Group();w.position.set(.36,.805,.45);w.rotation.x=.36;root.add(w);const wmat=mat({ex:false,snow:0});this.ownM.push(wmat);const wm=new T.Mesh(M.wheel,wmat);w.add(wm);this.hands=new T.Mesh(M.hands,wmat);wm.add(this.hands);
+    const w=this.wheel=new T.Group();w.position.set(.36,.805,.45);w.rotation.x=.36;root.add(w);const wmat=mat({ex:false,snow:0});this.ownM.push(wmat);const wm=new T.Mesh(M.wheel,wmat);w.add(wm);this.hands=new T.Group();this.sol=new T.Mesh(M.hands[0],wmat);this.sag=new T.Mesh(M.hands[1],wmat);this.hands.add(this.sol,this.sag);w.add(this.hands);this.kol=new T.Mesh(M.kol,wmat);this.kol.position.set(0,.56,.36);root.add(this.kol);
     if(!g.remote){
       this.screenTex=new T.CanvasTexture(g.hud?.dash||document.getElementById('gauge'));this.screenTex.colorSpace=T.SRGBColorSpace;const sg=new T.PlaneGeometry(.368,.124),smat=this.screenMat=new T.MeshBasicMaterial({map:this.screenTex});this.ownG.push(sg);this.ownM.push(smat);const s=this.screen=new T.Mesh(sg,smat);s.position.set(.36,1.005,.686);s.rotation.set(-.14,Math.PI,0,'YXZ');root.add(s);
-      const mw=g.q?.lite?384:512,mh=g.q?.lite?110:146;this.mirror=new T.WebGLRenderTarget(mw,mh);const fg=new T.BoxGeometry(.292,.092,.018),fmat=new T.MeshLambertMaterial({color:'#1d1a19'}),mg=new T.PlaneGeometry(.274,.078),mmat=new T.MeshBasicMaterial({map:this.mirror.texture,side:T.DoubleSide});this.ownG.push(fg,mg);this.ownM.push(fmat,mmat);const fr=new T.Mesh(fg,fmat);fr.position.set(0,1.272,.285);const mm=this.mirrorMesh=new T.Mesh(mg,mmat);mm.position.set(0,1.272,.274);mm.rotation.y=Math.PI;mm.scale.x=-1;root.add(fr,mm);
+      const mw=g.q?.lite?384:512,mh=g.q?.lite?110:146;this.mirror=new T.WebGLRenderTarget(mw,mh,{type:T.HalfFloatType});const fg=new T.BoxGeometry(.292,.092,.018),fmat=new T.MeshLambertMaterial({color:'#1d1a19'}),mg=new T.PlaneGeometry(.274,.078),mmat=new T.MeshBasicMaterial({map:this.mirror.texture,side:T.DoubleSide});this.ownG.push(fg,mg);this.ownM.push(fmat,mmat);const fr=new T.Mesh(fg,fmat);fr.position.set(0,1.272,.285);const mm=this.mirrorMesh=new T.Mesh(mg,mmat);mm.position.set(0,1.272,.274);mm.rotation.y=Math.PI;mm.scale.x=-1;root.add(fr,mm);
       // kabin kamerasında gerçek yan aynalar: kapı grubuna bağlanır, düşük ayarda ek geçiş açılmaz
       this.sideMirrors=null;this.sideMirrorMeshes=[];
-      if(!g.q?.lite){const sw=g.q?.view>6?320:256,sh=Math.round(sw*SM.ry/SM.rx),smg=sideMirrorGeo();this.ownG.push(smg);this.sideMirrors=[1,-1].map(sd=>{const rt=new T.WebGLRenderTarget(sw,sh),mt=new T.MeshBasicMaterial({map:rt.texture}),ms=new T.Mesh(smg,mt);this.ownM.push(mt);ms.position.set(sd*SM.x,SM.y,SM.z);ms.rotation.y=sd*SM.a;ms.visible=false;this.parts[sd>0?'fl':'fr'].inn.add(ms);this.sideMirrorMeshes.push(ms);return rt})}
+      if(!g.q?.lite){const sw=g.q?.view>6?320:256,sh=Math.round(sw*SM.ry/SM.rx),smg=sideMirrorGeo();this.ownG.push(smg);this.sideMirrors=[1,-1].map(sd=>{const rt=new T.WebGLRenderTarget(sw,sh,{type:T.HalfFloatType}),mt=new T.MeshBasicMaterial({map:rt.texture}),ms=new T.Mesh(smg,mt);this.ownM.push(mt);ms.position.set(sd*SM.x,SM.y,SM.z);ms.rotation.y=sd*SM.a;ms.visible=false;this.parts[sd>0?'fl':'fr'].inn.add(ms);this.sideMirrorMeshes.push(ms);return rt})}
     }else{this.screen={visible:false};this.mirrorMesh={visible:false};this.sideMirrors=null;this.sideMirrorMeshes=[]}
     // silecekler: mil ön camın alt kenarında, y ekseni cam boyunca yukarı
     const wpm=mat({snow:0});this.ownM.push(wpm);this.wipers=[.52,-.08].map(x=>{const p=new T.Group(),a=new T.Group(),k=new Geo();k.box(0,-.012,.012,.03,.03,.02,'#17181a');k.box(0,0,.022,.014,.36,.008,'#1d1f22');k.box(0,.11,.004,.011,.46,.012,'#0c0d0e');k.box(0,.11,.016,.006,.46,.006,'#33373b');const bg=k.build();this.ownG.push(bg);const m=new T.Mesh(bg,wpm);m.castShadow=false;a.add(m);p.add(a);p.position.set(x,.935,.985);p.rotation.x=-.976;root.add(p);return a});
@@ -310,7 +312,7 @@ export class Rig{
   play(n){this.g.audio?.play?.(n,.7)}
   side(w){return this.g.carG.worldToLocal(this.g.cam.position.clone()).x*Math.sign(w.x)>.6} // tekere gövdenin içinden bakılmasın
   lamps(v,rev){this.ext.uLamp.value.copy(v);this.ext.uRev.value=rev?1:0}
-  setCockpit(b){this.cockpit=b;this.hands.visible=b;this.head.visible=!b;this.mirrorMesh.visible=b;for(const m of this.sideMirrorMeshes)m.visible=b}
+  setCockpit(b){this.cockpit=b;this.elCek(b?0:1);this.head.visible=!b;this.mirrorMesh.visible=b;for(const m of this.sideMirrorMeshes)m.visible=b}
   // kapı, kaput, bagaj ve tavan camının hareketi
   kapak(dt){const P=this.parts;
     for(const k in P){const p=P[k],[ax,a,kk,cc]=SW[k];if(dt)for(let n=Math.ceil(dt/.012),h=Math.min(dt,.1)/n;n--;){p.vel+=((p.to-p.v)*kk-p.vel*cc)*h;p.v+=p.vel*h;if(p.v<=.004&&!p.to){if(!p.rest&&k!=='sunroof')this.play(this.snd(k)+'_close');p.rest=true;p.v=p.vel=0}}
@@ -321,10 +323,18 @@ export class Rig{
   // açık parçalar tek sayıda, bit bit (oda.js)
   get acik(){return Object.values(this.parts).reduce((a,p,i)=>a|(p.to>.5?1<<i:0),0)}
   ac(q){Object.keys(this.parts).forEach((k,i)=>this.set(k,q>>i&1))}
+  // inip binerken eller direksiyona doğru kalkar, bir karede belirip kaybolmaz (u: 0 oturuyor, 1 dışarıda)
+  elCek(u){const k=clamp(u/.16);this.hands.visible=k<1;this.hands.position.set(0,-.3*k,-.16*k)}
+  // sağ el vites değişince kola, sinyalde sol el kumanda koluna uzanır; keskin direksiyonda ikisi de yerinde kalır
+  eller(c,dt){const z=clamp(this.wheel.children[0].rotation.z,-.5,.5),mv=c&&(c.rev?-1:c.gear),sg=c&&(c.sig||0);
+    if(mv!==this._mv){if(this._mv!==undefined&&Math.abs(z)<.45)this.vt=.75;this._mv=mv}if(sg!==this._sg){if(this._sg!==undefined)this.st=.4;this._sg=sg}
+    this.vt=Math.max(0,(this.vt||0)-dt);this.st=Math.max(0,(this.st||0)-dt);const a=this.va=damp(this.va||0,this.vt>0?1:0,11,dt),b=this.sa=damp(this.sa||0,this.st>0?1:0,14,dt);
+    this.sol.rotation.set(0,0,z*(1-b));this.sol.position.set(.03*b,-.035*b,.03*b);this.sag.rotation.set(-.3*a,-.5*a,z*(1-a));const G=V(-.175,.07,0),H=G.clone().applyAxisAngle(V(0,0,1),z).lerp(V(-.36,-.09,-.085),a);this.sag.position.copy(H.sub(G.applyEuler(this.sag.rotation)));
+    const g=mv>0?mv-1:5;this.kol.rotation.x=damp(this.kol.rotation.x,g%2?-.16:.16,9,dt);this.kol.rotation.z=damp(this.kol.rotation.z,(1-(g>>1))*.12,9,dt)}
   update(dt){const g=this.g,c=g.car,P=this.parts;this.sweep(dt);this.pile.update(dt,this.ww.on&&this.ww.t<1.05);
     // direksiyon ve eller aynı karede güncellenir (1 kare gecikme ve sınır aşımı olmaz)
     if(c&&dt>0)this.wheel.children[0].rotation.z=damp(this.wheel.children[0].rotation.z,-(c.steer||0)*7,16,dt);
-    {const z=this.wheel.children[0].rotation.z;this.hands.rotation.z=clamp(z,-.6,.6)-z}
+    this.eller(c,dt);
     U.uDirt.value=g.care?.dirt||0;this.plateMat.emissiveIntensity=lerp(.04,.24,U.uNight.value);
     // yarım kalan kriko arabaya binince iner; kaput/bagaj açık hareket edince uyarır, 15 km/s üstünde çarparak kapanır
     if(this.jack&&g.walk?.mode&&g.walk.mode!=='out'){this.jack=null;this.root.position.y=0;this.root.rotation.z=0}

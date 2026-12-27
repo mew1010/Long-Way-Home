@@ -71,12 +71,12 @@ export class Walk{
     const g=this.g,cam=g.cam,P=V(0,0,0),Q=new T.Quaternion(),ex=this.mode==='exit',ext=ex&&this.camMode!==2,A=this.in;this.t+=dt;const a=clamp(this.t/A),k=smooth(0,1,a),raw=clamp((this.t-A)/OUT),u=ext?lerp(.86,1,raw):ex?raw:1-raw,set=v=>g.rig.set('fl',v);cam.up.set(0,1,0);
     this.path(ext?u:u*u*(3-2*u)*.6+u*.4,P,Q);
     if(a<1){cam.position.lerpVectors(this.p0,P,k);if(ext){const arc=Math.sin(k*Math.PI);cam.position.addScaledVector(V(Math.cos(g.car.h),0,-Math.sin(g.car.h)),arc*1.05);cam.position.y+=arc*.22}cam.quaternion.slerpQuaternions(this.r0,Q,k)}else{cam.position.copy(P);cam.quaternion.copy(Q)}
-    const T0=ext?.05:ex?A+.1:.05,T1=ext?A+OUT*.62:ex?A+OUT-.25:A+OUT*.72;if(!this.door&&this.t>T0){this.door=true;set(1)}if(!this.shut&&this.t>T1){this.shut=true;set(0)}
+    const T0=ext?.05:ex?A+.1:.05,T1=ext?A+OUT*.62:ex?A+OUT-.25:A+OUT*.72;if(!this.door&&this.t>T0){this.door=true;set(1)}if(!this.shut&&this.t>T1){this.shut=true;set(0);g.care?.kapandi?.()}
     // iç mekân görünümü: kamera araca girerken açılır, baş dışarı çıkınca kapanır
-    const l=g.carG.worldToLocal(P.copy(cam.position)),in_=Math.abs(l.x)<.86&&l.z>-1.5&&l.z<.8&&l.y<1.36;if(in_!==this.cock){this.cock=in_;g.rig.setCockpit(in_)}if(g.rig.hands)g.rig.hands.visible=in_&&u<.06;
+    const l=g.carG.worldToLocal(P.copy(cam.position)),in_=Math.abs(l.x)<.86&&l.z>-1.5&&l.z<.8&&l.y<1.36;if(in_!==this.cock){this.cock=in_;g.rig.setCockpit(in_)}g.rig.elCek(in_?u:1);
     if(this.t<A+OUT)return;
     if(ex){this.mode='out';const p=cam.position;Object.assign(this,{x:p.x,z:p.z,y:p.y-EYE,s:g.car.s,yaw:wrapPi(this.yy),pitch:this.py,vx:0,vz:0,far:false,press:false,hit:false});this.track()}
-    else{this.mode='drive';if(!this.ran){this.ran=true;g.audio?.play('start',.5,0,1)}touch.walk=false;g.traffic.ped=null;g.hud?.walk?.(false);this.ease0()}}
+    else{this.mode='drive';if(!this.ran){this.ran=true;g.care?.kontak?g.care.kontak():g.audio?.play('start',.5,0,1)}touch.walk=false;g.traffic.ped=null;g.hud?.walk?.(false);this.ease0()}}
   // sürüş kamerasına yumuşak dönüş: main kendi kamerasını kurduktan sonra ease(dt) çağırır; dış kameraya geçerken tavanı ve başlığı delmez
   ease0(){this.easeT=this.camMode===2?.25:.8;this.easeN=this.easeT;this.p0.copy(this.g.cam.position).sub(this.g.carG.position);this.r0.copy(this.g.cam.quaternion)}
   ease(dt){if(this.easeT<=0)return;this.easeT=Math.max(0,this.easeT-dt);const g=this.g,c=g.cam,k=1-smooth(0,1,this.easeT/this.easeN);c.position.lerpVectors(V(0,0,0).copy(this.p0).add(g.carG.position),c.position.clone(),k);
@@ -119,8 +119,12 @@ export class Walk{
         l.push({id:'chair_sit',pos:V(ch.x+sn*.04,ch.y+.42,ch.z+cs*.04),r:.3,max:2.5,label:'Sandalyeye otur',on:()=>!this._h,act:()=>this.sandalye({x:ch.x,y:ch.y,z:ch.z,yaw:ch.ry,kamp:1})});
         l.push({id:'chair_fold',pos:V(ch.x-sn*.22,ch.y+.84,ch.z-cs*.22),r:.28,max:2.5,label:'Sandalyeyi topla',on:()=>!this._h,act:()=>this.foldChair()})}}
     for(const i of this.ground){const p=i.m.position;if(Math.hypot(p.x-this.x,p.z-this.z)<3)l.push({id:'yer',pos:V(p.x,p.y+ITEMS[i.id].size[1]/2,p.z),r:.35,label:(ITEMS[i.id].acc||ITEMS[i.id].name)+' al',on:()=>!this._h,act:()=>{if(this.give(i.id)){g.scene.remove(i.m);this.ground.splice(this.ground.indexOf(i),1)}}})}return l}
+  // göz ile nokta arasında duvar var mı (yalnız insan boyunu aşan düz duvarlar)
+  perde(a,b){for(const o of this.g.world?.cols(this.s,a.x,a.z,150)||[]){if(!o.duvar)continue;const C=Math.cos(o.h),S=Math.sin(o.h),q=p=>{const x=p.x-o.x,z=p.z-o.z;return[x*C-z*S,x*S+z*C]},A=q(a),B=q(b);let t0=0,t1=.93;
+      for(const[i,h]of[[0,o.hw],[1,o.hl]]){const d=B[i]-A[i];if(Math.abs(d)<1e-6){if(Math.abs(A[i])>h)t1=-1;continue}const u=(-h-A[i])/d,w=(h-A[i])/d;t0=Math.max(t0,Math.min(u,w));t1=Math.min(t1,Math.max(u,w))}
+      if(t0<t1&&t0>0)return true}return false}
   pick(){const c=this.g.cam.position,f=V(0,0,-1).applyQuaternion(this.g.cam.quaternion),v=V(0,0,0);let best=null,bk=1;
-    for(const s of this.gather()){v.copy(s.pos).sub(c);const D=v.length();if(D>(s.max||2.4)||s.on&&!s.on(this.g))continue;const al=v.dot(f);if(al<=0)continue;const k=Math.sqrt(Math.max(0,D*D-al*al))/((s.r||.35)*1.15+.04);if(k<bk){bk=k;best=s}}return best}
+    for(const s of this.gather()){v.copy(s.pos).sub(c);const D=v.length();if(D>(s.max||2.4)||s.on&&!s.on(this.g))continue;const al=v.dot(f);if(al<=0)continue;const k=Math.sqrt(Math.max(0,D*D-al*al))/((s.r||.35)*1.15+.04);if(k<bk&&!this.perde(c,s.pos)){bk=k;best=s}}return best}
   interact(dt){const g=this.g,down=this.press||!!g.keys.KeyE;this.n=(this.n||0)+1;
     // basılı tutarken yakın olmak yeter, nişan kaçsa da iş yarım kalmaz
     if(down&&this.holding){const c=g.cam.position,m=this.gather().find(x=>x.id===this.holding&&x.hold&&(!x.on||x.on(g))),lim=(m?.max||2.4)+1.5;

@@ -20,7 +20,7 @@ const G1='#141517',LOOK={
   m1:{hair:'#2a1c15',style:'short',beard:1,top:'#4a2f22',bot:'#2c3a55',helm:'#22242a',trim:'#33211a',shades:1},
   m2:{top:'#39424c',bot:'#23262b',helm:'#eceae4',full:1,trim:'#e3a72f'},
   m3:{fem:1,hair:'#4a2a1a',style:'bob',top:'#7a2430',bot:'#1f2024',helm:'#efe2c4',trim:'#efe2c4',glass:1},
-  musteri0:KINDS.musteri0,musteri1:KINDS.musteri1,musteri2:KINDS.musteri2,
+  musteri0:KINDS.musteri0,musteri1:KINDS.musteri1,musteri2:KINDS.musteri2,musteri3:KINDS.musteri3,yasliadam:KINDS.yasliadam,
   m4:{belly:.4,hair:'#6d6661',style:'short',mus:1,top:'#53604a',bot:'#4a4238',helm:'#2f5d8a',trim:'#c9b37a'}};
 const DR=['emre','selin','hasan','fatma','kemal','deniz','zeynep','murat'],MO=['m0','m1','m2','m3','m4'],KID=['can','elif'];
 const gE=s=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V(0,s,0),V(0,0,-1),V(-s,0,0))); // gidonu üstten kavrayan el

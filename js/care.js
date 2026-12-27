@@ -5,9 +5,18 @@ const TY=['Sol ön','Sağ ön','Sol arka','Sağ arka'],BULBS=['Sol far','Sağ fa
 const RATE={oil:.3,coolant:.3,washer:.4,battery:.25,engine:.16};
 const word=(v,l=['bitmiş','az','yeterli','iyi'])=>`%${Math.round(v*100)}, ${l[v<.1?0:v<.35?1:v<.7?2:3]}`;
 const LOW=t=>smooth(.75,.1,t.p);
+// zararsız huylar: her arabada bir ya da iki tane. [iç ses, ustaya sorulan, ustanın dediği]
+export const HUY={
+  torpido:['Torpido yine tıkırdamaya başladı. Kornaya basınca susuyor.','Torpidodaki tıkırtıyı göster','Bir vidası boşalmış, sıktım.'],
+  mars:['Soğukta ilk marşta nazlanıyor, ikincide çalışır.','Nazlanan marşı göster','Kömürü değiştirdim, ilk seferde alır artık.'],
+  silecek:['Silecek yine gıcırdıyor. Cam suyu sıkınca kesiliyor.','Gıcırdayan sileceği göster','Lastiği kurumuş, yeniledim.'],
+  kapi:['Bu kapı ilk seferde hiç oturmaz.','Oturmayan kapıyı göster','Kilit dilini ayarladım, tek seferde kapanır.'],
+  direksiyon:['Direksiyonu sonuna kadar kırınca inliyor. Yaşlı işte.','İnleyen direksiyonu göster','Yağını tamamladım, sesi kesildi.']};
+export const HUY_TL=40;
+export function huySec(seed){const k=Object.keys(HUY),n=Math.abs(Math.imul((seed|0)^0x3d1f,2654435761)>>>7),a=k[n%5],b=k[(n>>4)%5];return b!==a&&n&1024?[a,b]:[a]}
 export class Care{
   constructor(g){this.g=g;const r=this.r=g.rng||Math.random;this.oil=.75+r()*.2;this.coolant=.85+r()*.12;this.washer=.5+r()*.2;this.battery=.9;this.temp=70;this.dirt=.08;this.bulb=-1;this.leak=0;this.hot=false;this.cd=0;this.wasOff=false;
-    this.tyres=TY.map(()=>({p:.86+r()*.08,w:.75+r()*.15,leak:0}));this.effects(0);if(g.car)g.car.care=this}
+    this.tyres=TY.map(()=>({p:.86+r()*.08,w:.75+r()*.15,leak:0}));this.effects(0);if(g.car)g.car.care=this;this.huy=g.road?.net?[]:huySec(g.road?.seed??0);this.ses={}}
   get engine(){return this.g.car.hp}
   set engine(v){this.g.car.hp=clamp(v)}
   get steam(){return smooth(112,126,this.temp)}
@@ -29,7 +38,17 @@ export class Care{
     this.cd-=dt;if(c.off&&!this.wasOff&&v>6&&this.cd<=0){this.cd=1;const k=v/10*(c.road?.urban>.3?.05:.015);for(const i of c.d>0?[1,3]:[0,2]){this.tyres[i].p=Math.max(0,this.tyres[i].p-k);this.tyres[i].w=Math.max(0,this.tyres[i].w-k*.4)}if(r()<k*.6)this.nail(c.d>0?1:0)}this.wasOff=c.off;
     // cam: böcek, toz, çamur; yağmurda silecek çalıştığından kir yarıda kalır
     this.dirt=clamp(this.dirt+dt*(.0001*clamp(v/22)+rough*lerp(.002,.012,wet)+(this.dirt<.5?rain*.0012*clamp(v/15):0)));
-    this.effects(wet)}
+    this.effects(wet);if(this.g.audio?.hit)this.huylar(dt,on)}
+  // huyların sesi; ilk duyuluşta karakter söyler. Sürüşü hiç etkilemez
+  huylar(dt,on){const g=this.g,c=g.car,A=g.audio,Z=this.ses,h=k=>this.huy.includes(k),de=k=>{if(!Z[k+'_']){Z[k+'_']=1;g.needs?.think(HUY[k][0])}},ic=g.rig?.cockpit?1:.45,al=(k,sn)=>(Z[k]=(Z[k]||0)-dt)<0&&(Z[k]=sn,true);
+    this.sure=(this.sure||0)+dt;if(!on||g.walk?.active)return;const kmh=c.v*3.6;
+    if(h('torpido')){if(g.inp?.horn)Z.torpido=150;else if(kmh>74&&kmh<92&&al('torpido',.07+this.r()*.16)){A.hit('tick',.05*ic,{rate:.75+this.r()*.2,lp:1700});de('torpido')}}
+    if(h('silecek')&&(g.sky?.w.rain||0)>.25&&!c.road?.tun&&!(this.sul>this.sure)&&al('silecek',1.7)){A.hit('belt',.06*ic,{rate:1.4,lp:2600});de('silecek')}
+    if(h('direksiyon')&&c.v<4&&Math.abs(c.steer)>.32&&al('direksiyon',.55)){A.hit('belt',.09*ic,{rate:.65,lp:700});de('direksiyon')}}
+  // kontak: nazlanan marş soğukta iki kez döner. Kapı: ilk kapanışta oturmaz
+  kontak(){const g=this.g,s=this.huy.includes('mars')&&(this.temp<45&&(g.sky?.cover>.15||g.sky?.t<.3||g.sky?.t>.8));if(!s)return g.audio?.play('start',.5,0,1);g.audio?.hit('start',.4,{rate:.8,lp:900});setTimeout(()=>g.audio?.play('start',.5,0,1),1150);g.needs?.think(HUY.mars[0])}
+  kapandi(){if(this.huy.includes('kapi')){this.g.audio?.hit('door_close',.3,{rate:1.1,delay:.55});if(!this.ses.kapi_){this.ses.kapi_=1;this.g.needs?.think(HUY.kapi[0])}}}
+  huyDuzelt(){const g=this.g,k=this.huy[0];if(!k||!g.wallet?.can(HUY_TL))return false;g.wallet.pay(HUY_TL);this.huy.shift();g.audio?.play('coin',.6);g.toast?.('Usta: “'+HUY[k][2]+'” · −'+tl(HUY_TL),4.5);g.kaydet?.();return true}
   effects(wet){ // car.js'in okuduğu etkiler; sağlam arabada mu=pow=1, gerisi 0
     const T=this.tyres,l=T.map(LOW),bald=t=>smooth(.35,.05,t.w)*lerp(.12,.28,wet);
     this.fx={mu:T.reduce((s,t,i)=>s+(1-.4*l[i])*(1-bald(t)),0)/4,pull:(l[0]-l[1])*.07+(l[2]-l[3])*.03,drag:l[0]+l[1]+l[2]+l[3],vib:Math.max(...l),pow:lerp(1,.45,clamp((this.temp-118)/12))}}
@@ -68,9 +87,9 @@ export class Care{
   inflate(i,dt){const t=this.tyres[i];t.p=Math.max(t.p,Math.min(1,t.p+.22*dt));return t.p>=1}
   newTyre(i){this.tyres[i]={p:1,w:1,leak:0}}
   // tek silme; su püskürdüyse true. Kuru silecek kiri ancak biraz alır
-  wipe(){const water=this.washer>0;this.washer=Math.max(0,this.washer-.04);this.dirt*=water?.35:(this.g.sky?.w.rain||0)>.3?.6:.9;return water}
-  save(){const f=v=>+v.toFixed(5),o={bulb:this.bulb,tyres:this.tyres.map(t=>({p:f(t.p),w:f(t.w),leak:f(t.leak)}))};for(const k of['oil','coolant','washer','battery','temp','dirt','leak'])o[k]=f(this[k]);return o} // motor sağlamlığını main hp olarak kaydeder
-  load(d){if(!d)return;for(const k of['oil','coolant','washer','battery','temp','dirt','leak','bulb'])if(Number.isFinite(d[k]))this[k]=d[k];if(d.tyres?.length===4)this.tyres=d.tyres.map(t=>({p:t.p,w:t.w,leak:t.leak||0}));this.effects(0)}
+  wipe(){const water=this.washer>0;this.washer=Math.max(0,this.washer-.04);if(water)this.sul=(this.sure||0)+240;this.dirt*=water?.35:(this.g.sky?.w.rain||0)>.3?.6:.9;return water}
+  save(){const f=v=>+v.toFixed(5),o={huy:[...this.huy],bulb:this.bulb,tyres:this.tyres.map(t=>({p:f(t.p),w:f(t.w),leak:f(t.leak)}))};for(const k of['oil','coolant','washer','battery','temp','dirt','leak'])o[k]=f(this[k]);return o} // motor sağlamlığını main hp olarak kaydeder
+  load(d){if(!d)return;if(Array.isArray(d.huy))this.huy=d.huy.filter(k=>HUY[k]);for(const k of['oil','coolant','washer','battery','temp','dirt','leak','bulb'])if(Number.isFinite(d[k]))this[k]=d[k];if(d.tyres?.length===4)this.tyres=d.tyres.map(t=>({p:t.p,w:t.w,leak:t.leak||0}));this.effects(0)}
 }
 // ayrı tamir ücreti ve uygulaması (lastikçi/sanayi ve benzinlik kasası ortak kullanır)
 export function repairCost(g){const c=g?.car,cr=g?.care;if(!c)return 0;const body=c.hp<.995||c.dents?.length||cr?.leak>0?Math.max(Math.max(0,1-c.hp)*REPAIR,c.dents?.length||cr?.leak>0?150:0):0,bulb=cr?.bulb>=0?PRICE.lightbulb:0,tot=body+bulb;return tot>0?Math.max(50,Math.round(tot/10)*10):0}

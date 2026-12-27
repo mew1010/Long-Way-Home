@@ -87,6 +87,12 @@ export class Audio{
     this.lv('wind',sp*.3*m*(ins?.7:1),.8+sp*.5,350+v*32);const dirt=Math.max(car.off?1:0,o.dirt||0),cob=o.cob||0,snow=o.snow||0;this.lv('roll',(1-dirt)*(1-cob*.6)*clamp(v/30)*.34*(1+o.wet*.4),.75+clamp(v/40)*.5,400+v*45);this.lv('gravel',dirt*clamp(v/12)**.8*.62,.78+clamp(v/25)*.42,700+v*75);this.lv('cobble',cob*clamp(v/9)**.8*.5,.45+clamp(v/16)*.85,900+v*70);
     // karda ve toprak yolda kuru asfalt ciyaklaması çalmaz
     this.lv('skid',car.off?0:S*S*.34*(1-o.wet*.6)*(1-dirt)*(1-snow*.85),.9+S*.15,0,.04);this.lv('scrape',o.scrape*(ins?.36:.48),.85+o.scrape*.4,ins?1350+o.scrape*850:5500+o.scrape*6500,.05);
+    // derz: köprü tabliyesinde 8 m'de bir, yıpranmış asfaltta seyrek; ön ve arka aks ayrı vurur
+    if(o.derz&&v>3&&(this.dz=(this.dz||0)+v*dt)>o.derz){this.dz=0;const g=clamp(v/28)*.2*m*(o.out?.4:1);for(const w of[0,2.55/v])this.hit('tock',g,{rate:.65,lp:ins?260:520,delay:w})}
+    // TIR yandan geçerken rüzgârı vurur
+    if((o.rel||0)>.42&&!this.tw&&v>9){this.tw=true;this.burst(ins?190:420,.75,.34*m*o.rel)}else if((o.rel||0)<.1)this.tw=false;
+    // bozuk yolda kabin gıcırdar
+    if(ins&&v>3&&(dirt>.3||cob>.3)&&Math.random()<dt*1.6)this.hit('belt',.05+Math.random()*.05,{rate:.65+Math.random()*.5,lp:1500});
     const A=(o.tun?.05:1)*(ins?.5:1)*m;this.lv('rain',o.rain*(o.tun?.02:.3)*(ins?1:.7),1,ins?2600:9000,.4);
     // kuşlar arada bir öter: 8-14 sn ses, 40-100 sn sessizlik; araba hızlandıkça duyulmaz
     if(t>(this.birdT??t+5)||this.birdT===undefined){this.bird=this.birdT!==undefined&&!this.bird;this.birdT=t+(this.bird?8+Math.random()*6:this.birdT===undefined?15+Math.random()*20:40+Math.random()*60)}

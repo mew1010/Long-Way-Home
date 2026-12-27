@@ -63,7 +63,7 @@ export class World{
   tv(x,z,p,d){ // arazi köşesi (tünel tepesi dahil)
     const road=this.road;let y=terrainY(road,x,z,d,p),e=d>0?p.hr+p.pad:p.hl,a=Math.abs(d),raised=false;
     for(const t of road.tunnels){if(p.s<t.s0-160||p.s>t.s1+160)continue;const hill=smooth(t.s0-150,t.s0+20,p.s)*(1-smooth(t.s1-20,t.s1+150,p.s))*(22+noise(x/60,z/60)*8);
-      if(p.s>=t.s0+8&&p.s<=t.s1-8){raised=true;y=lerp(p.y+10+hill*.35+noise(x/20,z/20)*1.5,Math.max(y,p.y+hill),smooth(e+8,e+70,a))}else y+=hill*smooth(e+14,e+80,a)*(p.coast>.5?.4:1)}
+      if(p.s>=t.s0+8&&p.s<=t.s1-8){raised=true;const on=smooth(4,64,Math.min(p.s-t.s0,t.s1-p.s));y=lerp(p.y+9.7+on*(hill*.45+noise(x/20,z/20)*1.5),Math.max(y,p.y+hill),smooth(e+8,e+70,a))}else y+=hill*smooth(e+14,e+80,a)*(p.coast>.5?.4:1)}
     return{y,raised}}
   kose(p,ci){const u=-UC[ci],x=p.x+u,z=p.z;let d,pp=p;if(Math.abs(u)<150){const q=this.road.project(x,z,p.s,50);d=q.d;pp=this.road.pts[Math.round(q.s/DS)]}else d=-u*Math.cos(p.h);const t=this.tv(x,z,pp,d);t.y=lerp(t.y,Math.min(t.y,-6),smooth(520,780,Math.abs(u))*p.coast);return{x,z,d,pp,t}} // kıyıda arazi denize iner, ucu duvar gibi kesilmez
   // çizilen (seyrek örülü) arazinin yüksekliği: vadi üstünde gerçek yükseklikle arası açılır, ağaç havada kalmasın
@@ -205,7 +205,7 @@ export class World{
     // direk türü ışıktan ışığa değişir: 0 yol üstü kollu, 1 yalnız iki yan direk ve sarı pano, 2 boydan boya LED'li direk
     const kind=j.id%3,led=(u,v,g)=>{for(let i=0;i<3;i++){const q=P(u,v,0);B[g+i].at(q.x,q.y,q.z,j.h);B[g+i].box(0,3.25,0,.2,2.3,.2,CL[i]);B[g+i].m=null}};
     if(kind)for(const n of[1,-1]){const v=n*(E(n)+1.1),ry=n>0?Math.PI:0,f=n*9.8;for(const u of[-n*12.4,f]){post(u,v,kind===2?5.7:3.4);if(kind===1){at(S,u,v,2.75,ry);S.box(0,-.62,-.12,.62,1.3,.03,'#e3b52f');S.m=null}head(u,v,2.75-(kind===2?.3:0),ry,0);if(kind===2)led(u,v,0)}
-      if(E(n)-p.sh>5)head(f,n*(p.sh>.4?.15:E(n)+1.6),kind===2?2.45:2.75,ry,0),p.sh>.4&&post(f,n*.15,3.4);head(f-n*.02,v+n*.16,3.9,-n*Math.PI/2,3)}
+      if(E(n)-p.sh>5)head(f,n*(p.sh>.4?.15:E(n)+1.6),kind===2?2.45:2.75,ry,0),p.sh>.4&&post(f,n*.15,3.4);if(p.sh>.9){at(S,f,0,.02,0);S.box(0,0,0,2*p.sh-.9,.24,2.2,'#cfc9bd');S.box(0,.125,0,2*p.sh-1.2,.03,1.9,'#a7a197');S.m=null}head(f-n*.02,v+n*.16,3.9,-n*Math.PI/2,3)}
     else for(const n of[1,-1]){const v=n*(E(n)+1.1),ry=n>0?Math.PI:0,f=n*9.8;post(-n*12.4,v,3);head(-n*12.4,v,2.75,ry,0);post(f,v,6.1);const w=E(n)-p.sh>5?4.4:2.9;at(S,f,v-n*w/2,5.95,0);S.box(0,0,0,w,.1,.1,'#59626a');S.m=null;head(f,v-n*w,5.45,ry,0);head(f,v,2.75,ry,0);head(f-n*.02,v+n*.16,3.9,-n*Math.PI/2,3)}
     const A=World.sig||(World.sig={b:CL.map(q=>new T.MeshBasicMaterial({color:new T.Color(q).multiplyScalar(2.4)})),g:CL.map(q=>new T.MeshBasicMaterial({color:q,map:World.glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}))});
     c.sig={l:j,p,m:B.map((G,i)=>{const m=new T.Mesh(G.build(),A.b[i%3]),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(GL[i].p,3));g.setAttribute('uv',new T.Float32BufferAttribute(GL[i].u,2));const h=new T.Mesh(g,A.g[i%3]);h.renderOrder=5;m.add(h);c.grp.add(m);c.own.push(m.geometry,g);return m}),cars:[]};
@@ -240,9 +240,9 @@ export class World{
     if((a.s-B.s0)%U===0){const y=lo(a),w=at(0,100,0),v=at(0,-100,0),L=w.distanceTo(v)+1.7,c=w.add(v).multiplyScalar(.5);S.at(c.x,c.y+y,c.z,a.h);S.box(0,0,0,L,-y-9,2.3,'#a19c90',0,.97,.86);S.box(0,-y-9.02,0,L,7.6,2.05,K);S.m=null}}
   // yol kenarı: kaya duvarı ve dökülmüş yaprak şeridi
   edge(LT,RK,a,b,n,o,road){const rt=n>0,E=p=>rt?p.hr+p.pad:p.hl,P=(p,d,y)=>V(p.x-Math.cos(p.h)*n*d-o.x,p.y+y,p.z+Math.sin(p.h)*n*d-o.z),ca=rt?a.cr:a.cl,cb=rt?b.cr:b.cl,cs=a.coast>.5?['#b8946a','#a8835c','#c4a47c']:['#8f8372','#80766a','#9c8f7c'];
-    if(ca>.6||cb>.6){const K=9,row=p=>{const h=Math.max(.05,rt?p.cr:p.cl),s=p.s;return j=>{const u=j/K,y=j?u*h+noise(s/5,j*3)*.35*Math.min(1,h/3):-1,w=noise(y*.75+s*.006,3+a.coast)*.75+noise(s/7,y*.55+n)*.75+noise(y*2.3,s/26)*.35;return[2.5+Math.max(0,y)*.24+(j<K?w*Math.min(1,h/4):2.2),j<K?y:h+.12]}};
+    if(ca>.6||cb>.6){const K=9,row=p=>{const h=Math.max(.05,rt?p.cr:p.cl),s=p.s;return j=>{const u=j/K,y=j?u*h+noise(s/5,j*3)*.35*Math.min(1,h/3):-1,w=Math.min(noise(y*.75+s*.006,3+a.coast)*.75+noise(s/7,y*.55+n)*.75+noise(y*2.3,s/26)*.35,.5+Math.max(0,y)*.1);return[2.5+Math.max(0,y)*.24+(j<K?w*Math.min(1,h/4):2.2),j<K?y:h+.12]}};
       const pa=row(a),pb=row(b),m={...a,x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2,h:(a.h+b.h)/2,s:a.s+DS/2,hr:(a.hr+b.hr)/2,hl:(a.hl+b.hl)/2,pad:(a.pad+b.pad)/2,cr:(a.cr+b.cr)/2,cl:(a.cl+b.cl)/2},pm=row(m);
-      for(const[p,f,q,g]of[[a,pa,m,pm],[m,pm,b,pb]])for(let j=0;j<K;j++){const A=f(j),B=f(j+1),C=g(j+1),D=g(j);RK.quad(P(p,E(p)+A[0],A[1]),P(p,E(p)+B[0],B[1]),P(q,E(q)+C[0],C[1]),P(q,E(q)+D[0],D[1]),cs[(j+(p.s>>5))%3],0,P(p,E(p)+9,A[1]-6))}}
+      for(const[p,f,q,g]of[[a,pa,m,pm],[m,pm,b,pb]])for(let j=0;j<K;j++){const A=f(j),B=f(j+1),C=g(j+1),D=g(j);RK.quad(P(p,E(p)+A[0],A[1]),P(p,E(p)+B[0],B[1]),P(q,E(q)+C[0],C[1]),P(q,E(q)+D[0],D[1]),cs[(j+(p.s>>5))%3],0,P(p,E(p)+40,A[1]-1))}}
     const w=litW(a)*(1-Math.min(1,a.urban*3))+noise(a.s/41,n*5)*.45;if(a.tun||w<.28||rt&&a.pad>.2)return;const u0=lerp(.36,0,clamp(w)),off=[[-1.3,.018],[0,.018],[.5,-.025],[2.9,-.7]],U=off.map(o=>Math.max(.01,1-u0-(2.9-o[0])/5.2)),v=a.s/2.6,k=a.q.t>.5?a.q.b:a.q.a,cl=k==='autumn'?1:.72;
     for(let j=0;j<(a.bd?1:3);j++){const q=[[a,j,0],[a,j+1,0],[b,j+1,DS/2.6],[a,j,0],[b,j+1,DS/2.6],[b,j,DS/2.6]];for(const i of rt?[0,2,1,3,5,4]:[0,1,2,3,4,5]){const[p,c,dv]=q[i],x=P(p,E(p)+off[c][0],off[c][1]);LT.p.push(x.x,x.y,x.z);LT.n.push(0,1,0);LT.c.push(cl,cl*.94,cl*.86);LT.e.push(0);LT.u.push(U[c],v+dv)}}}
   spot(s,d,m=3){ // yol dışı güvenli nokta
@@ -255,7 +255,7 @@ export class World{
     if(i%3===0)for(const s of[-1,1]){const x=(a.hr-a.hl)/2+s*(a.hr+a.hl)*.28,q=y=>[pt(a,x-.3,y),pt(a,x+.3,y),pt(b,x+.3,y),pt(b,x-.3,y)];S.quad(...q(6.05),'#ffdf9e',7,pt(a,x,99));const w=pt(a,x,.05);(this.tunP||=[]).push([w.x,w.y,w.z,10])}
     if(i%6===0)for(const s of[-1,1]){const d=s>0?a.hr+.86:-a.hl-.86;const w=pt(a,d,1);S.box(w.x,w.y,w.z,.12,.12,.12,s>0?'#ff5040':'#ffd040',7)}
     for(const t of road.tunnels)for(const[S0,f]of[[t.s0,-1],[t.s1,1]]){const first=f<0?(a.s>=t.s0&&a.s-DS<t.s0):(a.s<=t.s1&&a.s+DS>t.s1);const cap=Math.abs(a.s-S0)<18;
-      if(cap){const l=-(a.hl+11),r=a.hr+11,L=-(b.hl+11),R=b.hr+11;S.quad(pt(a,l,9.6),pt(a,r,9.6),pt(b,R,9.6),pt(b,L,9.6),'#7d9a58',0,V(0,-1e4,0));for(const[d,e,s]of[[l,L,-1],[r,R,1]])S.quad(pt(a,d,-2),pt(a,d,9.6),pt(b,e,9.6),pt(b,e,-2),'#a39a8c',0,pt(a,0))}
+      if(cap){const l=-(a.hl+11),r=a.hr+11,L=-(b.hl+11),R=b.hr+11;S.quad(pt(a,l,9.6),pt(a,r,9.6),pt(b,R,9.6),pt(b,L,9.6),'#5f6d45',0,V(0,-1e4,0));for(const[d,e,s]of[[l,L,-1],[r,R,1]])S.quad(pt(a,d,-2),pt(a,d,9.6),pt(b,e,9.6),pt(b,e,-2),'#a39a8c',0,pt(a,0))}
       if(first){const p=f<0?a:b,A=prof(p),h=11,l=-(p.hl+11.5),r=p.hr+11.5,fw=f<0?pt(p,0).add(V(Math.sin(p.h)*9,0,Math.cos(p.h)*9)):pt(p,0).sub(V(Math.sin(p.h)*9,0,Math.cos(p.h)*9)),Q=(d,y)=>pt(p,d,y),st='#b3a898';
         S.quad(Q(l,-2),Q(l,h),Q(A[0][0],h),Q(A[0][0],-2),st,0,fw);S.quad(Q(r,-2),Q(r,h),Q(A.at(-1)[0],h),Q(A.at(-1)[0],-2),st,0,fw);for(let k=1;k<A.length-2;k++)S.quad(Q(...A[k]),Q(A[k][0],h),Q(A[k+1][0],h),Q(...A[k+1]),st,0,fw);
         for(let k=1;k<A.length-2;k++){const u=A[k],v=A[k+1],m=(A[0][0]+A.at(-1)[0])/2,e=(q)=>[m+(q[0]-m)*1.07,3.4+(q[1]-3.4)*1.13],g=.12*f;const of=(d,y)=>pt(p,d,y).add(V(Math.sin(p.h)*g,0,Math.cos(p.h)*g));S.quad(of(...u),of(...e(u)),of(...e(v)),of(...v),'#e6dcc9',0,fw)}}}
@@ -301,16 +301,19 @@ export class World{
   plant(c,r,i0,i1,o){const road=this.road,L={},push=(k,x,y,z,s,ry)=>(L[k]=L[k]||[]).push([x-o.x,y,z-o.z,s,ry]);for(const a of c.homeP||[])push(...a);
     const N=this.q.trees;for(let i=0;i<N;i++){const s=(i0+r()*CH)*DS,p=road.pts[Math.round(s/DS)],b=r()<p.q.t?p.q.b:p.q.a,n=r.chance(.5)?1:-1,v=r(),k=r.pick(MIX[b]),big=1+(r()-.5)*.6;if(r()>DENS[b]*(1-p.urban*.75)||n>0&&v<.75&&road.stops.some(t=>t.type==='view'&&Math.abs(t.s0+28-s)<75)||this.near(road.stations,s,35)&&n>0&&v<.6||(s>road.homeS-60&&s<road.end+2&&Math.pow(v,2)*210<34))continue;
       const tm=road.v3&&road.temaAt(s),e=n>0?p.hr+p.pad:p.hl,off=(tm&&Y3.TARLA[tm]||0)+(k==='bush'||k==='rock'?3.5:6)+Math.pow(v,2)*210,w=this.spot(s,n*(e+off),k==='bush'||k==='rock'?3:4.6);if(!w||w.y<2.2||p.br>.05&&off<30||(n>0?p.cr:p.cl)>1&&off<7||(p.urban>.3&&w.off<32&&k!=='bush'))continue;if(w.raised&&w.off<12)continue;
-      push(k,w.x,(w.raised?w.y:Math.min(w.y,this.zem(w.x,w.z,s)))-.15,w.z,big*(b==='mountain'&&k!=='rock'?.95:1.12),r()*6.28);L[k].at(-1)[6]=w.off;if(k!=='bush'&&w.off<40)c.col.push({x:w.x,z:w.z,r:k==='rock'?.8*big:k==='hay'?.8:.3})}
+      push(k,w.x,(w.raised?w.y:Math.min(w.y,this.zem(w.x,w.z,s)))-.15,w.z,big*(b==='mountain'&&k!=='rock'?.95:1.12),r()*6.28);L[k].at(-1)[6]=w.off;if(!this.q.lite&&w.off<120&&k!=='rock'){const Y=L[k].at(-1)[1]+.3,d=n*(e+off),t=(x,z)=>this.tv(x,z,p,d).y-w.y;(c.leke||=[]).push([w.x-o.x,Y,w.z-o.z,(k==='bush'?1.5:2.1)*big,t(w.x+2,w.z)/2,t(w.x,w.z+2)/2])}if(k!=='bush'&&w.off<40)c.col.push({x:w.x,z:w.z,r:k==='rock'?.8*big:k==='hay'?.8:.3})}
     for(let i=i0;i<i1;i++){const p=road.pts[i];{const tm=road.v3&&road.temaAt(p.s);if(tm)Y3.tema(this,tm,p,i,r,c,(k,x,y,z,s,ry,d)=>{push(k,x,y,z,s,ry);L[k].at(-1)[6]=d})}
       // kaya duvarının üstünde ve çıkıntılarında çalı
-      for(const n of[1,-1]){const h=n>0?p.cr:p.cl;if(h>2&&r.chance(.5)){const u=r(),w=road.pose(p.s,n*((n>0?p.hr+p.pad:p.hl)+2.9+u*h*.24),{});push(litW(p)>.8?'shrub':'bush',w.x,p.y+u*h,w.z,.35+r()*.5,r()*6.28)}}
+      for(const n of[1,-1]){const h=n>0?p.cr:p.cl;if(h>2&&r.chance(.5)){const u=r(),w=road.pose(p.s,n*((n>0?p.hr+p.pad:p.hl)+4.6+h*.24+u*1.2),{});push(litW(p)>.8?'shrub':'bush',w.x,p.y+h,w.z,.35+r()*.5,r()*6.28)}}
       if(p.br>.6&&p.low<0&&r.chance(.6)){const n=r.chance(.5)?1:-1,w=road.pose(p.s,n*(p.hr+5+r()*34),{});push('rock',w.x,-.5,w.z,1.2+r()*2.4,r()*6.28)}
       // yerleşimde kaldırım boyu gölgelik ağaçlar
       if(p.urban>.35&&i%4===1&&!p.tun&&!(p.j&&Math.abs(p.s-p.j.s)<36)&&!(this.near(road.stations,p.s,60)))for(const n of[1,-1]){if(r.chance(.3)||road.homePad&&n>0&&Math.abs(p.s-road.home)<60)continue;const w=this.spot(p.s,n*((n>0?p.hr+p.pad:p.hl)+(p.urban>.8?.95:4.1)),p.urban>.8?.5:3.4);if(w){push(litW(p)>.8?r.pick(['autA','autB','autC']):r.pick([['plane','oak','plane'],['cypress','olive','plane'],['birch','spruce','birch']][road.theme(p.s)]),w.x,p.urban>.8?p.y+.1:w.y-.1,w.z,(p.urban>.8?.52:.8)+r()*.18,r()*6.28);c.col.push({x:w.x,z:w.z,r:.28})}}}
     for(let i=0;i<this.q.grass;i++){const s=(i0+r()*CH)*DS,p=road.pts[Math.round(s/DS)];if(p.tun||p.urban>.5)continue;const n=r.chance(.5)?1:-1,e=n>0?p.hr+p.pad:p.hl,cl=n>0?p.cr:p.cl;if(p.bd||n>0&&road.stations.some(t=>Math.abs(t.s0+64-s)<13))continue; // market tabanında ot bitmesin
       const v=r(),lw=litW(p),g=v<.05*(1-p.mt)&&!(this.cover>.3||window.G?.opt.weather==='snow')?'flower':v<.17?'reed':v<.17+lw*.2?'litter':v<.2+lw*.24?'stick':v<.27+p.mt*.12+(cl>1?.4:0)?'stone':'grass',w=this.spot(s,n*(e+(cl>1?.9+r()*1.3:1.3+r()*r()*(g==='litter'||g==='stone'?9:22))),1);if(w&&w.y>2.2){if(g==='litter'&&w.off<3)w.y+=.12;push(g,w.x,w.y-.03,w.z,.8+r()*.8,r()*6.28);if(g==='grass'){this.groundCol(p,w.x,w.z,w.y,w.off);L[g].at(-1).push(c1.clone().multiplyScalar(1.25))}}}
-    this.grow(c,L)}
+    if(c.leke)this.leke(c);this.grow(c,L)}
+  // ağaç dibindeki koyu temas lekesi: gölge kutusunun dışında da ağaç yere oturur
+  leke(c){const g=new T.BufferGeometry(),p=[],u=[];for(const[x,y,z,r,gx,gz]of c.leke)for(const[a,b]of[[-1,-1],[1,1],[1,-1],[-1,-1],[-1,1],[1,1]]){p.push(x+a*r,y+(gx*a+gz*b)*r,z+b*r);u.push((a+1)/2,(b+1)/2)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+    const m=new T.Mesh(g,World.leke||=new T.MeshBasicMaterial({map:World.glow,color:0,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.renderOrder=2;c.grp.add(m);c.own.push(g)}
   // bitki listesini öbek öbek çizer. L: tür -> [x,y,z,boy,dönüş,renk?,yola uzaklık]
   grow(c,L){const m4=new T.Matrix4(),q=new T.Quaternion(),Y=V(0,1,0),cc=new T.Color();
     // yoldan uzak bitkiler ayrı öbek: hep uzak sürüm, gölge atmaz (gölge kutusuna zaten girmezler); ufak otlar uzakta gizlenir

@@ -11,6 +11,7 @@ import {Cargo} from './cargo.js';
 import {Quests} from './quests.js';
 import {Needs} from './needs.js';
 import {People} from './people.js';
+import {Yolda} from './yolda.js';
 import {Phone} from './phone.js';
 import {Start} from './start.js';
 import {endScreen,cancelEnd} from './end.js';
@@ -39,7 +40,7 @@ const Q={low:{lite:true,view:4,trees:130,grass:220,shadow:touch.on?1024:0,px:tou
 const canvas=$('c');let q=Q[opt.gfx]||Q.mid,ren,scene,cam,road,world,sky,traffic,hud,phone,car,carG,rig,spot,mirror,mcam,smoke,spray,gfx,carVol,state='menu',mode=0,trip=0,playT=0,lastSt=0,refuels=0,seed=1,camP=V(0,0,0),camH=0,camPitch=0,fov=62,t=0,saveT=0,pumpOn=0,pumpTL=0,town='',trail,marks,absT=0,spin=0,darkT=0,farT=0,arrived=false,recT=0,mAng=0,hornP=false,frame=0,shake=0,flashK=0,kamK=1,perdeK=0,tips={},lastSig=0;
 const audio=new Audio();audio.vol=opt.vol;audio.music=opt.music;
 const g=window.G={T,opt,store,audio,touch,toast:(t,s=3)=>hud.toast(t,s),card:o=>hud.card(o),get state(){return state},get vardi(){return endK>0},get mode(){return mode},set mode(v){mode=v},snap(){if(gfx)gfx.render(scene,cam,{sky,road,car,walk:g.walk,world,traffic,marks,tun:!!car?.road?.tun,hideRefl:[smoke?.o,carVol,spray?.mesh].filter(Boolean)});else ren.render(scene,cam);const c=document.createElement('canvas');c.width=480;c.height=320;const w=canvas.width,h=canvas.height,k=Math.min(w/480,h/320);c.getContext('2d').drawImage(canvas,(w-480*k)/2,(h-320*k)/2,480*k,320*k,0,0,480,320);return c}};
-const MODS=['wallet','care','cargo','stops','home','people','needs','quests','walk','rig'];
+const MODS=['wallet','care','cargo','stops','home','people','needs','quests','walk','rig','yolda'];
 const keys={},inp={up:0,down:0,steer:0,hand:0,sig:0,flash:false,horn:false};
 function initGL(){ren=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\([^}]*}/,'vec3 CustomToneMapping(vec3 c){c=ACESFilmicToneMapping(c);float l=dot(c,vec3(.2126,.7152,.0722));c*=mix(vec3(.96,.99,1.03),vec3(1.03,1.,.96),smoothstep(.15,.8,l));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.06);return mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.88);}');ren.toneMapping=T.CustomToneMapping;ren.toneMappingExposure=1.08;ren.setPixelRatio(Math.min(devicePixelRatio,q.px));cam=new T.PerspectiveCamera(62,1,.12,7000);size()}
 function size(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
@@ -55,7 +56,7 @@ function setup(sd,home,s,data){
   traffic=new(net?Sokak:Traffic)(scene,road,world,q);traffic.density=DENSITY[opt.traffic];traffic.sound=(k,v,dv)=>{const lx=g.walk?.active?cam.position.x:car.x,lz=g.walk?.active?cam.position.z:car.z,D=Math.hypot(v.P?.x-lx,v.P?.z-lz)||99;if(k==='horn')audio.horn(D,v.heavy);else if(k==='skid')audio.play('skid',.4*clamp(1-D/150)*(1-sky.cover*.85),.6);else{audio.crash(dv,D);if(dv>3)shards(v.P.x,v.P.y+.6,v.P.z,v.free?.vx||0,v.free?.vz||0,dv,v.mesh.material.userData.uPaint.value)}};traffic.jamAt=s+4000;traffic.eye=cam;
   if(g.oda?.acik){rig.ext.uPaint.value.set(RENK[g.oda.no]);Object.assign(g,{traffic,car,sky,road});g.oda.bagla(g)}traffic.fill(car);
   Object.assign(g,{scene,cam,ren,road,world,traffic,sky,car,carG,gfx,hud,phone,inp,keys,setup,frame:step,go:(a,b)=>{place(a,b??lane(a));camH=car.h;world.update(a,false,true)}});
-  g.wallet=new Wallet(g);g.care=car.care=new Care(g);g.cargo=new Cargo(g);g.people=new People(g);g.stops=new Stops(g);g.home=new Home(g);g.needs=new Needs(g);g.quests=net?new Gun(g,data.gun,data):new Quests(g);g.gun=net?g.quests:null;g.koltuk=1;g.walk=new Walk(g);
+  g.wallet=new Wallet(g);g.care=car.care=new Care(g);g.cargo=new Cargo(g);g.people=new People(g);g.stops=new Stops(g);g.home=new Home(g);g.needs=new Needs(g);g.quests=net?new Gun(g,data.gun,data):new Quests(g);g.gun=net?g.quests:null;g.koltuk=1;g.walk=new Walk(g);g.yolda=new Yolda(g);
   for(const k of MODS)g[k].load?.(data?.mods?.[k]);if(data?.dent?.length)rig.restore(data.dent);phone?.toggle(false);phone=g.phone=new Phone(g);cam.near=.12;cam.zoom=1;cam.updateProjectionMatrix();
   camH=car.h;camP.set(car.x-Math.sin(car.h)*7,car.y+3,car.z-Math.cos(car.h)*7)}
 const inLot=()=>road.stops[0]?.type==='parking'&&Math.abs(car.s-LOT)<42&&car.d>car.road.hr?[car.x,car.z,car.h]:undefined;
@@ -228,7 +229,7 @@ function step(dt){
   hud.mark(cam,car,play&&foot&&g.walk.mode==='out');
   // varışta kamera arabadan eve döner: kapı açılır, aile çıkar
   document.documentElement.classList.toggle('fin',endK>0||state==='end');if(endK>0||state==='end'){endC+=dt;const k=smooth(.3,3,endC),B=g.gun?.bak,P=B?V(B[0],B[1]+Math.min(endC,16)*.5,B[2]):g.home.w(0,2.1,-4.6-Math.min(endC,14)*.2),L=B?V(car.x,car.y+1+Math.min(endC,16)*.25,car.z):g.home.w(-.2,1.75,-15);cam.position.lerp(P,k);eye.position.copy(cam.position);eye.up.set(0,1,0);eye.lookAt(L);cam.quaternion.slerp(eye.quaternion,k)}else endC=0;
-  if(!paused)g.stops.update(dt);
+  if(!paused){g.stops.update(dt);g.yolda.update(dt)}
   if(frame%30===0){const bs=world.chunks?[...world.chunks.values()].flatMap(c=>c.busStops||[]):[];for(const o of[...road.stops||[],...road.stations,...world.sites||[],...bs]){const lim=bs.includes(o)?140:260,near=(road.net?Math.hypot(o.o.x-car.x,o.o.z-car.z)<150:Math.abs((o.s0??o.s)-car.s)<lim)&&o.people?.length;if(near&&o.shown!==o.people){o.pid?.forEach(i=>g.people.remove(i));o.shown=o.people;o.pid=o.people.map(x=>g.people.add(x))}else if(!near&&o.pid){o.pid.forEach(i=>g.people.remove(i));o.pid=o.shown=null}}}
   U.uCar.value.set(car.x,car.z,Math.sin(car.h),Math.cos(car.h));U.uSpeed.value=Math.abs(car.vf||0);sky.flashK=flashK;
   // gece kar yağarken yakındaki en fazla 4 sokak lambası / benzinlik ışığını kar parçacıklarına ilet
@@ -239,11 +240,11 @@ function step(dt){
   // duman
   {if(dt>0){if(g.home.smokePos&&frame%9===0&&Math.abs(road.home-car.s)<400)smoke.p.push({...g.home.smokePos,l:2.2});if(frame%6===0)for(const l of world.live.values())if(l.smoke&&Math.abs(l.e.s0-car.s)<220)smoke.p.push({...l.smoke,l:1.9});if(frame%5===0){const w=traffic.v.filter(v=>v.wreck&&v.P&&!v.heavy&&Math.hypot(v.P.x-car.x,v.P.z-car.z)<160);for(const v of w)if(v.id%3)smoke.p.push({x:v.P.x+Math.sin(v.P.h)*v.m.L*.35,y:v.P.y+.95,z:v.P.z+Math.cos(v.P.h)*v.m.L*.35,l:1.6})}smoke.p=smoke.p.filter(p=>(p.l-=dt)>0).slice(-40)}smoke.p.forEach((p,i)=>{p.y+=dt*1.3;smoke.g.attributes.position.setXYZ(i,p.x-cam.position.x,p.y-cam.position.y,p.z-cam.position.z)});smoke.o.position.copy(cam.position);smoke.g.setDrawRange(0,smoke.p.length);smoke.g.attributes.position.needsUpdate=true}
   // ses (yayayken uzaklık dinleyicinin konumundan ölçülür; siren Doppler'i yaklaşırken artı, uzaklaşırken eksi)
-  let nr=0,truck=0,em=null;const lx=foot?cam.position.x:car.x,lz=foot?cam.position.z:car.z,ls=foot?g.walk.s??car.s:car.s,lv0=foot?0:(car.fwdRoad||0);
-  for(const v of traffic.v){if(v.P){const D=Math.hypot(v.P.x-lx,v.P.z-lz);if(v.em&&v.v>1&&(!em||D<em.D))em={k:v.em,D,on:v.dir*(v.s-ls),rel:((v.s-ls)*(v.dir*v.v-lv0)<0?1:-1)*Math.abs(v.dir*v.v-lv0),v};const rel=Math.abs((v.free?0:v.dir*v.v)-lv0);nr=Math.max(nr,clamp(1-D/22)*clamp(rel/28)*(v.heavy?1.5:1));if(v.heavy&&!v.free)truck=Math.max(truck,clamp(1-D/45))}}
+  let nr=0,truck=0,trel=0,em=null;const lx=foot?cam.position.x:car.x,lz=foot?cam.position.z:car.z,ls=foot?g.walk.s??car.s:car.s,lv0=foot?0:(car.fwdRoad||0);
+  for(const v of traffic.v){if(v.P){const D=Math.hypot(v.P.x-lx,v.P.z-lz);if(v.em&&v.v>1&&(!em||D<em.D))em={k:v.em,D,on:v.dir*(v.s-ls),rel:((v.s-ls)*(v.dir*v.v-lv0)<0?1:-1)*Math.abs(v.dir*v.v-lv0),v};const rel=Math.abs((v.free?0:v.dir*v.v)-lv0);nr=Math.max(nr,clamp(1-D/22)*clamp(rel/28)*(v.heavy?1.5:1));if(v.heavy&&!v.free&&D<9)trel=Math.max(trel,clamp(1-D/14)*clamp(rel/24)*1.4);if(v.heavy&&!v.free)truck=Math.max(truck,clamp(1-D/45))}}
   // sirenli araçla aramıza tepe girdiyse ses boğulur
   if(em&&em.D<300){const P=em.v.P;let k=0;for(const t of[.25,.5,.75]){const x=lerp(lx,P.x,t),z=lerp(lz,P.z,t);if(groundY(road,x,z,road.project(x,z,lerp(ls,em.v.s,t)))>lerp(foot?cam.position.y:car.y,P.y,t)+1.8)k=1}em.perde=perdeK=damp(perdeK,k,3,dt)}
-  if(state!=='menu')audio.update(car,{dt,inside:inside,out:foot&&!inside,D:foot?cam.position.distanceTo(carG.position):0,wet:sky.wet,snow:sky.cover,rain:sky.w.rain,tun:car.road?.tun,near:nr,truck,siren:state==='play'?em:null,dirt:car.road?.dirt||0,cob:car.road?.cob||0,horn:inp.horn&&play,pump,scrape,...amb()});scrape*=Math.exp(-30*dt);
+  if(state!=='menu')audio.update(car,{dt,inside:inside,out:foot&&!inside,D:foot?cam.position.distanceTo(carG.position):0,wet:sky.wet,snow:sky.cover,rain:sky.w.rain,tun:car.road?.tun,near:nr,truck,rel:trel,derz:car.road?.br>.5?8:road.yas?.(car.s)>.35&&!car.off?19:0,siren:state==='play'?em:null,dirt:car.road?.dirt||0,cob:car.road?.cob||0,horn:inp.horn&&play,pump,scrape,...amb()});scrape*=Math.exp(-30*dt);
   if(state!=='menu')hud.update(dt,car,road,traffic,{t,pump,hi:flashK,night:nt,trip,day:sky.t,inside});
   if(inside&&rig.screenMat){rig.screenMat.color.setScalar(lerp(.92,car.lights?1.24:.32,nt));if(hud.dDirty){rig.screenTex.needsUpdate=true;hud.dDirty=0}}
   // aynalar sırayla tazelenir, her karede en çok biri çizilir (ayna geçişinde düzlemsel yansıma ve hacimsel hüzme kapalı)
