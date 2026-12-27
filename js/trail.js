@@ -93,7 +93,7 @@ export class Trail{
   constructor(ren,lite,scene){this.ren=ren;const n=lite?1024:2048;this.rt=new T.WebGLRenderTarget(n,n,{depthBuffer:false,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,generateMipmaps:false});U.uTrail.value=this.rt.texture;
     const g=this.g=new T.BufferGeometry(),M=o=>new T.ShaderMaterial({depthTest:false,depthWrite:false,side:T.DoubleSide,vertexShader:`varying float v;void main(){v=position.z;gl_Position=vec4(position.xy/${S/2}.-1.,0.,1.);}`,
       // R: yuvarlak lastik oyuğu + hafif diş, G: iki yanda ezilip kabaran kar kenarı
-      fragmentShader:`varying float v;void main(){if(v>1.5){gl_FragColor=vec4(0.);return;}float a=abs(v);float rut=(1.-smoothstep(.26,.72,a))*(.86+.14*cos(a*16.));float rim=exp(-pow((a-.78)/.14,2.))*.85;gl_FragColor=vec4(rut,rim,0.,1.);}`,...o});
+      fragmentShader:`varying float v;void main(){if(v>1.5){gl_FragColor=vec4(0.);return;}float a=abs(v);float rut=(1.-smoothstep(.26,.72,a))*(.86+.14*cos(a*16.));float k=(a-.78)/.14,rim=exp(-k*k)*.85;gl_FragColor=vec4(rut,rim,0.,1.);}`,...o});
     this.p=new Float32Array(MAX*18);g.setAttribute('position',new T.BufferAttribute(this.p,3).setUsage(T.DynamicDrawUsage));
     // önce silinen şeritler yazılır, sonra izler: kenarı yumuşak, üst üste binen izde koyu olan kalır
     this.m=new T.Mesh(g,[M({}),M({transparent:true,blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor})]);this.m.frustumCulled=false;this.sc=new T.Scene();this.sc.add(this.m);this.cam=new T.Camera();this.last=new Map();this.n=0;

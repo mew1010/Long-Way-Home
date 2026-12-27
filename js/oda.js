@@ -67,7 +67,7 @@ export class Oda{
   dolu(){return!!this.pas||this.no>0&&simdi()<this.bekle||this.yakinda(this.g.car.s,YAKIN)}
   dogabilir(s){return!this.pas&&!(this.no>0&&simdi()<this.bekle)&&!this.yakinda(s,240)}
   // --- sahiplik ---
-  ustlen(v){v.uz=null;v.alT=simdi();v.think=1;v.lane=Math.max(0,v.lane|0)}
+  ustlen(v){v.uz=null;v.park=false;v.hz=0;v.alT=simdi();v.think=1;v.lane=Math.max(0,v.lane|0)}
   birak(v,k){v.uz={k,t:simdi(),s:v.s,d:v.d,v:v.v,a:0,yaw:v.yaw||0,z:this.saat()}}
   sahiplen(v){if(!v.uz)return;this.ustlen(v);this.ag.yolla({t:'al',i:[v.id],o:this.no,k:this.no})}
   // uzaklaşan aracı yakındaki oyuncuya verir; doğruysa yerelde silinmez, kendi süresi dolunca gider

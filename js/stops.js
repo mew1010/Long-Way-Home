@@ -22,7 +22,7 @@ const cay=g=>{const w=g.walk;if(!g.wallet.can(20))return;g.wallet.pay(20);g.audi
 const doo=(k,snd,msg,p=0)=>g=>{if(p){if(!g.wallet.can(p))return;g.wallet.pay(p)}g.audio?.play(snd,.6);g.needs?.do(k,!!msg);g.quests?.on('act',k);if(msg)g.toast?.(p?msg.replace(/\.$/,'')+' · −'+tl(p):msg,3)};
 // kurucu yardımcı: yerel çizim, çarpışma, yazı, eşya ve etkileşim noktası
 export class Kit{
-  constructor(W,c,S,LN,st,o,w,ry,y){Object.assign(this,{W,c,S,LN,st,o,w,ry,y,GL:new Geo(),r:rng(W.road.seed+Math.round(st.s0)*7)});st.spots=[];st.items=[];st.people=[];st.isik=[];st.rooms=[];this.on()}
+  constructor(W,c,S,LN,st,o,w,ry,y){Object.assign(this,{W,c,S,LN,st,o,w,ry,y,GL:new Geo(),r:rng(W.road.seed+Math.round(st.s0)*7)});st.spots=[];st.items=[];st.people=[];st.isik=[];st.rooms=[];this.n0=S.e.length;this.on()}
   on(){this.S.at(this.w.x-this.o.x,this.y,this.w.z-this.o.z,this.ry)}
   wl(x,z){const c=Math.cos(this.ry),s=Math.sin(this.ry);return{x:this.w.x+c*x+s*z,z:this.w.z-s*x+c*z}}
   at(x,y,z){const q=this.wl(x,z);return{x:q.x,y:this.y+y,z:q.z}}
@@ -91,7 +91,9 @@ export class Kit{
     b(x,.71,z,.9,.03,.9,WOOD);b(x,.735,z,.96,.012,.96,cl);for(let i=0;i<9;i+=2)b(x-.32+(i%3)*.32,.746,z-.32+Math.floor(i/3)*.32,.3,.004,.3,'#f7f2e4');this.S.cyl(x,0,z,.05,.05,.7,6,'#3b4045');b(x,0,z,.5,.03,.5,'#3b4045');this.col(x,z,.9,.9);
     for(const e of[1,-1]){const c=x+e*.85;b(c,.44,z,.4,.04,.4,WOOD2);b(c+e*.19,.48,z,.03,.42,.38,WOOD2);for(const p of[1,-1])for(const q of[1,-1])b(c+p*.17,0,z+q*.17,.035,.44,.035,WOOD)}
     for(const e of[1,-1]){this.S.cyl(x+e*.22,.75,z+e*.1,.055,.055,.008,8,'#f0ece2');this.S.cyl(x+e*.22,.758,z+e*.1,.022,.03,.075,8,'#a8401c')}}
-  end(){this.S.m=null;if(this.GL.p.length){const g=this.GL.build();this.c.own.push(g);this.mesh(g,glassM,0,0,0).renderOrder=4}}
+  // dükkân içinde kalan yüzeyler (zemin, tezgâh, raf) kar tutmaz: tür 18; üçgen başına, yoksa tür köşeler arasında kayar
+  karsiz(){const{p,e}=this.S,m=(i,k)=>(p[i*3+k]+p[i*3+3+k]+p[i*3+6+k])/3;for(let i=this.n0;i<e.length;i+=3)if(!e[i]&&!e[i+1]&&!e[i+2]&&this.st.rooms.some(r=>{const dx=m(i,0)+this.o.x-r.x,dz=m(i,2)+this.o.z-r.z,y=m(i,1)-r.y,c=Math.cos(r.h),s=Math.sin(r.h);return y>.03&&y<r.H-.3&&Math.abs(dx*c-dz*s)<r.hw-.12&&Math.abs(dx*s+dz*c)<r.hl-.08}))e[i]=e[i+1]=e[i+2]=18}
+  end(){this.karsiz();this.S.m=null;if(this.GL.p.length){const g=this.GL.build();this.c.own.push(g);this.mesh(g,glassM,0,0,0).renderOrder=4}}
 }
 // yere boyalı ok: noktalar boyunca gövde, sonda uç
 const arrow=(k,...P)=>{const up=V(0,-1e4,0),f=(x,z)=>{const q=k.wl(x,z);return V(q.x-k.o.x,k.y+.016,q.z-k.o.z)},C='#f1f1ea';P.forEach(([x,z],i)=>{const n=P[i+1];if(!n)return;const L=Math.hypot(n[0]-x,n[1]-z),a=(n[0]-x)/L,b=(n[1]-z)/L,w=.1,e=i<P.length-2?w:0,s=i?w:0,X=n[0]+a*e,Z=n[1]+b*e;x-=a*s;z-=b*s;k.LN.quad(f(x-b*w,z+a*w),f(x+b*w,z-a*w),f(X+b*w,Z-a*w),f(X-b*w,Z+a*w),C,1,up);
@@ -273,7 +275,7 @@ const N=26,M=6,valve=(c,i)=>{const x=i%2?-.86:.86,z=i<2?1.32:-1.3,s=Math.sin(c.h
 const IC=[0,1].map(()=>new T.PointLight('#fff4e2',0,20,1.5));
 export class Stops{
   constructor(g){self=this;globalThis.document?.documentElement?.classList.remove('bino');this.g=g;this.cur=null;this.hose=null;this.zoom=1;this.t=0;this.v=V(0,0,0);g.scene?.add?.(...IC)}
-  isik(cam,st){const D=l=>(l.x-cam.x)**2+(l.z-cam.z)**2,S=[...st?.isik||[]].sort((a,b)=>D(a)-D(b));IC.forEach((I,i)=>{const L=S[i];I.intensity=L?(L.canopy?U.uNight.value*(L.g||18):lerp(3.2,6.0,U.uNight.value)):0;if(!L)return;const s=Math.sin(L.u),c=Math.cos(L.u),k=clamp((cam.x-L.x)*c-(cam.z-L.z)*s,-L.w,L.w);I.position.set(L.x+c*k,L.y,L.z-s*k)})}
+  isik(cam,st){const D=l=>(l.x-cam.x)**2+(l.z-cam.z)**2,S=[...st?.isik||[]].sort((a,b)=>D(a)-D(b));IC.forEach((I,i)=>{const L=S[i];I.intensity=L?(L.canopy?U.uNight.value*(L.g||18):lerp(3.2,11,U.uNight.value)):0;if(!L)return;const s=Math.sin(L.u),c=Math.cos(L.u),k=clamp((cam.x-L.x)*c-(cam.z-L.z)*s,-L.w,L.w);I.position.set(L.x+c*k,L.y,L.z-s*k)})}
   inRoom(x,y,z,pad=0){const rs=this.cur?.rooms;if(!rs)return false;for(const r of rs){if(y<r.y-.5||y>r.y+r.H)continue;const dx=x-r.x,dz=z-r.z,c=Math.cos(r.h),s=Math.sin(r.h);if(Math.abs(dx*c-dz*s)<r.hw+pad&&Math.abs(dx*s+dz*c)<r.hl+pad)return true}return false}
   sells(type){return SELL[type]||[]}
   // araca ya da yayaya yakın durak

@@ -294,7 +294,7 @@ const DET={
    float trOpen=smoothstep(.24,.76,ln.b*.45+a.g*.38+b.b*.25-stretch*.58);
    float trW=mix(.14,.68,clamp(trOpen*.65+a.b*.35+(b.g-.5)*.25,0.,1.));
    float tr=smoothstep(trW+.24,max(.04,trW-.14),w+(f.g-.5)*.26+(b.b-.5)*.18)*trOpen*(1.-ed*.92);
-   float midRidge=exp(-pow((l-1.75+(a.g-.5)*.22)/.52,2.))*(.08+.32*clamp(a.b*.7+b.g*.5+stretch*.4,0.,1.));
+   float mr=(l-1.75+(a.g-.5)*.22)/.52,midRidge=exp(-mr*mr)*(.08+.32*clamp(a.b*.7+b.g*.5+stretch*.4,0.,1.));
    float divRidge=exp(-pow(min(l,3.5-l)/.48,2.))*(.06+.28*clamp(b.b*.65+m1.g*.5+stretch*.35,0.,1.));
    float th=mix(.56+stretch*.66+(nz-.5)*.95+(midRidge+divRidge)*(1.-ed*.75),1.26+(b.g-.5)*.38+(a.b-.5)*.24,ed)-tr*(.62+.26*trOpen)-(1.-uSnow)*1.22-max(0.,-vS.z)*(1.5+b.g);
    // kar küreme aracının geçtiği şerit görünür biçimde daha temiz olur + kenara itilen kar yığını
@@ -305,8 +305,8 @@ const DET={
      float l1=uPlow1.y>uPlow1.x?smoothstep(uPlow1.x-3.,uPlow1.x+2.,sAbs)*smoothstep(uPlow1.y+3.,uPlow1.y-1.5,sAbs):0.;
      float p0=l0*smoothstep(uPlow0.w+.42,uPlow0.w-.48,abs(dSgn-uPlow0.z+(f.g-.5)*.28));
      float p1=l1*smoothstep(uPlow1.w+.42,uPlow1.w-.48,abs(dSgn-uPlow1.z+(f.g-.5)*.28));
-     float r0=l0*exp(-pow((abs(dSgn-uPlow0.z)-(uPlow0.w+.25))/.42,2.));
-     float r1=l1*exp(-pow((abs(dSgn-uPlow1.z)-(uPlow1.w+.25))/.42,2.));
+     float b0=(abs(dSgn-uPlow0.z)-(uPlow0.w+.25))/.42,r0=l0*exp(-b0*b0);
+     float b1=(abs(dSgn-uPlow1.z)-(uPlow1.w+.25))/.42,r1=l1*exp(-b1*b1);
      th=th-max(p0,p1)*1.12*(1.-bank)+max(r0,r1)*.38*(1.-bank);
    }
    // lastik izi: kalın karda siyah asfalt deliği değil ezilmiş kar oyuğu + kabarık kenar; ince karda hafif açılır
@@ -422,8 +422,8 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         // trafik araçlarında cam alt kenarı, kaput, tavan ve dorse üstünde doğal öbekli kar (cam yüzeyi karla kapanmaz)
         float snClump=uOwn>.5?1.:smoothstep(.12,.62,snNz.g*.65+snNz.b*.35+upN*.38);
         float snGlass=uOwn>.5?1.:((vEx>14.5&&vEx<15.5)?0.:(vEx>9.5&&vEx<10.5)?.1:1.);
-        float snCov=clamp(uSnow*snBase*snVar*snSlope*snClump*snGlass*(vEx>5.5&&vEx<7.5?0.:1.)*(vEx>.5&&vEx<4.5?.15:1.),0.,1.);`:
-        `float snCov=uSnow*snBase*${leaf?'smoothstep(.12,.66,upN)*(.42+.58*smoothstep(.26,.68,texture2D(uN,vMapUv*3.4).g))':'smoothstep(.35,.8,upN)'}*(1.-tk*.22)${ex?'*(vEx>5.5&&vEx<7.5?0.:1.)':''};`}
+        float snCov=clamp(uSnow*snBase*snVar*snSlope*snClump*snGlass*((vEx>5.5&&vEx<7.5)||vEx>16.5?0.:1.)*(vEx>.5&&vEx<4.5?.15:1.),0.,1.);`:
+        `float snCov=uSnow*snBase*${leaf?'smoothstep(.12,.66,upN)*(.42+.58*smoothstep(.26,.68,texture2D(uN,vMapUv*3.4).g))':'smoothstep(.35,.8,upN)'}*(1.-tk*.22)${ex?'*((vEx>5.5&&vEx<7.5)||vEx>16.5?0.:1.)':''};`}
         vec3 snCol=mix(vec3(.75,.83,.95),vec3(.92,.95,.98),smoothstep(-.05,.55,dot(wN,uSun))*(1.-uNight)*.65+.35);
         ${det==='ground'?'snCol=mix(snCol,vec3(.58,.66,.78),tk*.42);snCol=mix(snCol,snCol*1.04,clamp(tkRim*(1.-tk*.7)*.45,0.,.2));':''}
         ${leaf?'snCol=mix(snCol,snCol*1.12+uHor*.12,uNight);':''}
@@ -440,7 +440,7 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         if(vEx>5.5&&vEx<6.5)totalEmissiveRadiance+=b*uNight*mix(1.02,1.85,uBloom);
         else if(vEx>11.5&&vEx<12.5)totalEmissiveRadiance+=b*uNight*mix(.48,.72,uBloom);
         else if(vEx>6.5&&vEx<7.5)totalEmissiveRadiance+=b*mix(1.02,mix(1.42,1.98,uNight),uBloom);
-        else if(vEx>16.5&&vEx<17.5)totalEmissiveRadiance+=b*mix(.16,.25,uNight);
+        else if(vEx>16.5&&vEx<17.5)totalEmissiveRadiance+=b*mix(.16,.42,uNight);
         else if(vEx>7.5&&vEx<8.5)totalEmissiveRadiance+=vec3(1.,.55,.05)*step(.5,fract(uTime*1.4))*1.8*bm;
         else if(vEx>12.5&&vEx<13.5)totalEmissiveRadiance+=vec3(.05,.25,1.)*step(.5,fract(uTime*2.3))*step(.35,fract(uTime*9.2))*4.2*bm;
         else if(vEx>13.5&&vEx<14.5)totalEmissiveRadiance+=vec3(1.,.05,.03)*step(fract(uTime*2.3),.5)*step(.35,fract(uTime*9.2))*4.2*bm;

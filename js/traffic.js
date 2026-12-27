@@ -118,7 +118,7 @@ export class Traffic{
       // oyuncu yoldaysa daralma kuyruğuna katılır
       if(Math.abs(car.d)<4.5){
         const cFr=car.s+2.2,cBk=car.s-2.2;
-        if(cFr>z0&&cBk<e.s1+14){if(car.v>1)movIn=true;if(car.fwdRoad<-.5){inM++;if(q.phase==='go'&&q.dir<0&&!q.seen.has('car')){q.seen.add('car');q.passed++}}else{inP++;if(q.phase==='go'&&q.dir>0&&!q.seen.has('car')){q.seen.add('car');q.passed++}}}
+        if(cFr>z0&&cBk<e.s1+14&&(car.v>1||car.d*e.dir<1)){if(car.v>1)movIn=true;if(car.fwdRoad<-.5){inM++;if(q.phase==='go'&&q.dir<0&&!q.seen.has('car')){q.seen.add('car');q.passed++}}else{inP++;if(q.phase==='go'&&q.dir>0&&!q.seen.has('car')){q.seen.add('car');q.passed++}}}
         else if(cFr<=z0&&car.s>e.s0-125&&car.fwdRoad>=-.5)waitP++;
         else if(cBk>=z1&&car.s<e.s1+125&&car.fwdRoad<=.5)waitM++;
       }
