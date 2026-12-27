@@ -94,7 +94,7 @@ export const quota=km=>!isFinite(km)?0:km<=60?Math.round(Math.max(1,lerp(5,9,(km
 const STAFF=['market','mechanic','station','bakery','pharmacy','florist','cafe'];
 const DAT={market:'markete',mechanic:'tamirhaneye',station:'benzinliğe',bakery:'fırına',pharmacy:'eczaneye',florist:'çiçekçiye',cafe:'kahveciye'};
 export const tasimaUcret=km=>Math.round((200+km*45)/10)*10;
-const yerde=ad=>{const m=ad.toLocaleLowerCase('tr').match(/[aeıioöuü](?=[^aeıioöuü]*$)/),ince=m&&/[eiöü]/.test(m[0]),sert=/([fstkçşhp]|[tkpsf]e)$/i.test(ad),iyelik=/(dibi|ağzı|burnu)$/i.test(ad);return ad+"'" +(iyelik?'n':'')+(sert&&!iyelik?'t':'d')+(ince?'eki':'aki')};
+const yerde=ad=>{const m=ad.toLocaleLowerCase('tr').match(/[aeıioöuü](?=[^aeıioöuü]*$)/),ince=m&&/[eiöü]/.test(m[0]),sert=/[fstkçşhp]$/i.test(ad),iyelik=/(dibi|ağzı|burnu)$/i.test(ad);return ad+"'" +(iyelik?'n':'')+(sert&&!iyelik?'t':'d')+(ince?'eki':'aki')};
 // verilen görev yapılana ya da eve varana dek listede kalır; sınırsız yolda liste 6'yı geçmesin
 const START=800,OPEN=6,cap=s=>s[0].toLocaleUpperCase('tr')+s.slice(1);
 export class Quests{
