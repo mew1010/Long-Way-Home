@@ -7,7 +7,7 @@ export const FX={lite:false};
 export const setLite=v=>{FX.lite=!!v;texLite(FX.lite)};
 // renge göre malzeme: 10 cam, 11 krom, 12 gece yanan pencere
 const MT={'#22303c':10,'#53697a':10,'#5b7182':10,'#c9ced4':11,'#aeb4bb':11,'#ffd98a':12,'#3a4652':12};
-// Üçgen biriktirici. ex: 0 düz, 1 far, 2 stop, 3 sol sinyal, 4 sağ sinyal, 5 boya, 6 gece yanan, 7 hep yanan, 8 çakar, 9 geri vites
+// Üçgen biriktirici. ex: 0 düz, 1 far, 2 stop, 3 sol sinyal, 4 sağ sinyal, 5 boya, 6 gece yanan, 7 hep yanan, 8 çakar, 9 geri vites, 10 koyu cam, 11 krom, 12 bina penceresi, 13/14 çakar, 15 saydam cam, 16 tavan boyası
 const _c=new T.Color(),V=(x,y,z)=>new T.Vector3(x,y,z);
 export class Geo{
   constructor(){this.p=[];this.n=[];this.c=[];this.e=[];this.m=null;this.u=null}
@@ -292,8 +292,8 @@ const DET={
    float crush=clamp(tr*.65+tk*.95+(1.-smoothstep(.26,.68,th))*.55,0.,1.);
    float slush=smoothstep(.56,.24,th)*(.55+uWet*.45)*clamp(tr+tk+.35,0.,1.);
    float litSun=smoothstep(-.05,.55,dot(wN,uSun))*(1.-uNight);
-   vec3 freshC=mix(vec3(.74,.82,.94),vec3(.92,.95,.98),litSun*.65+.35);
-   vec3 packC=mix(vec3(.56,.64,.76),vec3(.74,.79,.85),litSun*.5+.5);
+   vec3 freshC=mix(vec3(.76,.84,.96),vec3(.93,.96,.99),litSun*.65+.35);
+   vec3 packC=mix(vec3(.58,.66,.78),vec3(.75,.80,.87),litSun*.5+.5);
    vec3 slushC=vec3(.3,.34,.39);
    diffuseColor.rgb=mix(mix(freshC,packC,crush*.7),slushC,slush);
    // kenar yığını ve lastik izi oyuğu kabartması
@@ -301,12 +301,12 @@ const DET={
    #ifndef LITE
    if(dist<75.){vec4 pb=pbr((mat2(7.,24.,-24.,7.)*vW.xz)/64.,2.);float nf=smoothstep(75.,6.,dist);
      wN=pertN(wN,(pb.xy-.5)*2.,mix(.32,.14,slush)*nf);normal=normalize((viewMatrix*vec4(wN,0.)).xyz);
-     pbrR=mix(mix(.58,pb.b,.65),.20,slush);pbrAO*=mix(1.,pb.a,.42*nf)*(1.-rut*.18*nf);
-     // buz kristali parıltısı (taze karda, yakın mesafede)
-     if(dist<28.&&slush<.35){vec3 Vv=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz);
+     pbrR=mix(mix(.52,pb.b,.62),.20,slush);pbrAO*=mix(1.,pb.a,.42*nf)*(1.-rut*.18*nf);
+     // buz kristali parıltısı: gündüz güneşte, gece far/lamba ışığında taze karda ince ışıltı
+     if(dist<32.&&slush<.38){vec3 Vv=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz);
        vec2 gc=floor(vW.xz*24.+Vv.xz*2.2);float h1=fract(sin(dot(gc,vec2(127.1,311.7)))*43758.5453),h2=fract(sin(dot(gc+7.3,vec2(269.5,183.3)))*43758.5453);
-       float gl=smoothstep(.968,.998,h1)*smoothstep(.65,.99,h2)*smoothstep(28.,4.,dist)*(1.-slush*2.5)*(1.-crush*.5);
-       diffuseColor.rgb+=vec3(1.1,1.15,1.25)*gl*mix(.55,.18,uNight);}}
+       float gl=smoothstep(.962,.998,h1)*smoothstep(.60,.99,h2)*smoothstep(32.,3.5,dist)*(1.-slush*2.4)*(1.-crush*.45);
+       diffuseColor.rgb+=mix(vec3(1.1,1.15,1.25),vec3(1.05,.96,.82),uNight)*gl*mix(.58,.42,uNight);}}
    #endif
    }`,
  rock:`{float fl=smoothstep(.7,.95,wN.y),n2=texture2D(uN,vW.xz/16.).g,far=1./(1.+dist*.012);vec4 a=two(tw(vW,wN,8.,2.),tw(vW,wN,4.,3.),.35+.4*(n2-.5)),g=ta(vW.xz/4.,1.);
@@ -321,11 +321,12 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
   const std=MCls===T.MeshStandardMaterial||MCls===T.MeshPhysicalMaterial;
   const TK=/ground|road|snow/.test(det),isRoad=det==='road';
   const m=new MCls({vertexColors:true,transparent,...(std?{roughness:.88,metalness:0,envMapIntensity:.65}:{}),...o});
-  const u=m.userData={uLamp:{value:new T.Vector4()},uPaint:{value:new T.Color(1,1,1)},uRev:{value:0},uOwn:{value:0},_lite:FX.lite};
+  // uWear: (kar birikimi 0..1.4, çamur/tuz kiri 0..1, araç tohumu 0..1, gövde boyu m); uRoof: (r,g,b,karışım 0..1)
+  const u=m.userData={uLamp:{value:new T.Vector4()},uPaint:{value:new T.Color(1,1,1)},uRoof:{value:new T.Vector4(0,0,0,0)},uWear:{value:new T.Vector4(.85,.35,.5,1.6)},uRev:{value:0},uOwn:{value:0},_lite:FX.lite};
   const intGrain=!FX.lite&&!det&&!lamp&&ex;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(lamp)Object.assign(s.uniforms,u);
     s.vertexShader='uniform float uTime;\n'+(sway?'uniform vec4 uCar;\n':'')+(ex?'attribute float aEx;varying float vEx;\n':'')+(lamp?'varying vec3 vL;varying float vZ;\n':'')+(intGrain?'varying vec3 vO;\n':'')+(det?'varying vec3 vW;\n':'')+(det==='ground'?'attribute vec2 aG;varying vec2 vG;\n':'')+(det==='snow'?'attribute vec3 aS;varying vec3 vS;uniform float uSnow;\n':'')+(isRoad&&!FX.lite?'uniform mat4 uReflMat;uniform vec4 uReflPlane;varying vec4 vReflCoord;varying float vPlaneDist;\n':'')+s.vertexShader
-      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(lamp?'if(aEx>14.5)objectNormal+=vec3(abs(normal.z)>.25?position.x*.4:0.,(color.r-.5)*.28,abs(normal.x)>.6?position.z*.14:0.);\n':''))
+      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(lamp?'if(aEx>14.5&&aEx<15.5)objectNormal+=vec3(abs(normal.z)>.25?position.x*.4:0.,(color.r-.5)*.28,abs(normal.x)>.6?position.z*.14:0.);\n':''))
       .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(lamp?`{${SURF}vZ=position.z;}`:'')+(intGrain?'vO=position;':'')+(det==='ground'?'vG=aG;':'')+(det==='snow'?'vS=aS;transformed.y+=max(0.,aS.z)*.30*uSnow;':'')+(ex?'vEx=aEx;':'')+(sway?`{float sw=max(0.,position.y-.4)*${sway.toFixed(3)};
       #ifdef USE_INSTANCING
       float ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.17;
@@ -340,30 +341,61 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
       // 64 m'de bir sarılır: dokular uzak konumda da keskin kalır
       +(det?'vW=mat3(modelMatrix)*transformed+vec3(mod(modelMatrix[3].x,64.),modelMatrix[3].y,mod(modelMatrix[3].z,64.));':''))
       .replace('#include <project_vertex>',`#include <project_vertex>\n${isRoad&&!FX.lite?'vReflCoord=uReflMat*mvPosition;vPlaneDist=dot(mvPosition.xyz,uReflPlane.xyz)+uReflPlane.w;':''}`);
-    s.fragmentShader=(FX.lite?'#define LITE\n':'')+(std?'#define PBR_STD\n':'')+(ex?'#define EXC\n':'')+'uniform float uNight,uSnow,uWet,uRain,uTime,uEnv,uBloom;uniform vec3 uTop,uHor,uSun,uSC;uniform sampler2D uN;\n'+(ex?'varying float vEx;\n':'')+(intGrain?'varying vec3 vO;\n':'')+(det?'varying vec3 vW;\n'+TA:'')+(det==='ground'?'varying vec2 vG;\n':'')+(det==='snow'?'varying vec3 vS;\n':'')+(TK?'uniform sampler2D uTrail;\n':'')+(lamp?'uniform vec4 uLamp;uniform vec3 uPaint;uniform float uRev,uOwn;uniform vec2 uPile;varying vec3 vL;varying float vZ;\n'+DROP+PILE:'')+(isRoad&&!FX.lite?'uniform sampler2D uReflTex;uniform float uPlanarAmt;varying vec4 vReflCoord;varying float vPlaneDist;\n':'')+PBR_FN+ENV+s.fragmentShader
+    s.fragmentShader=(FX.lite?'#define LITE\n':'')+(std?'#define PBR_STD\n':'')+(ex?'#define EXC\n':'')+'uniform float uNight,uSnow,uWet,uRain,uTime,uEnv,uBloom;uniform vec3 uTop,uHor,uSun,uSC;uniform sampler2D uN;\n'+(ex?'varying float vEx;\n':'')+(intGrain?'varying vec3 vO;\n':'')+(det?'varying vec3 vW;\n'+TA:'')+(det==='ground'?'varying vec2 vG;\n':'')+(det==='snow'?'varying vec3 vS;\n':'')+(TK?'uniform sampler2D uTrail;\n':'')+(lamp?'uniform vec4 uLamp,uWear,uRoof;uniform vec3 uPaint;uniform float uRev,uOwn;uniform vec2 uPile;varying vec3 vL;varying float vZ;\n'+DROP+PILE:'')+(isRoad&&!FX.lite?'uniform sampler2D uReflTex;uniform float uPlanarAmt;varying vec4 vReflCoord;varying float vPlaneDist;\n':'')+PBR_FN+ENV+s.fragmentShader
       .replace('#include <alphatest_fragment>',leaf?`{vec2 t=vMapUv*vec2(textureSize(map,0));float l=.5*log2(max(dot(dFdx(t),dFdx(t)),dot(dFdy(t),dFdy(t))));diffuseColor.a*=1.+max(0.,l)*.38;${sway?`if(vMapUv.y<.5||vMapUv.x<.5||vMapUv.x>.75){vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));vec2 cu=fract(vMapUv*vec2(4.,2.)),ce=min(cu,1.-cu);diffuseColor.a*=mix(smoothstep(.06,.32,abs(dot(fn,normalize(vViewPosition)))),1.,clamp(l*.5-.75,0.,1.))*step(.8*exp2(max(l,0.))*4./float(textureSize(map,0).x),min(ce.x,ce.y));}`:''}}
         #include <alphatest_fragment>`:'#include <alphatest_fragment>')
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         ${leaf?'normal=normalize(vNormal+viewMatrix[1].xyz*.35);':''}
         vec3 wN=(vec4(normal,0.)*viewMatrix).xyz;float upN=wN.y,wetM=1.,puddle=0.,dist=length(vViewPosition),dust=0.,flk=0.,tk=0.,pbrR=.88,pbrM=0.,pbrAO=1.;${TK?'if(uSnow>.05&&dist<30.)tk=texture2D(uTrail,vW.xz/64.).r*smoothstep(29.,22.,dist);':''}
-        ${ex&&lamp?`if(vEx>14.5)diffuseColor.rgb=vec3(.03,.046,.04);else if(vEx>4.5&&vEx<5.5){diffuseColor.rgb*=uPaint;
-        #ifndef LITE
-        if(dist<45.&&vL.z<.72){vec4 nz=texture2D(uN,vL.xy*.9);dust=smoothstep(.72,.2,vL.z)*(.12+.6*nz.b*nz.g)*(1.-.5*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.165,.125),dust);}
-        if(dist<12.){vec4 pc=pbr(vL.xy*3.2,4.);flk=smoothstep(.65,.95,texture2D(uN,vL.xy*4.).r)*(1.-dust);float cf=smoothstep(12.,2.,dist);wN=pertN(wN,(pc.xy-.5)*2.,.045*cf);if(uWet>.05){vec3 rq=drops(vL.xy+vec2(0.,-uTime*.01),uWet*(1.-uSnow)*.5*cf);wN=pertN(wN,rq.xy*rq.z,.11);}normal=normalize((viewMatrix*vec4(wN,0.)).xyz);}
-        pbrR=mix(mix(.20,.15,uWet*(1.-uSnow)),.78,dust);pbrM=mix(.18,.03,dust);
-        #endif
-        }`:ex?'if(vEx>14.5)diffuseColor.rgb=vec3(.03,.046,.04);':''}
+        ${ex&&lamp?`{bool isGlass=vEx>14.5&&vEx<15.5,isPaint=(vEx>4.5&&vEx<5.5)||(vEx>15.5&&vEx<16.5);
+        if(isGlass)diffuseColor.rgb=vec3(.035,.052,.048);
+        else if(isPaint){diffuseColor.rgb*=(vEx>15.5?mix(uPaint,uRoof.rgb,uRoof.w):uPaint);
+          if(uOwn>.5){
+            #ifndef LITE
+            if(dist<45.&&vL.z<.72){vec4 nz=texture2D(uN,vL.xy*.9);dust=smoothstep(.72,.2,vL.z)*(.12+.6*nz.b*nz.g)*(1.-.5*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.165,.125),dust);}
+            #endif
+          }else{
+            float sprH=mix(.78,1.25,clamp((uWear.w-1.4)/2.2,0.,1.));
+            if(dist<70.&&vL.z<sprH){
+              vec4 nz=texture2D(uN,vec2(vL.x*.75+uWear.z*7.1,vL.z*1.35));
+              float grime=smoothstep(sprH,.18,vL.z)*(.22+.78*nz.g*nz.b)*clamp(uWear.y*(.7+uSnow*.85+uWet*.5),0.,1.);
+              // karda tuzlu gri-beyaz çamur serpiltisi, yağmurda koyu ıslak çamur, kuruda yol tozu
+              vec3 saltC=mix(vec3(.23,.24,.26),vec3(.44,.46,.50),nz.r);
+              vec3 mudC=mix(vec3(.24,.195,.145),vec3(.13,.11,.09),uWet*(1.-uSnow));
+              diffuseColor.rgb=mix(diffuseColor.rgb,mix(mudC,saltC,uSnow),grime*.76);dust=grime;
+            }
+          }
+          #ifndef LITE
+          if(dist<14.){vec4 pc=pbr(vL.xy*3.2,4.);flk=smoothstep(.65,.95,texture2D(uN,vL.xy*4.).r)*(1.-dust);float cf=smoothstep(14.,2.,dist);wN=pertN(wN,(pc.xy-.5)*2.,.042*cf);if(uWet>.05){vec3 rq=drops(vL.xy+vec2(0.,-uTime*.01),uWet*(1.-uSnow)*.55*cf);wN=pertN(wN,rq.xy*rq.z,.11);}normal=normalize((viewMatrix*vec4(wN,0.)).xyz);}
+          pbrR=mix(mix(.20,.10,uWet*(1.-uSnow)),.84,dust);pbrM=mix(.20,.02,dust);
+          #endif
+        }else if(uOwn<.5&&vEx<.5&&dist<65.&&vL.z<.95){
+          // tampon, marşpiyel ve dorse altında da kar/tuz/çamur kiri
+          vec4 nz=texture2D(uN,vec2(vL.x*.85+uWear.z*5.3,vL.z*1.4));
+          float g0=smoothstep(.95,.18,vL.z)*(.25+.75*nz.g)*clamp(uWear.y*(.45+uSnow*.95+uWet*.35),0.,1.);
+          vec3 gC=mix(vec3(.21,.18,.14),vec3(.38,.40,.43),uSnow);
+          diffuseColor.rgb=mix(diffuseColor.rgb,gC,g0*.58);dust=g0*.5;
+        }}`:ex?'if(vEx>14.5&&vEx<15.5)diffuseColor.rgb=vec3(.035,.052,.048);':''}
         ${ex?'if(vEx>11.5&&vEx<12.5)diffuseColor.rgb=mix(vec3(.02,.028,.035),diffuseColor.rgb,uNight);':''}
         #ifndef LITE
-        ${ex?`if(vEx>10.5&&vEx<11.5){pbrR=.18;pbrM=.90;}
-        else if((vEx>9.5&&vEx<10.5)||vEx>14.5||(vEx>11.5&&vEx<12.5)){pbrR=.10;pbrM=.06;}
-        else if((vEx>.5&&vEx<4.5)||(vEx>8.5&&vEx<9.5)){pbrR=.28;pbrM=.06;}
+        ${ex?`if(vEx>10.5&&vEx<11.5){pbrR=.16;pbrM=.92;}
+        else if((vEx>9.5&&vEx<10.5)||(vEx>14.5&&vEx<15.5)||(vEx>11.5&&vEx<12.5)){pbrR=.09;pbrM=.06;}
+        else if((vEx>.5&&vEx<4.5)||(vEx>8.5&&vEx<9.5)){pbrR=.22;pbrM=.08;}
         ${intGrain?`else if(dist<12.){vec4 pl=pbr(vO.xz*6.+vO.xy*4.,4.);pbrR=mix(.68,.88,pl.b);pbrAO*=mix(1.,pl.a,.32);}`:''}`:''}
         #endif
         ${DET[det]||''}
         ${wet?`diffuseColor.rgb*=1.-uWet*(${wet.toFixed(2)}*(.68+.32*puddle));`:''}
-        {float snCov=uSnow*${det==='road'?`mix(${snow.toFixed(2)},.95,smoothstep(.012,.03,abs(vColor.r-vColor.b)))`:snow.toFixed(2)}*smoothstep(.35,.8,upN)*(1.-tk*.55)${ex?'*(vEx>5.5&&vEx<7.5?0.:1.)':''}${leaf?'*(.35+.65*smoothstep(.35,.65,texture2D(uN,vMapUv*3.).g))':''};
-        vec3 snCol=mix(vec3(.74,.82,.94),vec3(.9,.935,.97),smoothstep(-.05,.55,dot(wN,uSun))*(1.-uNight)*.65+.35);
+        {float snBase=${det==='road'?`mix(${snow.toFixed(2)},.95,smoothstep(.012,.03,abs(vColor.r-vColor.b)))`:snow.toFixed(2)};
+        ${lamp?`float snVar=uOwn>.5?1.:uWear.x;
+        vec4 snNz=uSnow>.03?texture2D(uN,vL.xy*.75+uWear.z*5.1):vec4(.5);
+        float snSlope=uOwn>.5?smoothstep(.35,.8,upN):smoothstep(.26,.74,upN+(snNz.b-.5)*.28);
+        // trafik araçlarında cam alt kenarı, kaput, tavan ve dorse üstünde doğal öbekli kar (cam yüzeyi karla kapanmaz)
+        float snClump=uOwn>.5?1.:smoothstep(.12,.62,snNz.g*.65+snNz.b*.35+upN*.38);
+        float snGlass=uOwn>.5?1.:((vEx>14.5&&vEx<15.5)?0.:(vEx>9.5&&vEx<10.5)?.1:1.);
+        float snCov=clamp(uSnow*snBase*snVar*snSlope*snClump*snGlass*(vEx>5.5&&vEx<7.5?0.:1.)*(vEx>.5&&vEx<4.5?.15:1.),0.,1.);`:
+        `float snCov=uSnow*snBase*${leaf?'smoothstep(.12,.66,upN)*(.42+.58*smoothstep(.26,.68,texture2D(uN,vMapUv*3.4).g))':'smoothstep(.35,.8,upN)'}*(1.-tk*.55)${ex?'*(vEx>5.5&&vEx<7.5?0.:1.)':''};`}
+        vec3 snCol=mix(vec3(.75,.83,.95),vec3(.92,.95,.98),smoothstep(-.05,.55,dot(wN,uSun))*(1.-uNight)*.65+.35);
+        ${leaf?'snCol=mix(snCol,snCol*1.12+uHor*.12,uNight);':''}
         diffuseColor.rgb=mix(diffuseColor.rgb,snCol,snCov);
         #ifndef LITE
         pbrR=mix(pbrR,.64,snCov);pbrM*=1.-snCov;
@@ -374,17 +406,25 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         #endif`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
         ${ex?`{vec3 b=vColor.rgb;float bm=mix(1.,1.85,uBloom);
-        if(vEx>5.5&&vEx<6.5)totalEmissiveRadiance+=b*uNight*mix(.85,2.3,uBloom);
+        if(vEx>5.5&&vEx<6.5)totalEmissiveRadiance+=b*uNight*mix(.85,2.1,uBloom);
         else if(vEx>11.5&&vEx<12.5)totalEmissiveRadiance+=b*uNight*mix(.82,1.5,uBloom);
         else if(vEx>6.5&&vEx<7.5)totalEmissiveRadiance+=b*mix(1.,mix(1.35,2.45,uNight),uBloom);
         else if(vEx>7.5&&vEx<8.5)totalEmissiveRadiance+=vec3(1.,.55,.05)*step(.5,fract(uTime*1.4))*1.8*bm;
         else if(vEx>12.5&&vEx<13.5)totalEmissiveRadiance+=vec3(.05,.25,1.)*step(.5,fract(uTime*2.3))*step(.35,fract(uTime*9.2))*4.2*bm;
         else if(vEx>13.5&&vEx<14.5)totalEmissiveRadiance+=vec3(1.,.05,.03)*step(fract(uTime*2.3),.5)*step(.35,fract(uTime*9.2))*4.2*bm;
-        ${lamp?`else if(vEx>.5&&vEx<1.5)totalEmissiveRadiance+=vec3(1.,.94,.78)*uLamp.x*mix(1.6,3.4,uBloom);
-        else if(vEx>1.5&&vEx<2.5)totalEmissiveRadiance+=vec3(1.,.035,.018)*uLamp.y*mix(1.5,3.2,uBloom);
-        else if(vEx>2.5&&vEx<3.5)totalEmissiveRadiance+=vec3(1.,.42,.02)*uLamp.z*mix(1.8,2.8,uBloom);
-        else if(vEx>3.5&&vEx<4.5)totalEmissiveRadiance+=vec3(1.,.42,.02)*uLamp.w*mix(1.8,2.8,uBloom);
-        else if(vEx>8.5&&vEx<9.5)totalEmissiveRadiance+=vec3(1.)*uRev*mix(1.5,2.4,uBloom);`:''}}`:''}`)
+        ${lamp?`else if(vEx>.5&&vEx<1.5){
+          // far çekirdeği parlak, çevre reflektör yumuşak sönümlü (vColor parlaklığı ve bakış açısına göre)
+          vec3 lv=vViewPosition/max(length(vViewPosition),1e-5);float aim=mix(.52,1.22,pow(max(dot(normal,lv),0.),1.4));
+          float core=smoothstep(.15,.92,max(b.r,max(b.g,b.b)));
+          totalEmissiveRadiance+=mix(vec3(.88,.84,.72),vec3(1.,.96,.85),core)*uLamp.x*mix(.38,1.15,core)*aim*mix(1.45,2.85,uBloom);
+        }
+        else if(vEx>1.5&&vEx<2.5){
+          float core=smoothstep(.12,.85,b.r);
+          totalEmissiveRadiance+=mix(vec3(.85,.03,.015),vec3(1.,.08,.03),core)*uLamp.y*mix(.52,1.3,core)*mix(1.45,2.95,uBloom);
+        }
+        else if(vEx>2.5&&vEx<3.5)totalEmissiveRadiance+=vec3(1.,.44,.02)*uLamp.z*mix(1.8,2.8,uBloom);
+        else if(vEx>3.5&&vEx<4.5)totalEmissiveRadiance+=vec3(1.,.44,.02)*uLamp.w*mix(1.8,2.8,uBloom);
+        else if(vEx>8.5&&vEx<9.5)totalEmissiveRadiance+=vec3(.96,.98,1.)*uRev*mix(1.5,2.4,uBloom);`:''}}`:''}`)
       .replace('#include <aomap_fragment>',`#include <aomap_fragment>
         #ifndef LITE
         reflectedLight.indirectDiffuse*=pbrAO;
@@ -392,17 +432,25 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         reflectedLight.indirectSpecular*=mix(1.,pbrAO,.7)*uEnv;
         #endif
         #endif`)
-      .replace('#include <opaque_fragment>',(ex||wet||isRoad?`{vec3 vv=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz),rr=reflect(-vv,wN);float nv=clamp(dot(wN,vv),0.,1.),fr=pow(1.-nv,5.),k=0.,sh=0.;
-        ${ex?`if(vEx>4.5&&vEx<5.5){k=(.05+.62*fr)*(1.-dust)*mix(1.,1.18,uWet*(1.-uSnow));sh=1.-dust;outgoingLight*=.88+.22*nv;outgoingLight+=diffuseColor.rgb*uSC*flk*pow(max(dot(rr,uSun),0.),8.)*1.7*(1.-uNight)*uEnv;}
-        else if((vEx>9.5&&vEx<10.5)||vEx>14.5||(vEx>11.5&&vEx<12.5)){k=.11+.78*fr;sh=1.;${det==='stat'?'rr=normalize(rr+(texture2D(uN,vec2(vW.x+vW.z,vW.y)*.21).gbr-.5)*vec3(.12,.1,.12));':''}}
+      .replace('#include <opaque_fragment>',(ex||wet||isRoad?`{vec3 vd=(vec4(vViewPosition,0.)*viewMatrix).xyz,vv=vd/max(length(vd),1e-5),rr=reflect(-vv,wN);float nv=clamp(dot(wN,vv),0.,1.),fr=pow(max(1.-nv,0.),5.),k=0.,sh=0.;
+        ${ex?`if((vEx>4.5&&vEx<5.5)||(vEx>15.5&&vEx<16.5)){float wCl=uWet*(1.-uSnow)*(1.-dust);k=(.06+.64*fr)*(1.-dust*.85)*mix(1.,1.34,wCl);sh=1.-dust;outgoingLight*=.88+.22*nv;outgoingLight+=diffuseColor.rgb*uSC*flk*pow(max(dot(rr,uSun),0.),8.)*1.7*(1.-uNight)*uEnv;outgoingLight+=vec3(.028,.035,.052)*fr*uNight*uEnv*(1.-dust*.8);}
+        else if((vEx>9.5&&vEx<10.5)||(vEx>14.5&&vEx<15.5)||(vEx>11.5&&vEx<12.5)){k=.13+.78*fr;sh=1.;${det==='stat'?'rr=normalize(rr+(texture2D(uN,vec2(vW.x+vW.z,vW.y)*.21).gbr-.5)*vec3(.12,.1,.12));':''}
+          ${lamp?'if(vEx>9.5&&vEx<10.5){outgoingLight+=mix(vec3(.018,.024,.034),vec3(.06,.075,.105),fr)*uNight*uEnv+vec3(.022,.028,.038)*(1.-uNight)*fr;}':''}}
         else if(vEx>10.5&&vEx<11.5){k=mix(.68+.28*fr,.22+.32*fr,float(${std?1:0}));sh=1.;}
-        else if((vEx>.5&&vEx<4.5)||(vEx>8.5&&vEx<9.5)){k=.12+.45*fr;sh=.6;}
+        else if((vEx>.5&&vEx<4.5)||(vEx>8.5&&vEx<9.5)){k=.14+.48*fr;sh=.65;}
         k*=1.-uSnow*${snow.toFixed(2)}*smoothstep(.35,.8,upN);`:`k=uWet*(1.-uSnow)*wetM*(.04+.78*fr);sh=k;`}
-        ${lamp?`if(vEx>14.5){k=.2+.75*pow(1.-nv,4.);float sn=uSnow*${snow.toFixed(2)}*smoothstep(.35,.8,upN),w=uWet*(1.-uSnow),bn=smoothstep(.82,1.,vColor.r),a=.3+.45*bn;a=mix(a,1.,sn*.85);outgoingLight*=1.-.6*bn;k*=1.-sn;
+        ${lamp?`if(vEx>14.5&&vEx<15.5){k=.22+.74*pow(max(1.-nv,0.),4.);float sn=uOwn>.5?uSnow*${snow.toFixed(2)}*smoothstep(.35,.8,upN):0.,w=uWet*(1.-uSnow),bn=smoothstep(.82,1.,vColor.r),a=.26+.42*bn;
+          // trafik aracında camın yalnız alt dibinde ince kar şeridi (sürücü görüşü kapanmaz)
+          float cowlSn=uOwn<.5?uSnow*uWear.x*smoothstep(.19,.01,vColor.r)*smoothstep(.18,.68,texture2D(uN,vL.xy*2.6+uWear.z*3.7).g)*(.45+.55*smoothstep(-.05,.35,upN))*.88:0.;
+          sn=clamp(max(sn,cowlSn),0.,1.);
+          a=mix(a,1.,sn*.88);outgoingLight*=1.-.55*bn;k*=1.-sn;
           #ifndef LITE
           if(w>.05&&dist<14.){vec3 q=drops(vL.xy+vec2(0.,-uTime*.008),w*smoothstep(14.,6.,dist));rr=normalize(rr-vec3(0.,q.y*1.3,0.)*q.z);k=mix(k,.6,q.z*.8);}
           #endif
-          float sd=max(dot(rr,uSun),0.),gl=(pow(sd,520.)*4.+pow(sd,30.)*.07)*(1.-uNight)*uEnv;vec3 c=outgoingLight*a*(1.-k)+envSky(rr)*k*uEnv+uSC*gl;diffuseColor.a=min(1.,a+(1.-a)*k+gl*.5);outgoingLight=c/diffuseColor.a;k=0.;
+          float sd=max(dot(rr,uSun),0.),gl=(pow(sd,520.)*4.+pow(sd,30.)*.07)*(1.-uNight)*uEnv;
+          vec3 nightSheen=vec3(.055,.072,.105)*(.28+.72*fr)*uNight*uEnv*(1.-sn);
+          vec3 snTint=mix(vec3(.74,.82,.94),vec3(.9,.94,.98),1.-uNight*.7)*uEnv;
+          vec3 c=mix(outgoingLight,snTint,cowlSn)*a*(1.-k)+(envSky(rr)*k*uEnv+nightSheen)+uSC*gl;diffuseColor.a=min(1.,a+(1.-a)*k+gl*.5);outgoingLight=c/max(diffuseColor.a,.01);k=0.;
           if(uOwn>.5&&abs(wN.y)>.3){float l=pileGlass(vL,step(0.,vZ),vColor.r);outgoingLight=mix(outgoingLight,(uHor*.75+uSC*.12*max(uSun.y,0.))*uEnv,l);diffuseColor.a=mix(diffuseColor.a,1.,l);}}`:''}
         ${isRoad&&!FX.lite?`if(uPlanarAmt>.01&&vReflCoord.w>.05){
           vec2 ruv=vReflCoord.xy/vReflCoord.w*.5+.5;

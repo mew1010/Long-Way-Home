@@ -227,6 +227,8 @@ function step(dt){
   if(!paused)g.stops.update(dt);
   if(frame%30===0)for(const o of[...road.stops||[],...road.stations,...world.sites||[]]){const near=(road.net?Math.hypot(o.o.x-car.x,o.o.z-car.z)<150:Math.abs((o.s0??o.s)-car.s)<260)&&o.people?.length;if(near&&o.shown!==o.people){o.pid?.forEach(i=>g.people.remove(i));o.shown=o.people;o.pid=o.people.map(x=>g.people.add(x))}else if(!near&&o.pid){o.pid.forEach(i=>g.people.remove(i));o.pid=o.shown=null}}
   U.uCar.value.set(car.x,car.z,Math.sin(car.h),Math.cos(car.h));U.uSpeed.value=Math.abs(car.vf||0);sky.flashK=flashK;
+  // gece kar yağarken yakındaki en fazla 4 sokak lambası / benzinlik ışığını kar parçacıklarına ilet
+  if(sky.w.snow>.03&&nt>.05&&world.chunks){const lp=[];for(const ch of world.chunks.values()){if(!ch.pools?.length)continue;const gx=ch.grp.position.x,gz=ch.grp.position.z;for(const[px,py,pz,r]of ch.pools){const wx=gx+px,wz=gz+pz,d2=(wx-cam.position.x)**2+(wz-cam.position.z)**2;if(d2<65*65)lp.push([d2,wx,py+(r>8?4.5:6.2),wz,r])}}lp.sort((a,b)=>a[0]-b[0]);sky.setLamps(lp.slice(0,4).map(a=>a.slice(1)))}else sky.setLamps([]);
   sky.update(paused||state==='over'||state==='end'?0:dt,cam.position,car,!!road.at(car.s,{}).tun,opt,foot&&g.walk.mode==='out'?[g.walk.vx,g.walk.vz]:null);traffic.render(car,{wheels:wl,M:carG.matrixWorld,lit:car.lights||flashK,foot:g.walk.mode==='out',dim:sky.w.rain>.5||sky.w.fog>.5||sky.w.snow>.5,volDim:sky.w.fog>.16||sky.w.rain>.18||sky.w.snow>.18},nt,cam.position,dt);
   flurry(dt);fly(dt);spray?.update(dt,car,rig,traffic,sky,cam.position,carG);
   // duman

@@ -89,9 +89,9 @@ function mkBlock(v,th){const r=rng(v*1319+11),B=new Geo(),D=new Geo(),w=r.range(
   return{base:pack(B),det:pack(D),w,d,zg,more:[],plants:[],car:null,signs}}
 export const house=v=>memo('h'+v%HN,()=>mkHouse(v%HN)),block=(v,th=1)=>{const k=th*6+v%6;return memo('b'+k,()=>mkBlock(k,th))};
 // park etmiş araba: boyası pişirilmiş, sade tekerlekli
-const PC=['#8f9496','#c9c8c2','#2c2f33','#6d2b26','#39506a','#5b6156','#a59a86'];
-export const parked=(vehicle,k,c)=>memo('c'+k+c,()=>{const m=vehicle(k),g=m.geo,o=new Geo(),P=new T.Color(PC[c%PC.length]);for(const w of m.wheels){o.tube(w.x,w.r,w.z,w.r,w.w,14,'#1b1c1e');o.tube(w.x,w.r,w.z,w.r*.62,w.w+.03,10,'#aeb4bb')}
-  const p=new Float32Array([...g.p,...o.p]),n=new Float32Array([...g.n,...o.n]),C=new Float32Array([...g.c,...o.c]),e=new Float32Array([...g.e,...o.e]);for(let i=0;i<e.length;i++)if(e[i]===5){C[i*3]*=P.r;C[i*3+1]*=P.g;C[i*3+2]*=P.b}return{p,n,c:C,e}});
+const PC=['#ecebe6','#b6bcc2','#272b31','#8e2420','#223c5e','#525860','#a59a86'];
+export const parked=(vehicle,k,c)=>memo('c'+k+c,()=>{const m=vehicle(k),g=m.geo,o=new Geo(),P=new T.Color(PC[c%PC.length]);for(const w of m.wheels){o.tube(w.x,w.r,w.z,w.r,w.w,14,'#1b1c1e');if(!w.inner)o.tube(w.x,w.r,w.z,w.r*.62,w.w+.03,10,'#aeb4bb')}
+  const p=new Float32Array([...g.p,...o.p]),n=new Float32Array([...g.n,...o.n]),C=new Float32Array([...g.c,...o.c]),e=new Float32Array([...g.e,...o.e]);for(let i=0;i<e.length;i++)if(e[i]===5||e[i]===16){C[i*3]*=P.r;C[i*3+1]*=P.g;C[i*3+2]*=P.b}return{p,n,c:C,e}});
 // kopyaları tek geometride toplar; z>zf bölümü zemine uysun diye eğilir (k öne, kx yana)
 export function merge(L){let N=0;for(const a of L)N+=a.g.e.length;const p=new Float32Array(N*3),n=new Float32Array(N*3),c=new Float32Array(N*3),e=new Float32Array(N);let o=0;
   for(const{g,x,y,z,ry,zf=1e9,k=0,kx=0}of L){const C=Math.cos(ry),S=Math.sin(ry),P=g.p,Q=g.n,m=P.length;c.set(g.c,o);e.set(g.e,o/3);for(let i=0;i<m;i+=3){const X=P[i],Z=P[i+2],t=Z-zf;p[o+i]=x+C*X+S*Z;p[o+i+1]=y+P[i+1]+(t>0?t*k+Math.min(1,t)*X*kx:0);p[o+i+2]=z-S*X+C*Z;n[o+i]=C*Q[i]+S*Q[i+2];n[o+i+1]=Q[i+1];n[o+i+2]=C*Q[i+2]-S*Q[i]}o+=m}

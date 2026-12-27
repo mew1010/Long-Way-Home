@@ -10,7 +10,7 @@ import {T as T3,U} from './geo.js';
 import {sit,liven} from './riders.js';
 import {townOk} from './memleket.js';
 import {Birlik} from './birlik.js';
-export const SURUM=3,EN_COK=4,RENK=['#a3210d','#1f4f86','#d99a16','#2f6b45'],KIM=['musteri0','musteri2','arkadas','musteri1'];
+export const SURUM=4,EN_COK=4,RENK=['#a3210d','#1f4f86','#d99a16','#2f6b45'],KIM=['musteri0','musteri2','arkadas','musteri1'];
 // binilebilen koltuklar: ön sağ, arka sol, arka sağ [x, boy payı, z, kapının z'si]
 const KOLTUK=[[-.36,1.13,-.24,-.1],[.36,1.1,-1,-.95],[-.36,1.1,-1,-.95]],BOY=.94;
 const TUR=[...KINDS,...EMERGENCY],sayi=a=>Array.isArray(a)&&a.every(Number.isFinite),r2=x=>Math.round(x*100)/100,r3=x=>Math.round(x*1000)/1000,simdi=()=>performance.now()/1000,sec=(x,l)=>l.includes(x)?x:l[0];
@@ -87,7 +87,7 @@ export class Oda{
     if(m.t==='ez'){if(!sayi(m.e)||m.e.length!==5)return;const[px,pz,nx,nz,dv]=m.e,no=-1-m.i,g=this.g;if(no===this.no){if(this.surucu?.no!==p.no)return;const c=g.car,s=Math.sin(c.h),k=Math.cos(c.h),x=px-c.x,z=pz-c.z,lx=clamp(x*k-z*s,-.88,.88),lz=clamp(x*s+z*k,-2.2,2.2);g.audio?.crash(dv);g.care.hit?.(dv,lx,lz);g.rig.dent(lx,.62,lz,nx*k-nz*s,nx*s+nz*k,clamp((dv-1)/12));return}if(no>=0)p=this.kisi.get(no)||p;const v=m.i<0?p.v:T.v.find(v=>v.id===m.i);if(v?.P){T.crush(v,{px,pz,nx,nz},Math.min(dv,20),true);if(v.oy&&dv>1.6){const s=Math.sin(v.P.h),c=Math.cos(v.P.h),x=px-v.P.x,z=pz-v.P.z,e=[clamp(x*c-z*s,-.88,.88),.62,clamp(x*s+z*c,-2.2,2.2),nx*c-nz*s,nx*s+nz*c,clamp((dv-1)/12)];(p.ezik??=[]).push(e);p.ezik.splice(0,p.ezik.length-14);p.rg?.dent(...e)}if(dv>3&&!v.oy)v.wreck=true;T.sound('crash',v,dv)}return}
     if(m.t==='a'){if(!Array.isArray(m.l)||!Number.isFinite(m.z))return;const c=this.g.car,E=new Map(T.v.map(v=>[v.id,v]));for(const a of m.l.slice(0,120)){if(!sayi(a)||a.length<11||!this.yer(a[3]))continue;a[6]=clamp(a[6],0,90);a[7]=clamp(a[7],-12,9);const[id,tur,renk,s,d,yon,v0,ac,yaw,bay,lane,x,z,h]=a;let v=E.get(id);if(id<0||v?.oy)continue;
         if(v&&!v.uz){if(p.no<this.no&&simdi()-(v.alT||0)>1.5)this.birak(v,p.no);else continue}
-        if(!v){if(s<c.s-330||s>c.s+T.far+20||!TUR[tur])continue;v=T.make(TUR[tur]);T.kur(v,s,yon<0?-1:1,lane);v.id=id;v.mesh.material.userData.uPaint.value.setHex(renk&0xffffff);if(tur>=KINDS.length){v.em={ambulance:'amb',fire:'fire'}[v.k]||'pol';v.ag=1;v.heavy=false;v.reck=true}T.v.push(v);v.d=d;v.v=v0;v.uz={}}
+        if(!v){if(s<c.s-330||s>c.s+T.far+20||!TUR[tur])continue;v=T.make(TUR[tur]);T.kur(v,s,yon<0?-1:1,lane);v.id=id;v.mesh.material.userData.uPaint.value.setHex(renk&0xffffff);if(tur>=KINDS.length){v.em={ambulance:'amb',fire:'fire'}[v.k]||'pol';v.ag=1;v.heavy=false;v.keepRight=false;v.reck=true}T.v.push(v);v.d=d;v.v=v0;v.uz={}}
         const u=v.uz;if(u.k===p.no&&u.z>=m.z&&u.z-m.z<.45)continue;Object.assign(u,{k:p.no,t:simdi(),z:m.z,s,d,v:v0,a:ac,yaw,x:null});v.lane=lane;v.brake=bay&1?1:0;v.sig=bay&2?1:bay&4?-1:0;v.hz=bay&8?1:0;v.flash=bay&16?1:0;v.wreck=!!(bay&32);v.park=!!(bay&64);if(bay&128)v.em=0;
         if(h!==undefined){Object.assign(u,{x,z0:z,h});if(!v.free)v.free={x,z,h,vx:0,vz:0,r:0,mass:v.mass,I:v.mass*(Math.min(v.L,9)**2+v.W*v.W)/12,t:0}}else if(v.free)v.free=null}}}
   // --- başkasının aracını yürüt: son haberden bu yana geçen süre kadar ileri al, farkı yumuşat ---
