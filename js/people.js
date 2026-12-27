@@ -193,12 +193,14 @@ export class People{
   constructor(g){this.g=g;this.l=[];this.id=0;this.r=rng(77);LOD=g.opt?.gfx==='low'?.6:1;this.m=faceMat();this.cup=null;this.root=new T.Group();g.scene.add(this.root);
     for(const k of[...Object.keys(KINDS),'cat','dog']){geoOf(k);geoOf(k,1)}} // yükleme ekranında kurulur, durakta takılma olmaz
   // pose: stand|sit|wave|walk|lean|work ; len: yürüme hattı (m), seat: oturma yüksekliği, cup:false çaysız oturur
-  add({x,y,z,h=0,kind='musteri',pose,len=4,seat=.45,cup=true}){
+  add({x,y,z,h=0,kind='musteri',pose,len=4,seat=.45,cup=true,turn=0}){
     kind=ALIAS[kind]||kind;const id=++this.id,an=kind==='cat'||kind==='dog';if(!an&&!KINDS[kind])kind='musteri'+id%4;const k=KINDS[kind],s=sk(an?PB:HB),me=new T.SkinnedMesh(geoOf(kind),this.m);me.bindMode='detached';me.bind(s,new T.Matrix4());me.boundingSphere=new T.Sphere(V(0,.85,0),1.25);me.castShadow=me.receiveShadow=true;
     const G=new T.Group(),sz=an?(kind==='cat'?.56:.98):k.kid?.69:(k.fem?.94:1)*(k.old?.96:1)*(.98+this.r()*.045);G.add(me);G.scale.setScalar(sz);G.position.set(x,y,z);G.rotation.y=h;G.visible=false;this.root.add(G);
-    const p={id,kind,k,an,G,me,hi3:me.geometry,lo3:geoOf(kind,1),s,B:s.bones,x,y,z,h,sz,pose:pose||(kind==='cat'?'sit':'stand'),len,seat:seat/sz,t:this.r()*20,ph:this.r()*6.28,look:0,pit:0,near:0,hi:0,gait:0,u:0,dir:1,yaw:h,glT:0,gl:0,bl:1+this.r()*3};
+    const p={id,kind,k,an,G,me,hi3:me.geometry,lo3:geoOf(kind,1),s,B:s.bones,x,y,z,h,sz,pose:pose||(kind==='cat'?'sit':'stand'),len,seat:seat/sz,t:this.r()*20,ph:this.r()*6.28,look:0,pit:0,near:0,hi:0,gait:0,u:0,dir:1,yaw:h,glT:0,gl:0,bl:1+this.r()*3,turn:turn||/^(kasiyer|firinci|cayci|usta)$/.test(kind),talk:0};
     if(!an&&p.pose==='sit'&&cup){p.cup=new T.Mesh(this.cup||(this.cup=glass()),this.m);p.cup.castShadow=true;G.add(p.cup)}
     this.l.push(p);return id}
+  talk(id,sec=6){const p=this.l.find(q=>q.id===id);if(p){p.talk=Math.max(p.talk||0,sec);p.hi=2.2}}
+  talkNear(pos,sec=6,r=4){let best=null,bd=r*r;for(const p of this.l){if(p.an||p.pose!=='stand')continue;const q=(p.G.position.x-pos.x)**2+(p.G.position.z-pos.z)**2;if(q<bd){bd=q;best=p}}if(best){best.talk=Math.max(best.talk||0,sec);best.hi=2.2}}
   remove(id){const i=this.l.findIndex(p=>p.id===id);if(i<0)return;const p=this.l[i];this.root.remove(p.G);p.s.dispose();this.l.splice(i,1)}
   update(dt){const g=this.g,c=g.cam.position,w=g.walk?.active,P=w?c:g.car||c;for(const p of this.l)p.D=Math.hypot(p.G.position.x-c.x,p.G.position.z-c.z);
     this.l.slice().sort((a,b)=>a.D-b.D).forEach((p,i)=>{p.G.visible=p.elle?p.D<220:i<MAX&&p.D<FAR;p.me.geometry=p.D<14?p.hi3:p.lo3;if(p.G.visible)this.anim(p,dt,P,w?c.y:P.y+1.2)})}
@@ -210,6 +212,7 @@ export class People{
       if(dt>0&&this.g.road?.project){const q=this.g.road.project(G.position.x,G.position.z,p.rs??this.g.car?.s??0);p.rs=q.s;const gy=groundY(this.g.road,G.position.x,G.position.z,q);if(Math.abs(gy-G.position.y)<3)G.position.y=damp(G.position.y,gy,14,dt)}
       const rx=G.position.x-p.x,rz=G.position.z-p.z,u=rx*Math.sin(p.h)+rz*Math.cos(p.h);if(u>p.len)p.dir=-1;else if(u<0)p.dir=1;
       const o=rx*Math.cos(p.h)-rz*Math.sin(p.h);G.position.x-=Math.cos(p.h)*o*dt;G.position.z+=Math.sin(p.h)*o*dt;G.rotation.y=p.yaw}
+    else if(p.pose==='stand'&&!p.an&&!p.busy&&(p.turn||p.talk>0)){if(p.talk>0)p.talk=Math.max(0,p.talk-dt);const want=p.talk>0||near&&d<4.6?Math.atan2(dx,dz):p.h;G.rotation.y=wrapPi(G.rotation.y+clamp(wrapPi(want-G.rotation.y),-3.5*dt,3.5*dt))}
     // bakış: yakındaki oyuncu, yoksa ara sıra etrafa
     if((p.glT-=dt)<0){p.glT=2+this.r()*4;p.gl=(this.r()-.5)*1.3}const rel=wrapPi(Math.atan2(dx,dz)-G.rotation.y),see=near&&Math.abs(rel)<2.1,eye=(p.an?.67:1.64)*p.sz,ly=see?clamp(rel,-1.25,1.25):p.gl*(p.pose==='work'?.35:1),lp=see?clamp(-Math.atan2(py-(G.position.y+eye),d),-.6,.5):p.pose==='work'?.35:.04;p.look=damp(p.look,ly,see?5:2.5,dt);p.pit=damp(p.pit,lp,4,dt);
     if(see&&!p.near){p.near=1;p.hi=2.2}else if(d>11)p.near=0;p.hi=Math.max(0,p.hi-dt);

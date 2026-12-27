@@ -1,5 +1,5 @@
 // node test/care.mjs — bakım sisteminin sınırları
-import assert from 'node:assert';import {Care} from '../js/care.js';import {Car} from '../js/car.js';import {rng} from '../js/util.js';
+import assert from 'node:assert';import {Care,repairCost,repairLabel,doRepair,tyreStep} from '../js/care.js';import {Car} from '../js/car.js';import {Wallet} from '../js/wallet.js';import {rng} from '../js/util.js';
 const ROAD={g:0,h:0,urban:0,tun:false},mk=seed=>{const car=new Car(),g={car,rng:rng(seed)};return new Care(g)};
 const drive=(c,km,o)=>{Object.assign(c.g.car,{road:ROAD,v:22,thr:.35,rpm:2500},o);const n=km*1000/c.g.car.v*30,seen=new Set();for(let i=0;i<n;i++){c.step(1/30);for(const w of c.warnings)seen.add(w.id)}return seen},P=c=>c.tyres.reduce((s,t)=>s+t.p,0)/4;
 // sakin 60 km: uyarı nadirdir, motor sağlam, hararet normal
@@ -20,4 +20,13 @@ let sum=0;const N=20;for(let s=1;s<=N;s++){const c=mk(s),w=drive(c,60);sum+=w.si
 {const a=mk(4),b=mk(9);drive(a,20);a.nail(2);a.bulb=1;b.load(JSON.parse(JSON.stringify(a.save())));assert.deepEqual(b.save(),a.save());b.load(undefined)}
 // sağlam bakım car.js'in davranışını değiştirmez
 {const c=mk(1);for(let i=0;i<4;i++)c.newTyre(i);c.effects(0);assert.deepEqual({...c.fx,pull:c.fx.pull+0},{mu:1,pull:0,drag:0,vib:0,pow:1})}
+// ayrı tamir ücreti ve uygulaması; krikolu iki aşamalı lastik değişimi
+{const c=mk(1),g=c.g;g.care=c;g.wallet=new Wallet(g);g.toasts=[];g.toast=m=>g.toasts.push(m);let fixed=0;g.rig={fix(){fixed++}};
+  assert.equal(repairCost(g),0);assert.equal(repairLabel(g),null);assert.equal(doRepair(g),false);
+  c.bulb=1;assert.equal(repairCost(g),60);assert(repairLabel(g).includes('Ampul')&&repairLabel(g).includes('¤'));assert.equal(doRepair(g),true);assert.equal(c.bulb,-1);assert.equal(g.wallet.tl,5000-60);
+  g.car.hp=.5;g.car.dents=[{}];c.leak=.001;const cost=repairCost(g);assert(cost>=900&&repairLabel(g).includes('tamir'));g.wallet.tl=100;assert.equal(doRepair(g),false);g.wallet.tl=2000;assert.equal(doRepair(g),true);assert(g.car.hp===1&&c.leak===0&&fixed===2&&g.wallet.tl===2000-cost);
+  const j={};let lifted=0,done=0;const s1=tyreStep(g,'t',{x:0,y:0,z:0},j,k=>{lifted=k},()=>{done++});assert(s1.label.includes('Kriko'));
+  for(let i=0;i<45;i++)s1.hold(.1);assert(j.a_&&lifted>=.99&&done===0);
+  const s2=tyreStep(g,'t',{x:0,y:0,z:0},j,k=>{lifted=k},()=>{done++});assert(s2.label.includes('lastiğ'));
+  for(let i=0;i<45;i++)s2.hold(.1);assert(j.b_&&lifted<.05&&done===1)}
 console.log('tamam, uyarı ortalaması',sum/N);

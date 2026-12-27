@@ -1,5 +1,6 @@
 // arabanın bakımı: sıvılar, hararet, akü, lastik, ampul, cam kiri. Motor sağlamlığı tek yerde durur: car.hp (engine onun adıdır)
 import {clamp,lerp,damp,smooth} from './util.js';
+import {PRICE,REPAIR,tl} from './wallet.js';
 const TY=['Sol ön','Sağ ön','Sol arka','Sağ arka'],BULBS=['Sol far','Sağ far','Sol stop','Sağ stop'],FLOOR=.12; // aşınma motoru FLOOR altına indirmez, onu yalnız kaza yapar
 const RATE={oil:.3,coolant:.3,washer:.4,battery:.25,engine:.16};
 const word=(v,l=['bitmiş','az','yeterli','iyi'])=>`%${Math.round(v*100)}, ${l[v<.1?0:v<.35?1:v<.7?2:3]}`;
@@ -48,7 +49,7 @@ export class Care{
   tip(id,{touch=false}={}){
     if(/^t(yre|read)/.test(id)){const t=this.tyres[+id.at(-1)];return this.g.cargo?.list?.some(c=>c.id==='sparetyre')?['Kenara çek, stepneyi tak','']:id[1]==='r'||t.leak&&t.p<.4?['Yavaş git, lastiği değiştir','mec']:['Yavaş git, hava bas','st']}
     return{temp:this.coolant<.35?['Kenara çek, soğusun. Su ekle','']:['Biraz yavaşla, soğusun',''],oil:['Yağ al, kaputu açıp ekle','st'],coolant:['Antifriz al, kaputu açıp ekle','st'],washer:['Cam suyu al, kaputu açıp ekle','st'],
-      engine:['Sarı kutuda bekle, tamir edilsin','st'],bulb:['Uğra, ampulü değiştirsinler','st'],fuel:['Depoyu doldur','st'],battery:['Dururken farları kapat',''],dirt:[touch?'Silecek birazdan siler':'V ile cam suyu sık','']}[id]||['Benzinlikte baktır','st']}
+      engine:['Benzinlik kasasında ya da sanayide tamir ettir','st'],bulb:['Benzinlikte ya da sanayide ampulü değiştir','st'],fuel:['Depoyu doldur','st'],battery:['Dururken farları kapat',''],dirt:[touch?'Silecek birazdan siler':'V ile cam suyu sık','']}[id]||['Benzinlikte baktır','st']}
   cardFor(k){
     const c=this.g.car,row=(label,v,text=word(v))=>({label,v:clamp(v),text}),card=(title,rows,hint='')=>({title,rows,hint}),fuel=row('Yakıt',c.fuel/c.tank,`${Math.round(c.fuel)} / ${c.tank} litre`);
     const temp=row('Hararet',(this.temp-40)/90,`${Math.round(this.temp)}°C, ${this.hot?'yüksek':this.temp<70?'soğuk':'normal'}`),oil=row('Motor yağı',this.oil),cool=row('Soğutma suyu',this.coolant);
@@ -70,4 +71,15 @@ export class Care{
   wipe(){const water=this.washer>0;this.washer=Math.max(0,this.washer-.04);this.dirt*=water?.35:(this.g.sky?.w.rain||0)>.3?.6:.9;return water}
   save(){const f=v=>+v.toFixed(5),o={bulb:this.bulb,tyres:this.tyres.map(t=>({p:f(t.p),w:f(t.w),leak:f(t.leak)}))};for(const k of['oil','coolant','washer','battery','temp','dirt','leak'])o[k]=f(this[k]);return o} // motor sağlamlığını main hp olarak kaydeder
   load(d){if(!d)return;for(const k of['oil','coolant','washer','battery','temp','dirt','leak','bulb'])if(Number.isFinite(d[k]))this[k]=d[k];if(d.tyres?.length===4)this.tyres=d.tyres.map(t=>({p:t.p,w:t.w,leak:t.leak||0}));this.effects(0)}
+}
+// ayrı tamir ücreti ve uygulaması (lastikçi/sanayi ve benzinlik kasası ortak kullanır)
+export function repairCost(g){const c=g?.car,cr=g?.care;if(!c)return 0;const body=c.hp<.995||c.dents?.length||cr?.leak>0?Math.max(Math.max(0,1-c.hp)*REPAIR,c.dents?.length||cr?.leak>0?150:0):0,bulb=cr?.bulb>=0?PRICE.lightbulb:0,tot=body+bulb;return tot>0?Math.max(50,Math.round(tot/10)*10):0}
+export function repairLabel(g){const c=g?.car,cr=g?.care,p=repairCost(g);if(!p)return null;const onlyBulb=cr?.bulb>=0&&c.hp>=.995&&!c.dents?.length&&!(cr?.leak>0);return(onlyBulb?'Ampulü değiştir · ':'Aracı tamir ettir · ')+tl(p)}
+export function doRepair(g){const p=repairCost(g);if(!p||!g.wallet?.can(p))return false;const c=g.car,cr=g.care,onlyBulb=cr?.bulb>=0&&c.hp>=.995&&!c.dents?.length&&!(cr?.leak>0);g.wallet.pay(p);c.hp=1;g.rig?.fix?.();if(cr){cr.bulb=-1;cr.leak=0;cr.temp=Math.min(cr.temp,90)}g.audio?.play?.('coin',.6);g.audio?.chime?.();g.toast?.((onlyBulb?'Ampul değiştirildi':'Araç tamir edildi')+' · −'+tl(p),3.5);g.kaydet?.();return true}
+// krikolu lastik değiştirme: iki basılı tutmalı aşama (yolda kalan araç ve kendi araba ortak kullanır)
+export function tyreStep(g,id,pos,j,lift,done,extra={}){
+  const mk=(hid,label,k,onDone,step)=>({id:hid,pos,r:.45,max:3.2,label,...extra,hold:dt=>{j[k]=Math.min(1,(j[k]||0)+dt/4);step?.(j[k],dt);if(j[k]>=1&&!j[k+'_']){j[k+'_']=1;onDone()}return j[k]},on:()=>!j[k+'_']&&(extra.on?extra.on(g):true)});
+  const tick=(dt)=>{if((j.snd=(j.snd||0)-dt)<0){j.snd=.55;g.audio?.play?.('tock',.35)}};
+  if(!j.a_)return mk('jack'+id,'Krikoyu çevir (basılı tut)','a',()=>{g.audio?.play?.('place',.5);g.toast?.('Araç kalktı, şimdi lastiği değiştir.',3)},(k,dt)=>{lift(k);tick(dt)});
+  return mk('fix'+id,'Yedek lastiği tak (basılı tut)','b',done,(k,dt)=>{lift(1-smooth(.7,1,k));tick(dt)});
 }

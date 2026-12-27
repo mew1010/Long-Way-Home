@@ -2,6 +2,7 @@ import {T,V,U,Geo,mat,crumple,innerMat,innerGlass} from './geo.js';
 import {car,pane} from './models.js';
 import {plateTex} from './plate.js';
 import {Pile,shell,shellMat} from './pile.js';
+import {tyreStep} from './care.js';
 import {clamp,lerp,damp} from './util.js';
 // Oyuncu arabası: gövde kabuğu bölgelere kesilir, kapaklar menteşeli gruplara taşınır. Bütün köşeler araba yerelinde kalır (+z ileri, +x sol).
 const W='#ffffff',L='#5b3a29',B='#23201f',CR='#c9b48c',CH='#c9ced4',K='#141517',G1='#6d7277',G2='#9aa0a5',CARPET='#3a302b';
@@ -304,7 +305,7 @@ export class Rig{
   setPlate(text){const m=this.plateMat;m.map?.dispose();m.map=m.emissiveMap=plateTex(text||'LWH 07');m.needsUpdate=true}
   isOpen(n){return this.parts[n].to>.5}
   toggle(n){this.set(n,this.isOpen(n)?0:1)}
-  set(n,o){const p=this.parts[n];if(!p||p.to===o)return;p.to=o;p.rest=false;if(n==='trunk'&&o)this.g.walk?.reclaimChair?.();if(n==='sunroof')this.play('sunroof');else if(o)this.play(this.snd(n)+'_open')}
+  set(n,o){const p=this.parts[n];if(!p||p.to===o)return;p.to=o;p.rest=false;if((n==='hood'||n==='trunk')&&o)this._lidWarn=false;if(n==='trunk'&&o)this.g.walk?.reclaimChair?.();if(n==='sunroof')this.play('sunroof');else if(o)this.play(this.snd(n)+'_open')}
   snd(n){return n==='hood'||n==='trunk'?n:'door'}
   play(n){this.g.audio?.play?.(n,.7)}
   side(w){return this.g.carG.worldToLocal(this.g.cam.position.clone()).x*Math.sign(w.x)>.6} // tekere gövdenin içinden bakılmasın
@@ -324,7 +325,16 @@ export class Rig{
     // direksiyon ve eller aynı karede güncellenir (1 kare gecikme ve sınır aşımı olmaz)
     if(c&&dt>0)this.wheel.children[0].rotation.z=damp(this.wheel.children[0].rotation.z,-(c.steer||0)*7,16,dt);
     {const z=this.wheel.children[0].rotation.z;this.hands.rotation.z=clamp(z,-.6,.6)-z}
-    U.uDirt.value=g.care?.dirt||0;this.plateMat.emissiveIntensity=lerp(.04,.24,U.uNight.value);this.kapak(dt);
+    U.uDirt.value=g.care?.dirt||0;this.plateMat.emissiveIntensity=lerp(.04,.24,U.uNight.value);
+    // yarım kalan kriko arabaya binince iner; kaput/bagaj açık hareket edince uyarır, 15 km/s üstünde çarparak kapanır
+    if(this.jack&&g.walk?.mode&&g.walk.mode!=='out'){this.jack=null;this.root.position.y=0;this.root.rotation.z=0}
+    if(!g.remote&&c&&dt>0&&!g.oda?.pasif&&g.state!=='menu'){
+      const ho=this.isOpen('hood'),to=this.isOpen('trunk'),kmh=Math.abs(c.v||0)*3.6;
+      if(!ho&&!to)this._lidWarn=false;
+      else if(kmh>15){if(ho){this.set('hood',0);P.hood.vel=Math.min(P.hood.vel,-5)}if(to){this.set('trunk',0);P.trunk.vel=Math.min(P.trunk.vel,-5)}this._lidWarn=false;g.toast?.(ho&&to?'Kaput ve bagaj hızlanınca kapandı.':ho?'Kaput rüzgârla kapandı.':'Bagaj kapağı hızlanınca kapandı.',2.5)}
+      else if(kmh>2.5&&!this._lidWarn){this._lidWarn=true;g.toast?.(ho&&to?'Kaput ve bagaj açık!':ho?'Kaput açık!':'Bagaj kapağı açık!',2.5)}
+    }
+    this.kapak(dt);
     const on=c&&c.rpm>400&&c.hp>0&&c.fuel>0&&(g.walk?.mode||'drive')==='drive';this.fs=damp(this.fs||0,on?14:0,2,dt);if(!this.bay.visible)return;
     this.fan.rotation.z+=this.fs*dt; // motor durunca pervane yavaşlayarak durur
     const F=g.care||{},lv=(m,v)=>{m.scale.y=.012+.185*clamp(v??.8)};lv(this.cool,F.coolant);lv(this.wash,F.washer)}
@@ -341,12 +351,17 @@ export class Rig{
       mk('hood',P.hood,[0,.85,2.05],{...open('hood',NAME.hood),r:.45});mk('trunk',P.trunk,[0,.82,-2.18],{...open('trunk',NAME.trunk),r:.42});
       const on=()=>P.hood.v>.6,fluid=(k,at)=>{const o={on,r:.14,label:()=>has(WHO[k])?SAY[k]:{oil:'Motor yağı',coolant:'Soğutma suyu',washer:'Cam suyu'}[k],act:()=>g.card?.(g.care?.cardFor(k))};
         Object.defineProperty(o,'hold',{enumerable:true,configurable:true,get:()=>has(WHO[k])?dt=>this.pour(k,dt):undefined});const q=mk(k,null,at,{});Object.defineProperties(l[l.length-1],Object.getOwnPropertyDescriptors(o))};
-      mk('engine',null,[.04,.72,1.42],{on,r:.24,label:'Motor',act:()=>g.card?.(g.care?.cardFor('engine'))});fluid('oil',[0,.77,1.655]);fluid('coolant',[-.5,.76,1.69]);fluid('washer',[.5,.76,1.69]);mk('battery',null,[.45,.65,1.14],{on,r:.15,label:'Akü',act:()=>g.card?.(g.care?.cardFor('battery'))});
-      this.wheels.forEach((w,i)=>mk('tyre'+i,null,[Math.sign(w.x)*.9,.33,w.z],{r:.32,on:()=>!g.stops?.hose&&this.side(w),label:()=>has(['sparetyre'])?'Lastiği değiştir':'Lastiğe bak',act:()=>{if(has(['sparetyre'])){g.walk.take();g.care?.newTyre(i);this.play('place');g.quests?.on?.('act','tyre');g.toast?.('Yeni lastik takıldı.',2.5)}else g.card?.(g.care?.cardFor('tyre'+i))}}))}
+      mk('engine',null,[.04,.72,1.42],{on,r:.24,label:'Motor',act:()=>g.card?.(g.care?.cardFor('engine'))});fluid('oil',[0,.77,1.655]);fluid('coolant',[-.5,.76,1.69]);fluid('washer',[.5,.76,1.69]);mk('battery',null,[.45,.65,1.14],{on,r:.15,label:'Akü',act:()=>g.card?.(g.care?.cardFor('battery'))})}
     // depo kapağı sol arka çamurlukta; yalnız elde bidon varken
     if(!this.depo){this.depo=1;this.sp.push({id:'depo',pos:V(0,0,0),p:null,at:V(.9,.8,-1.5),r:.4,max:2.4,on:()=>has(['bidon']),label:'Depoya benzin koy (basılı tut)',hold:dt=>{const c=g.car;if(c.fuel>c.tank-2){g.toast?.('Depo zaten dolu.',2);return 0}if((this.dt=(this.dt||0)+dt/3.5)>=1){this.dt=0;g.walk.take();c.fuel=Math.min(c.tank,c.fuel+10);this.play('pour');g.toast?.('Depoya 10 litre benzin koydun.',3)}return this.dt}})}
-    for(const s of this.sp){s.pos.copy(s.at);(s.p?s.p.inn:g.carG).updateWorldMatrix(true,false);(s.p?s.p.inn:g.carG).localToWorld(s.pos)}
-    return this.sp}
+    g.carG.updateWorldMatrix(true,false);
+    for(const s of this.sp){s.pos.copy(s.at);if(s.p)s.p.inn.updateWorldMatrix(true,false);(s.p?s.p.inn:g.carG).localToWorld(s.pos)}
+    const out=this.sp.slice();
+    this.wheels.forEach((w,i)=>{const pos=g.carG.localToWorld(V(Math.sign(w.x)*.9,.33,w.z));
+      if(has(['sparetyre'])){const j=(this.jack||={})[i]||(this.jack[i]={}),s=Math.sign(w.x),lift=k=>{this.root.position.y=k*.09;this.root.rotation.z=s*k*.055};
+        out.push(tyreStep(g,'own'+i,pos,j,lift,()=>{g.walk.take();g.care?.newTyre(i);this.play('place');g.quests?.on?.('act','tyre');g.toast?.('Yeni lastik takıldı.',2.5);lift(0);if(this.jack)delete this.jack[i]},{r:.36,max:2.5,on:()=>!g.stops?.hose&&this.side(w)&&!!has(['sparetyre'])}))}
+      else out.push({id:'tyre'+i,pos,r:.32,max:2.4,on:()=>!g.stops?.hose&&this.side(w),label:'Lastiğe bak',act:()=>g.card?.(g.care?.cardFor('tyre'+i))})});
+    return out}
   // eldeki kaptan doldurma; dolunca kap biter
   pour(k,dt){const g=this.g,c=g.care;if(!c||!g.walk?.held)return;if((this.pt=(this.pt||0)-dt)<0){this.pt=1.6;g.audio?.play?.('pour',.65,1.4)}if(c.fill(k,dt)){this.pt=0;g.walk.take();g.quests?.on?.('act',k);g.toast?.(DONE[k],2.5)}}
 }

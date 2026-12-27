@@ -28,7 +28,7 @@ export class Birlik{
   // karşıdan istenen iş; 1 ya da NEDEN anahtarı
   yap(p,m){const g=this.g,o=this.o,w=g.walk,c=g.car,id=Object.hasOwn(ITEMS,m.id)?m.id:null,ad=id&&ITEMS[id].acc,q=()=>ad.toLocaleLowerCase('tr');
     if(m.n==='ver'){if(!id)return;if(w.mode==='out'){if(w.held)return'el';w.give(id);g.toast(`${p.ad} sana ${q()} verdi.`,3);return 1}
-      if(!FOOD[id])return'araba';g.needs.do(FOOD[id]);g.quests?.on('act',FOOD[id]);g.toast(`${p.ad} sana ${q()} uzattı, yolda yedin içtin.`,3.5);return 1}
+      if(!FOOD[id])return'araba';g.needs.do(FOOD[id],1);g.quests?.on('act',FOOD[id]);g.toast(`${p.ad} sana ${q()} uzattı, yolda yedin içtin.`,3.5);return 1}
     if(m.n==='koy'){if(!id)return;if(!g.cargo.put(id,null,1))return'yer';g.toast(`${p.ad} bagajına ${q()} koydu.`,3);return 1}
     if(m.n==='al'){if(!id||!say(m.p,2))return;const L=g.cargo.list,u=b=>Math.hypot(b.x-m.p[0],b.z-m.p[1]),b=L.filter(b=>b.id===id&&!b.a?.fly).sort((a,b)=>u(a)-u(b))[0];if(!b)return'yok';g.cargo.take(L.indexOf(b));g.toast(`${p.ad} bagajından ${q()} aldı.`,3);return 1}
     if(m.n==='kapak'){if(o.bindi)o.bindi.q^=32;else if(c.v<.6)g.rig.toggle('trunk');return 1}
