@@ -5,7 +5,7 @@ import {clamp,wrapPi} from './util.js';
 const $=i=>document.getElementById(i);
 // konuşmayı oyuncu başlatır: tek mesajı yollar, aile otoparka girince yanıtlar
 const OPEN=['İşten çıktım, arabaya geçiyorum. Birazdan yoldayım 🚗'];
-const REPLY=[['Annem','Dikkat et kendine {ad} ❤️'],['Babam','Hayırlı yolculuklar, acele etme 👍'],['Kız kardeşim','oleyyy bekliyorum 🥳'],['Dedem','yavaş gel evlat']];
+const REPLY=[['Annem','Dikkat et kendine {ad} ❤️'],['Babam','İyi yolculuklar, acele etme 👍'],['Kız kardeşim','oleyyy bekliyorum 🥳'],['Dedem','yavaş gel canım']];
 const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e},MOUSE=r=>`<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7v6a7 7 0 0 1-14 0V9a7 7 0 0 1 7-7zM5 10h14M12 2v8"/>${r?'<path fill="currentColor" d="M12 2a7 7 0 0 1 7 7v1h-7z"/>':''}</svg>`;
 const WASD=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'],GO=['KeyW','ArrowUp'];
 // tuş satırı: [kapaklar, ne yapar, sayılan tuşlar]; FARE ve SAG fare simgesidir

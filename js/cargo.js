@@ -42,7 +42,7 @@ const bag=(g,w,h,d,col)=>{const n=20,P=(i,t)=>{const a=i/n*2*PI,c=Math.cos(a),s=
 const loaf=(g,x,y,z,r,l,tilt=0)=>{const m=new T.Matrix4().makeRotationZ(tilt).setPosition(x,y,z);g.mat(m);g.blob(0,0,0,r,l,r*.85,'#b8712c',2,.05);for(let i=-2;i<3;i++)g.box(0,i*l*.3,r*.8,r*1.0,.012,.012,'#e2b878');g.mat(null)};
 const leaves=(g,x,y,z,n,l,col=GREEN)=>{for(let i=0;i<n;i++){const a=i*2.4,k=.25+.5*(i%5)/5,b=V(x+Math.cos(a)*l*k,y+l*(.75+.25*(i%3)/2),z+Math.sin(a)*l*k*.7);rod(g,V(x,y,z),b,.003,4,'#7da653');g.blob(b.x,b.y,b.z,.026,.03,.02,i%2?col:'#55943a',1,.35)}};
 const flower=(g,x,y,z,r,col)=>{for(let i=0;i<6;i++){const a=i/6*2*PI;g.blob(x+r*.12,y+Math.cos(a)*r*.62,z+Math.sin(a)*r*.62,r*.3,r*.46,r*.46,col,1,.1)}g.blob(x+r*.35,y,z,r*.25,r*.33,r*.33,'#e3b32c',1,.1)};
-const simit=(g,o,m)=>{const R=.066,r=.017;torus(g,o,R,r,22,8,(i,j)=>(i*7+j*3)%5?'#a65f22':'#8f4c18');for(let i=0;i<90;i++){const a=i*2.399,b=.35+(i*.618%1)*2.4,c=R+Math.cos(b)*r;g.box(o.x+Math.cos(a)*c,o.y+Math.sin(b)*r-.001,o.z+Math.sin(a)*c,.007,.003,.004,'#ecd9a6')}};
+const simit=(g,o)=>{const R=.053,r=.021;torus(g,o,R,r,22,10,(i,j)=>j>=3&&j<=6?'#e5bc7e':(i*5+j*3)%4?'#c57a31':'#b36924');for(let i=0;i<24;i++){const a=i*2.399,b=.65+(i*.618%1)*1.7,c=R+Math.cos(b)*r;g.box(o.x+Math.cos(a)*c,o.y+Math.sin(b)*r+.001,o.z+Math.sin(a)*c,.005,.0025,.0035,'#f0e2be')}};
 // --- eşya listesi: size kutu ölçüsü (m), kg ağırlık, flat üstüne eşya konabilir, soft üste konmalı (ezilir), acc belirtme hâli ---
 const I=(name,acc,size,kg,f,o={})=>({name,acc,size,kg,f,...o}),FL={flat:1},SO={soft:1};
 export const ITEMS={
@@ -51,7 +51,7 @@ export const ITEMS={
   washer:I('Cam suyu','Cam suyunu',[.23,.32,.15],5,g=>jug(g,.22,.3,.14,'#2f86dc','#16375f','washer',10)),
   water:I('Su','Suyu',[.18,.36,.18],5.1,g=>{bottle(g,.082,.33,'#9cc9e2','#1f5fae','water');handle(g,V(0,.3,0),.05,.006,'#1f5fae',.9)}),
   bread:I('Ekmek','Ekmeği',[.23,.33,.15],.8,g=>{bag(g,.19,.205,.12,PAPER);two(g,'firin',.105,.12,.08,.0665);loaf(g,-.042,.19,0,.042,.13,.07);loaf(g,.042,.18,.01,.044,.13,-.09)},SO),
-  simit:I('Simit','Simitleri',[.27,.09,.2],.4,g=>{g.box(0,0,0,.25,.004,.18,'#e8dcc2');simit(g,V(-.035,.021,0));simit(g,V(.038,.036,.004));simit(g,V(0,.066,-.002))},SO),
+  simit:I('Halka çörek','Halka çörekleri',[.27,.09,.2],.4,g=>{g.box(0,0,0,.25,.004,.18,'#e8dcc2');simit(g,V(-.042,.025,0));simit(g,V(.042,.025,.006));simit(g,V(0,.064,-.002))},SO),
   milk:I('Süt','Sütü',[.09,.24,.09],1,g=>{g.box(0,0,0,.075,.175,.075,'#f4f7fa');g.box(0,.175,0,.075,.04,.075,'#1f63b5',0,1,.12);g.box(0,.213,0,.075,.018,.008,'#f4f7fa');two(g,'milk',.09,.073,.12,.0385);for(const s of[1,-1])lab(g,'milk',V(s*.0385,.09,0),V(0,0,-s*.036),V(0,.06,0))}),
   eggs:I('Yumurta','Yumurtaları',[.27,.09,.13],.7,g=>{const c='#8c8f86';g.box(0,0,0,.24,.04,.105,c,0,1.06,1.1);for(let i=0;i<5;i++)for(const s of[1,-1])g.blob(-.096+i*.048,.047,s*.025,.02,.027,.02,i%2?'#d9a97c':'#e6c29c',2,0);for(let i=0;i<6;i++)g.box(-.12+i*.048,.036,0,.008,.014,.11,c,0,.5,1);two(g,'egg',.02,.11,.032,.057)},SO),
   cheese:I('Peynir','Peyniri',[.15,.13,.15],1,g=>{g.cyl(0,0,0,.062,.066,.1,20,'#f1f4f6');g.cyl(0,.1,0,.069,.069,.013,20,'#2764a8');g.cyl(0,.113,0,.06,.058,.003,20,'#f8f2dc');g.box(0,.03,.0635,.07,.045,.003,'#2f7d43');g.box(0,.03,-.0635,.07,.045,.003,'#2f7d43')}),

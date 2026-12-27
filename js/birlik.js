@@ -4,7 +4,7 @@ import {T,V} from './geo.js';
 import {ITEMS} from './cargo.js';
 import {FOOD} from './needs.js';
 import {clamp,wrapPi} from './util.js';
-export const SOZ=['Benzinlikte duralım','Çay molası verelim mi?','Bekle beni','Arkandayım','Sen önden git','Biraz yavaşla','Benzinim bitti, yardım lazım','Hadi devam edelim','Eyvallah, sağ ol','Biraz da ben süreyim mi?'],GOSTER=9; // son söz yalnız yolcunun direksiyon isteğidir
+export const SOZ=['Benzinlikte duralım','Kahve molası verelim mi?','Bekle beni','Arkandayım','Sen önden git','Biraz yavaşla','Benzinim bitti, yardım lazım','Hadi devam edelim','Teşekkürler, sağ ol','Biraz da ben süreyim mi?'],GOSTER=9; // son söz yalnız yolcunun direksiyon isteğidir
 export const BIDON=10; // litre
 const ESYA=Object.keys(ITEMS),simdi=()=>performance.now()/1000,NET=8,UC=2.2,YETER=7.5; // sn: yanıt bekleme; m: tamponun ucu, halatın yettiği aralık
 const NEDEN={el:'elleri dolu',araba:'arabadan inince verebilirsin',yer:'bagajında yer yok',dolu:'deposu zaten dolu',mesgul:'arabası şu an bağlanamıyor',yok:'eşya artık orada değil'};

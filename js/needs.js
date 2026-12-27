@@ -5,16 +5,16 @@ import {groundY} from './road.js';
 import {wallAt} from './world.js';
 import {tyreStep} from './care.js';
 const KM=1/1000,RATE={tired:KM/50,hungry:KM/32,pee:KM/17}; // kilometre başına artış: ilk işaret tuvalette 7., açlıkta 13., yorgunlukta 20. kilometrede
-const DO={tea:[-.35,-.05,.12,'Demli bir çay içtin, içini ısıttı.'],coffee:[-.6,0,.14,'Kahve iyi geldi, uykun dağıldı.'],water:[-.08,0,.1,'Kana kana su içtin.'],eat:[-.08,-.85,.03,'Karnın doydu.'],rest:[-1,.04,.04,'Kırk beş dakika kestirdin, dinlenmiş kalktın.'],view:[-.25,0,0,'Biraz manzaraya baktın, için açıldı.'],pee:[-.05,0,-1,'Oh be, dünya varmış.']};
+const DO={tea:[-.35,-.05,.12,'Sıcak içeceğin iyi geldi, için ısındı.'],coffee:[-.6,0,.14,'Kahve iyi geldi, uykun dağıldı.'],water:[-.08,0,.1,'Kana kana su içtin.'],eat:[-.08,-.85,.03,'Karnın doydu.'],rest:[-1,.04,.04,'Kırk beş dakika kestirdin, dinlenmiş kalktın.'],view:[-.25,0,0,'Biraz manzaraya baktın, için açıldı.'],pee:[-.05,0,-1,'Oh be, dünya varmış.']};
 // iç ses: eşik geçildikçe karakter kendi kendine söylenir
 const TH=[.4,.62,.82,.97],SAY={
   tired:[['Hafiften esnemeye başladım.','Gözlerim yanıyor biraz.'],['Uykum geliyor. Bir kahve iyi giderdi.','Omuzlarım tutuldu. Bir yerde dursam mı?'],['Göz kapaklarım düşüyor. Böyle gidilmez.','Az önce daldım galiba. Durmam lazım.'],['Gözümü açık tutamıyorum. Hemen çekmem lazım.','Bu hâlde sürülmez, uyuyacağım direksiyonda.']],
-  hungry:[['Karnım kazınmaya başladı.'],['Bir simit olsa yerdim şimdi.','Öğleden beri bir şey yemedim.'],['Karnım gurulduyor, bir şeyler atıştırayım.'],['Açlıktan başım döndü biraz.']],
+  hungry:[['Karnım kazınmaya başladı.'],['Bir halka çörek olsa yerdim şimdi.','Öğleden beri bir şey yemedim.'],['Karnım gurulduyor, bir şeyler atıştırayım.'],['Açlıktan başım döndü biraz.']],
   pee:[['Çıkmadan tuvalete gitseydim keşke.'],['Tuvaletim geldi. İlk yerde bir duralım.','Tuvalet molası yaklaşıyor.'],['Sıkıştım iyice. Nerede bu benzinlik?','Kasislere dikkat, zor tutuyorum.'],['Dayanamıyorum artık, hemen durmam lazım!']]};
-const WHERE={tired:['rest','cafe','station'],hungry:['bakery','cafe','market','rest'],pee:['station','rest']},PLACE={rest:'dinlenme yeri',cafe:'çay bahçesi',bakery:'fırın',market:'market',station:'benzinlik'};
+const WHERE={tired:['rest','cafe','station'],hungry:['bakery','cafe','market','rest'],pee:['station','rest']},PLACE={rest:'dinlenme yeri',cafe:'kahveci',bakery:'fırın',market:'market',station:'benzinlik'};
 export const FOOD={bread:'eat',simit:'eat',cheese:'eat',cake:'eat',milk:'water',water:'water',oranges:'eat'};
 const JOB={battery:'Akü bitmiş, marş basmıyor. Takviye yapabilir misin?',water:'Hararet yaptı, suyu bitmiş. Sende su var mı?',tyre:'Lastik patladı, tek başıma sökemedim. Yardım eder misin?'};
-const THANKS=['Allah razı olsun, bunu da yolda yersin.','Çok sağ ol, sen olmasan sabaha kadar buradaydık. Bunu al lütfen.','Eline sağlık! Kabul et, bizim bahçeden.'],GIFT=['simit','honey','oranges'];
+const THANKS=['Çok teşekkür ederim, bunu da yolda yersin.','Çok sağ ol, sen olmasan sabaha kadar buradaydık. Bunu al lütfen.','Eline sağlık! Kabul et, bizim bahçeden.'],GIFT=['simit','honey','oranges'];
 const near=(a,b,r)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 function dogMesh(){const c='#b98a56',d='#8a6238',G=f=>{const g=new Geo();f(g);const m=new T.Mesh(g.smooth(.8).build(),mat({}));m.castShadow=true;return m},o=new T.Group(),q={o,legs:[]};
   o.add(G(g=>{g.blob(0,.46,-.02,.14,.15,.33,c,2,.03);g.blob(0,.44,.2,.13,.16,.15,'#d9bd94',2,.03)}));

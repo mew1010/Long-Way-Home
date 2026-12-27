@@ -3,7 +3,7 @@ import {T} from './geo.js';
 import {headGeo,faceMat} from './people.js';
 import {itemMesh,ITEMS} from './cargo.js';
 const $=i=>document.getElementById(i),el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e};
-const HEAD={Annem:'anne',Babam:'baba',Dedem:'dede','Kız kardeşim':'kardes','Nermin Teyze':'yaslikadin'},SHORT={'Kız kardeşim':'Kardeşim','Nermin Teyze':'Nermin'};
+const HEAD={Annem:'anne',Babam:'baba',Dedem:'dede','Kız kardeşim':'kardes',Nora:'yaslikadin','Nermin Teyze':'yaslikadin'},SHORT={'Kız kardeşim':'Kardeşim','Nermin Teyze':'Nora'};
 const ACT={slow:'🐢',fuel:'⛽',wipe:'✨',dog:'🐶',photo:'📸',tea:'☕',tyre:'🛞',hood:'🔧',help:'🤝',lights:'💡'};
 // oyunun çizicisiyle küçük resim çeker; ana tuval bir sonraki karede zaten yeniden çizilir
 function shots(ren,L,px=144){const sc=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.01,60),k=new T.DirectionalLight('#fff1dc',2.6),r=ren.getPixelRatio(),b=new T.Box3(),c=new T.Vector3(),q=new T.Vector3();k.position.set(-1,1.2,2);sc.add(k,new T.HemisphereLight('#dfe8ff','#8a7a68',1.7));sc.background=new T.Color('#2a3038');

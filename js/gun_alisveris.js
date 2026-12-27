@@ -42,9 +42,9 @@ const kasa=(k,x,y,z,cl,r=.085)=>{k.b(x,y,z,.86,.16,.86,WOOD2);k.b(x,y+.161,z,.78
 // e: tezgâhın geçide göre yanı (+1 / -1); m: dört kasanın rengi
 const tezgah=(k,e,z,cl,m,yazi)=>{const x=e*4.3;tente(k,x,z,e,cl);k.solid(x,0,z,1.9,.7,3.8,WOOD);k.b(x-e*.96,.1,z,.02,.6,3.8,cl);if(m)m.forEach((c,i)=>{for(const u of[-.46,.46])kasa(k,x+u,.7+(u*e>0?.12:0),z-1.4+i*.94,c)});if(yazi)k.text(yazi,x-e*1.0,.4,z,1.7,.36,'#f7e7b4','#7a2d1c',-e*PI/2)};
 const kur=k=>{const b=(...a)=>k.b(...a);b(0,-.4,-5,15.5,.43,25,'#a39d92');b(0,-.4,22,7,.42,30,'#8f8a80');
-  tezgah(k,1,3,'#d9722e',['#e58a2c','#e2790f','#e58a2c','#e3c23a'],'PORTAKAL 40');tezgah(k,-1,3,'#3f7d58',['#b92a1c','#4f7a35','#b92a1c','#5a2f52'],'DOMATES 35');
-  tezgah(k,-1,-2.6,'#c8372d');tezgah(k,1,-2.6,'#2f5d8a',['#b99a63','#a8743a','#b99a63','#7b9a3f'],'PATATES 20');
-  tezgah(k,-1,-8.2,'#e3a72f',['#e2790f','#b9c24a','#e2790f','#c8372d'],'PORTAKAL 45');tezgah(k,1,-8.2,'#7c3f58');tezgah(k,-1,-13.8,'#2f5d8a');tezgah(k,1,-13.8,'#3f7d58',['#5b8a3a','#6f9a45','#4f7a35','#d9e0c8'],'MARUL 25');
+  tezgah(k,1,3,'#d9722e',['#e58a2c','#e2790f','#e58a2c','#e3c23a'],'ORANGES 40');tezgah(k,-1,3,'#3f7d58',['#b92a1c','#4f7a35','#b92a1c','#5a2f52'],'TOMATOES 35');
+  tezgah(k,-1,-2.6,'#c8372d');tezgah(k,1,-2.6,'#2f5d8a',['#b99a63','#a8743a','#b99a63','#7b9a3f'],'POTATOES 20');
+  tezgah(k,-1,-8.2,'#e3a72f',['#e2790f','#b9c24a','#e2790f','#c8372d'],'ORANGES 45');tezgah(k,1,-8.2,'#7c3f58');tezgah(k,-1,-13.8,'#2f5d8a');tezgah(k,1,-13.8,'#3f7d58',['#5b8a3a','#6f9a45','#4f7a35','#d9e0c8'],'LETTUCE 25');
   // köylü tezgâhı: yumurta, peynir, bal
   k.item('eggs','Köy yumurtası al',-3.7,.7,-1.6,3,PI/2);k.item('cheese','Köy peyniri al',-3.7,.7,-3.4,3,PI/2);b(-4.7,.7,-2.6,.7,.3,3.2,WOOD2);for(let i=0;i<9;i++)k.S.cyl(-4.7,1,-3.9+i*.33,.07,.07,.2,8,i%2?'#c97a12':'#8c3b2a');
   // kumaş topları, leğenler
@@ -60,19 +60,19 @@ const portakal=(d,fiyat,{x,z},sec)=>{const e=x>SITES.pazar.x?1:-1;return d.spot(
 const doldur=(d,f)=>d.sor('Pazarcı','Kendin mi seçersin, ben mi doldurayım?',['Kendim seçerim','Sen doldur'],i=>{if(i)d.data.curuk=1;d.soyle([['Pazarcı',i?'Hemen. En iyilerinden koyuyorum, merak etme.':'Seç tabii. Altını üstüne getirme yeter.']],()=>portakal(d,f,PORTAKALCI,!i))});
 const pazarlik=d=>d.sor('Pazarcı','Kilosu kırk. İki kilo seksen eder, koyayım mı?',['Koy bakalım','Altmış yapalım','Kırka olmaz mı?'],i=>{
   if(!i)return doldur(d,80);
-  if(i===1){d.puan(15,'Pazarlıkta anlaştın');d.soyle([['Pazarcı','Altmış mı? Hadi, siftah senden olsun.']]);return doldur(d,60)}
-  d.soyle([['Pazarcı','Kırka ben alamıyorum onu! Sabahın beşinde haldeydim.']]);
-  d.sor('Pazarcı','Alacaksan al, almayacaksan önünü kapatma.',['Kusura bakma, seksen olsun','Öbür tezgâha bakayım'],j=>{if(!j){d.soyle([['Pazarcı','Estağfurullah. Şu iki tane de benden olsun.']]);return doldur(d,80)}
+  if(i===1){d.puan(15,'Pazarlıkta anlaştın');d.soyle([['Pazarcı','Altmış mı? Hadi, günün ilk müşterisi sen ol.']]);return doldur(d,60)}
+  d.soyle([['Pazarcı','Kırka ben alamıyorum onu! Sabahın beşinde yola çıktım ben.']]);
+  d.sor('Pazarcı','Alacaksan al, almayacaksan önünü kapatma.',['Kusura bakma, seksen olsun','Öbür tezgâha bakayım'],j=>{if(!j){d.soyle([['Pazarcı','Ne kusuru. Şu iki tane de benden olsun.']]);return doldur(d,80)}
     d.puan(-10,'Pazarcıyı kızdırdın');d.data.obur=1;d.okK=null;d.soyle([['Pazarcı','Bak bakalım. Oradaki daha pahalı.'],['Öbür pazarcı','İki kilo doksan. Pazarlık yok, baştan söyleyeyim.']]);portakal(d,90,OBUR)})});
 
 const LISTE=['milk','sugar','tea'];
 export default {id:'alisveris',ad:'Alışveriş',kisa:'Annemin listesi uzun, kasaba kalabalık.',saat:9,
 basla(d){d.site({...SITES.pazar,build:kur});d.evi=null;d.okK=null;
   d.oto=d.arac({kind:'oldsedan',x:0,z:0,renk:'#8c6a2f',kal:1});araba(d,d.data.itildi?1:0);
-  const k=(x,z,h,kind,ad)=>d.kisi({...pazar(x,z),h,kind,ad,kal:1});k(5.9,3,-PI/2,'musteri2','Pazarcı');k(-5.9,-2.6,PI/2,'yaslikadin','Köylü teyze');k(-5.9,-8.2,PI/2,'kasiyer','Öbür pazarcı')},
+  const k=(x,z,h,kind,ad)=>d.kisi({...pazar(x,z),h,kind,ad,kal:1});k(5.9,3,-PI/2,'musteri2','Pazarcı');k(-5.9,-2.6,PI/2,'yaslikadin','Yumurtacı');k(-5.9,-8.2,PI/2,'kasiyer','Öbür pazarcı')},
 yarim(d){kalk(d);d.hat.length=0;if(d.soru){d.soru=null;d.el.className=''} // yarıda kalan sohbet eve dönüşte sürmesin
   if(d.yan){d.yolcu(null);d.mesaj('Arkadaşın','Geç kalma sen, ben buradan yürürüm. Pastayla çiçeği de aldım')}for(const id of['cake','flowers']){const i=d.g.cargo.list.findIndex(b=>b.id===id);if(i>=0)d.g.cargo.take(i)}},
-kapanis(d,gec){if(gec>0)return null;const D=d.data,l=[['Annem','Hoş geldin {ad}! Ellerin buz gibi olmuş, geç içeri.']];if(D.kutladi)l.push(['Annem','Nermin aradı demin. Pastayı anlata anlata bitiremedi.']);l.push(D.uc?['Babam','Ekmeğin ucu yok. Bizde âdettir, sorun değil.']:['Babam','Geç bakalım. Hadi sofraya.']);return l},
+kapanis(d,gec){if(gec>0)return null;const D=d.data,l=[['Annem','Hoş geldin {ad}! Ellerin buz gibi olmuş, geç içeri.']];if(D.kutladi)l.push(['Annem','Nora aradı demin. Pastayı anlata anlata bitiremedi.']);l.push(D.uc?['Babam','Ekmeğin ucu yok. Yolda acıkan bir tek sen değilsin, sorun değil.']:['Babam','Geç bakalım. Hadi sofraya.']);return l},
 adimlar:[
 {id:'liste',text:'Annenle konuş',ikon:'📝',puan:50,to:d=>{const p=d.g.home.w(1,0,-5.2);return{x:p.x,z:p.z,yaya:1,r:4.4}},
   begin(d){const H=d.g.home,p=H.w(1,0,-5.2);d.anne=d.kisi({x:p.x,z:p.z,h:H.H.h+PI/2+PI-.15,kind:'anne',ad:'Annem'});
@@ -99,19 +99,19 @@ adimlar:[
     const n=D.k.length>2;if(d.nK!==n){d.nK=n;d.okK=null}return alis(d,'market',n?yerel(d,'market',3.6,-12.5):yerel(d,'market',1,-15.6),['groceries'])}},
 {id:'yumurta',text:metin(['eggs'],'Pazardan yumurta al'),ikon:'🥚',to:'pazar',dk:5,begin(d){d.okK=null},
   update(d){if(yaklasti(d,pazar(0,5),6))bir(d,'pz',()=>d.soyle([['Pazarcı','Geeel, portakala gel! Bal gibi bunlar, bal!']]));
-    if(yaklasti(d,KOY,2.6))bir(d,'ty',()=>d.soyle([['Köylü teyze','Buyur yavrum. Bu sabah topladım, daha ılık.']]));
+    if(yaklasti(d,KOY,2.6))bir(d,'ty',()=>d.soyle([['Yumurtacı','Buyur canım. Bu sabah topladım, daha ılık.']]));
     return alis(d,GIRIS,KOY,['eggs'])}},
 {id:'portakal',text:metin(['oranges'],'Portakal al, pazarlık et'),ikon:'🍊',to:'pazar',dk:5,
   begin(d){d.okK=null;d.data.obur=0;d.data.curuk=0;d.spot({...pazar(3.6,3),y:1.1,r:.7,max:3.2,label:'Portakalın fiyatını sor',on:()=>!d.var('oranges')&&!d.konusuyor,act:(d,s)=>{d.spotSil(s);pazarlik(d)}})},
   update:d=>alis(d,GIRIS,d.data.obur?OBUR:PORTAKALCI,['oranges'])},
-{id:'cay',text:d=>d.data.d?'Arkadaşınla otur':'Çay bahçesine git',ikon:'🍵',to:'cafe',
+{id:'cay',text:d=>d.data.d?'Arkadaşınla otur':'Kahveciye git',ikon:'🍵',to:'cafe',
   begin(d){d.okK=null;const q=yerel(d,'cafe',4.75,-13),o=yerel(d,'cafe',3.05,-13);d.em=arkadas(d,q.x,q.z,q.h-PI/2,'sit');
-    bir(d,'msj',()=>d.mesaj('Arkadaşın','Kasabadaymışsın, gören olmuş 😄 Çay bahçesindeyim, çayını söyledim gel',{replies:['Geliyorum','Kim gördü?'],b:['Bekliyorum','Burada her şeyi herkes görür']}));
+    bir(d,'msj',()=>d.mesaj('Arkadaşın','Kasabadaymışsın, gören olmuş 😄 Kahvecideyim, kahveni söyledim gel',{replies:['Geliyorum','Kim gördü?'],b:['Bekliyorum','Burada her şeyi herkes görür']}));
     d.spot({x:o.x,z:o.z,y:.6,r:.6,max:2.8,label:'Karşısına otur',act(d,s){d.spotSil(s);const w=d.g.walk;if(w.held)w.drop();Object.assign(w,{x:o.x,z:o.z,vx:0,vz:0,yaw:q.h+PI/2,pitch:-.06});w.track();w.frozen=true;d.oturdu=d.data.d=1;d.g.audio?.play('place',.4);d.hedefle(null);
       d.soyle([['Arkadaşın','Ooo hoş geldin {ad}! Şehir seni hiç bozmamış.']]);
       d.sor('Arkadaşın','Kaç yıl oldu ya, sen hiç gelmez misin?',['Üç yıl olmuş','Geldim işte','Sen de aramadın ki'],i=>{d.saygi('Arkadaşın',[.02,.03,-.02][i]);d.soyle([['Arkadaşın',['Üç mü? Yaşlandık desene.','Geldin de beni aramadın. Neyse, affettim.','Doğru. O kabahat bende, kabul.'][i]],['Arkadaşın','Demin göbekten geçerken aklıma geldi. Bisikletle ortasındaki çime dalmıştık.']]);
-        d.sor('Arkadaşın','Zabıta peşimizden koşmuştu, hatırladın mı?',['Dalan sendin, ben değil','Babam bir hafta bisiklet vermedi','Hiç hatırlamıyorum'],j=>{d.saygi('Arkadaşın',[.03,.04,-.02][j]);d.soyle([['Arkadaşın',['Ben mi? Frenim yoktu benim, o sayılmaz.','Benimki zilini söktü. Ne alakaysa.','Hadi canım! Düdüğü hâlâ kulağımda.'][j]],['Arkadaşın','Bak şimdi. Bugün annemin doğum günü, pasta fırında hazır.'],['Arkadaşın','Ama bizim araba öldü. Marş bile basmıyor.']]);
-          d.sor('Arkadaşın','Beni fırına bir atar mısın?',['Atlarız, ne olacak','Önce arabana bakalım'],k=>{d.saygi('Arkadaşın',k?.01:.04);d.soyle([['Arkadaşın',k?'Baktım, akü bitik. Yalnız yolun ağzında kaldı, şunu kenara çekelim.':'Eyvallah. Yalnız araba yolun ağzında kaldı, önce şunu çekelim.'],['Arkadaşın','Çaylar benden, elini cebine atma.']],()=>d.atla(15,'Çaylar içildi',()=>{kalk(d);d.kisiSil(d.em);d.data.d=2}))})})})}})},
+        d.sor('Arkadaşın','Park bekçisi peşimizden koşmuştu, hatırladın mı?',['Dalan sendin, ben değil','Babam bir hafta bisiklet vermedi','Hiç hatırlamıyorum'],j=>{d.saygi('Arkadaşın',[.03,.04,-.02][j]);d.soyle([['Arkadaşın',['Ben mi? Frenim yoktu benim, o sayılmaz.','Benimki zilini söktü. Ne alakaysa.','Hadi canım! Düdüğü hâlâ kulağımda.'][j]],['Arkadaşın','Bak şimdi. Bugün annemin doğum günü, pasta fırında hazır.'],['Arkadaşın','Ama bizim araba öldü. Marş bile basmıyor.']]);
+          d.sor('Arkadaşın','Beni fırına bir atar mısın?',['Atlarız, ne olacak','Önce arabana bakalım'],k=>{d.saygi('Arkadaşın',k?.01:.04);d.soyle([['Arkadaşın',k?'Baktım, akü bitik. Yalnız yolun ağzında kaldı, şunu kenara çekelim.':'Sağ ol. Yalnız araba yolun ağzında kaldı, önce şunu çekelim.'],['Arkadaşın','Kahveler benden, elini cebine atma.']],()=>d.atla(15,'Kahveler içildi',()=>{kalk(d);d.kisiSil(d.em);d.data.d=2}))})})})}})},
   update(d){if(d.oturdu)d.g.walk.seatDip=.48;
     else if(!d.data.d)alis(d,'cafe',yerel(d,'cafe',3.05,-12.2),['-']);return d.data.d===2},
   end:kalk,birak:kalk},
@@ -132,7 +132,7 @@ adimlar:[
 {id:'cicek',text:metin(['flowers','honey'],d=>d.data.bal?'Çiçek ve bal al':'Çiçekçiye git'),ikon:'💐',to:'florist',dk:5,
   begin(d){d.okK=null;bir(d,'dkt',()=>d.soyle([['Arkadaşın','Virajları yavaş al, pasta arkada.']]))},on(d,e,x){if(e==='crash'&&x>2)d.data.ezik=1},
   update(d){binsin(d);if(d.stepT>7)bir(d,'bal',()=>{d.g.audio?.play('msg',.8);d.g.wallet.tl+=350;d.soyle([['Annem (telefonda)','Bir şey unuttum {ad}! Dedene bir kavanoz bal al.'],['Annem (telefonda)','Çiçekçide oluyor, köy balı. Parasını hesabına attım.'],['Arkadaşın','Liste bitmiyor desene. Bizimki de öyle.']]);
-      d.sor('Arkadaşın','Şehirde işler nasıl, alıştın mı?',['İyi, yoğun','Yoruluyorum','Buraya mı dönsem?'],i=>d.soyle([['Arkadaşın',['Yoğun iyidir. Arada kaç gel ama.','Belli, gözünün altından okunuyor.','Dön valla. Çay bahçesinin karşısı kiralık.'][i]]]))});
+      d.sor('Arkadaşın','Şehirde işler nasıl, alıştın mı?',['İyi, yoğun','Yoruluyorum','Buraya mı dönsem?'],i=>d.soyle([['Arkadaşın',['Yoğun iyidir. Arada kaç gel ama.','Belli, gözünün altından okunuyor.','Dön bence. Kahvecinin karşısı kiralık.'][i]]]))});
     const c=bagajda(d,'flowers');if(d.nK!==c){d.nK=c;d.okK=null}return alis(d,'florist',c?yerel(d,'florist',-3.6,-10.6):yerel(d,'florist',3.4,-10.4),['flowers','honey'])&&!!d.data.bal}},
 {id:'surpriz',text:d=>!d.data.d?'Arkadaşını eve bırak':!d.data.pasta?(elde(d)==='cake'?'Pastayı arkadaşına ver':'Pastayı bagajdan al'):!d.data.zil?(elde(d)==='flowers'?'Zili çal':'Çiçeği bagajdan al'):'Doğum gününü kutla',ikon:'🎉',puan:150,to:d=>ev(d).yol,
   begin(d){d.okK=null;d.em=null;d.data.pasta=d.data.zil=0},on(d,e,x){if(e==='crash'&&x>2&&!d.data.d)d.data.ezik=1},
@@ -140,14 +140,14 @@ adimlar:[
       d.soyle([['Arkadaşın','Bu ev. Işık yanıyor, annem içeride.'],['Arkadaşın','Sen pastayı çıkar, ben kapının önünde bekliyorum.']]);
       if(!d.var('cake'))D.pasta=1; // yolda bırakıldıysa takılıp kalmasın
       d.spot({...s,y:1.1,r:.7,max:3,label:'Pastayı ver',on:()=>elde(d)==='cake'&&!!d.geldi,act(d,q){d.spotSil(q);d.elinden('cake');D.pasta=1;const o=d.em.o,P=o.G.position,h=o.G.rotation.y;o.pose='work';d.esyaKoy('cake',P.x+Math.sin(h)*.42,P.z+Math.cos(h)*.42,{y:.92,h});g.audio?.play('pickup',.6);
-        d.soyle([['Arkadaşın',D.ezik?'Kutunun köşesi göçmüş. Olsun, tadı aynıdır.':'Taş gibi duruyor, helal olsun.'],['Arkadaşın','Benim elim dolu. Çiçeği sen getir, zile de sen bas.']])}});d.geldi=d.gecti=0;
+        d.soyle([['Arkadaşın',D.ezik?'Kutunun köşesi göçmüş. Olsun, tadı aynıdır.':'Hiç bozulmamış, helal sana.'],['Arkadaşın','Benim elim dolu. Çiçeği sen getir, zile de sen bas.']])}});d.geldi=d.gecti=0;
       d.spot({...E.at(.75,E.on+.3),y:1.75,r:.8,max:4.2,label:'Zili çal',on:()=>!!D.pasta&&!D.zil&&(elde(d)==='flowers'||!d.var('flowers')),act(d,q){d.spotSil(q);D.zil=1;g.audio?.play('bell',.8);d.hedefle(null);d.zilT=d.stepT}});return false}
     if(D.d===1){const kp=E.at(0,E.on+6.9);if(!d.gecti)d.gecti=yuru(d.em,kp.x,kp.z);else if(!d.geldi&&yuru(d.em,d.emYer.x,d.emYer.z)){d.geldi=1;d.em.o.G.rotation.y=Math.atan2(E.yol.x-d.emYer.x,E.yol.z-d.emYer.z)}
       const h=elde(d);if(!D.zil){if(!D.pasta)h==='cake'?ok(d,'em',{...d.emYer,yaya:1,r:1.6}):ok(d,'b1',arka(d));else if(h==='flowers'||!d.var('flowers'))ok(d,'zil',{...E.at(.4,E.on+2.6),yaya:1,r:1.4});else ok(d,'b2',arka(d))}
-      else if(d.stepT-d.zilT>1.1){D.d=2;g.audio?.play('door_open');d.kisi({...E.at(-.1,E.on+1),y:E.y+.43,h:E.h,kind:'yaslikadin',ad:'Nermin Teyze',pose:'wave'});
-        d.soyle([['Nermin Teyze','Kim o? Aa {ad}! Yavrum sen ne zaman geldin?'],['Arkadaşın','Sürpriz! İyi ki doğdun anne!'],()=>{g.audio?.play('clap',.8);d.elinden('flowers')},['Nermin Teyze',D.ezik?'Pasta biraz eğilmiş ama olsun, ben de eğildim artık.':['Üstüne "İyi ki doğdun anne" yazdırmışsınız, ağlatacaksınız beni.','Bir de yazı yazdırmışsınız, canlarım.','Yaşımı ne diye yazdırdınız? Bir de doğru!'][D.yazi||0]]],()=>D.ezik?d.puan(-20,'Pasta yolda ezildi'):d.puan(30,'Pasta sapasağlam geldi'));
-        d.sor('Nermin Teyze','Bir dilim yemeden bırakmam. Geç içeri.',['Bir dilim yerim','Annem bekliyor, gideyim'],i=>{D.kutladi=1;d.saygi('Arkadaşın',i?0:.05);const son=()=>d.soyle([['Nermin Teyze','Annene selam söyle, haftaya çaya gelsin.'],['Arkadaşın','Sağ ol {ad}. Bu iyiliği unutmam.']],()=>{D.d=3});
-          if(i){d.soyle([['Nermin Teyze','Peki yavrum, bekletme anneni.']]);son()}else d.atla(25,'Pasta yendi, çay içildi',son)})}}
+      else if(d.stepT-d.zilT>1.1){D.d=2;g.audio?.play('door_open');d.kisi({...E.at(-.1,E.on+1),y:E.y+.43,h:E.h,kind:'yaslikadin',ad:'Nora',pose:'wave'});
+        d.soyle([['Nora','Kim o? Aa {ad}! Canım sen ne zaman geldin?'],['Arkadaşın','Sürpriz! İyi ki doğdun anne!'],()=>{g.audio?.play('clap',.8);d.elinden('flowers')},['Nora',D.ezik?'Pasta biraz eğilmiş ama olsun, ben de eğildim artık.':['Üstüne "İyi ki doğdun anne" yazdırmışsınız, ağlatacaksınız beni.','Bir de yazı yazdırmışsınız, canlarım.','Yaşımı ne diye yazdırdınız? Bir de doğru!'][D.yazi||0]]],()=>D.ezik?d.puan(-20,'Pasta yolda ezildi'):d.puan(30,'Pasta sapasağlam geldi'));
+        d.sor('Nora','Bir dilim yemeden bırakmam. Geç içeri.',['Bir dilim yerim','Annem bekliyor, gideyim'],i=>{D.kutladi=1;d.saygi('Arkadaşın',i?0:.05);const son=()=>d.soyle([['Nora','Annene selam söyle, haftaya kahveye gelsin.'],['Arkadaşın','Sağ ol {ad}. Bu iyiliği unutmam.']],()=>{D.d=3});
+          if(i){d.soyle([['Nora','Peki canım, bekletme anneni.']]);son()}else d.atla(25,'Pasta yendi, kahve içildi',son)})}}
     return D.d===3&&!d.konusuyor}},
 {id:'tasi',text:d=>EV.includes(elde(d))?'Kapıya götür':d.data.d?'Poşetleri içeri taşı':'Alışverişi eve götür',ikon:'🛍️',to:'ev',puan:120,
   begin(d){d.okK=null;const H=d.g.home,h=H.H.h+PI/2,p=H.w(1.1,0,-13.5),k=H.w(-1.4,0,-9.9),q=H.w(2.5,0,-13.7);d.kisi({x:p.x,z:p.z,h,kind:'anne',ad:'Annem'});d.kisi({x:k.x,z:k.z,h:h+.3,kind:'kardes',ad:'Kız kardeşim'});let n=0;

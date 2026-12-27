@@ -102,26 +102,26 @@ basla(d){const g=d.g,rig=g.rig;K={};rig.wheels=rig.wheels.map(w=>({...w,w0:w.w,r
     for(const s of[1,-1])k.b(-10+s*1.1,-.3,45,.09,2.4,.09,'#7a5a3c');k.b(-10,1.1,45,2.7,1.05,.05,'#d9d2c0');k.text('LAND FOR SALE',-10,1.62,45.04,2.5,.8,'#f0ead8','#b3281e')}});
   d.komsu=d.arac({kind:'sedan',...L(KOMSU.x,KOMSU.z),h:KOMSU.h,renk:'#3f6f8f',kal:1})},
 yarim(d,i){if(i>1&&i<6)d.soyle([[B,'Sen geç kalma, eve sür. Beni usta bırakır.']]);toparla(d);d.yolcu(surer(d)?'baba':null);d.g.rig.set('hood',0);d.g.rig.set('trunk',0)},
-kapanis(d,gec){return gec>0?null:[['Annem',d.data.kir?'Hoş geldiniz. {ad}, bu ellerin hali ne? Doğru lavaboya.':'Hoş geldiniz, tam vaktinde.'],[B,d.data.zincir?'Bugün sanayide de çalıştı, arsada da. Kışın gözüm arkada kalmaz artık.':'Birkaç iş yarım kaldı ama olsun, bir gün daha gideriz.'],['Annem','Yine mi o arsa! Yirmi senedir akıllanmadın.']]},
+kapanis(d,gec){return gec>0?null:[['Annem',d.data.kir?'Hoş geldiniz. {ad}, bu ellerin hali ne? Doğru lavaboya.':'Hoş geldiniz, tam vaktinde.'],[B,d.data.zincir?'Bugün tamirhanede de çalıştı, arsada da. Kışın gözüm arkada kalmaz artık.':'Birkaç iş yarım kaldı ama olsun, bir gün daha gideriz.'],['Annem','Yine mi o arsa! Yirmi senedir akıllanmadın.']]},
 adimlar:[
 {id:'kaput',text:d=>['Kaputu aç','Yağ çubuğuna bak','Motoru çalıştır'][d.data.d],ikon:'🔧',yaya:1,dk:8,puan:60,to:d=>({...C(d,-.3,2.7),r:1.2,ad:'Araba'}),
   begin(d){K={};durur(d,C(d,-1.5,2.5),C(d,0,1.4));d.g.care.oil=Math.min(d.g.care.oil,.3);
     d.soyle([[B,'Günaydın {ad}. Dün gelirken arabadan bir ses geliyordu, ta içeriden duydum.'],[B,'Aç bakalım şu kaputu.']])},
   update(d,dt){const g=d.g,o=d.data;
     if(o.d===0&&g.rig.isOpen('hood')){o.d=1;d.soyle([[B,'Çubuğu çek, sil, bir daha daldır. Öyle bakılır.']]);is(d,C(d,-.1,1.9),{y:.95,sure:2.2,label:'Yağ çubuğuna bak',ad:'Motor',act:d=>{ses(d,'tock');
-      d.sor(B,'Kapkara, dibine de inmiş. En son ne zaman baktın buna?',['Yola çıkmadan baktım','Hiç bakmadım baba'],i=>{d.saygi(B,i?.03:-.02);d.soyle([[B,i?'Doğruyu söyledin ya, ona da şükür.':'Bakmışsın da görmemişsin o zaman.'],[B,'Geç direksiyona, çalıştır. Bir dinleyeyim.']],d=>{o.d=2;d.hedefle({...C(d,1.7,0),r:1,ad:'Sürücü kapısı'},{yaya:1})})})}})}
-    if(o.d===2&&surer(d)){K.k=(K.k||0)+dt;if(!K.b){K.b=1;ses(d,'belt',.5,2.6)}if(K.k>2.4&&!K.c){K.c=1;d.soyle([[B,'Tamam, bu ciyaklama kayış sesi. Kapatıyorum kaputu.']],d=>{g.rig.set('hood',0);d.soyle([[B,'Sanayiye gidiyoruz, bizim ustaya. Kalk demeden kaldırır arabayı.']],bitir)})}}
+      d.sor(B,'Kapkara, dibine de inmiş. En son ne zaman baktın buna?',['Yola çıkmadan baktım','Hiç bakmadım baba'],i=>{d.saygi(B,i?.03:-.02);d.soyle([[B,i?'Doğruyu söyledin ya, o da bir şey.':'Bakmışsın da görmemişsin o zaman.'],[B,'Geç direksiyona, çalıştır. Bir dinleyeyim.']],d=>{o.d=2;d.hedefle({...C(d,1.7,0),r:1,ad:'Sürücü kapısı'},{yaya:1})})})}})}
+    if(o.d===2&&surer(d)){K.k=(K.k||0)+dt;if(!K.b){K.b=1;ses(d,'belt',.5,2.6)}if(K.k>2.4&&!K.c){K.c=1;d.soyle([[B,'Tamam, bu ciyaklama kayış sesi. Kapatıyorum kaputu.']],d=>{g.rig.set('hood',0);d.soyle([[B,'Tamirhaneye gidiyoruz, bizim ustaya. Sesinden anlar o derdini.']],bitir)})}}
     return K.son}},
-{id:'sanayi',text:d=>surer(d)?'Sanayiye sür':'Arabaya bin',to:'mechanic',ikon:'🚗',puan:80,
+{id:'sanayi',text:d=>surer(d)?'Tamirhaneye sür':'Arabaya bin',to:'mechanic',ikon:'🚗',puan:80,
   begin(d){K={i:0};yaninda(d)},
   update(d,dt){const c=d.g.car;biner(d);if(K.son)return true;
     if(c.thr>.7&&c.v<9&&(K.k=(K.k||0)-dt)<0){K.k=9;ses(d,'belt',.22,.7)}
-    if(d.yan&&K.i<4&&d.stepT>5+K.i*17&&!d.konusuyor)d.soyle([[[B,'Motor soğukken yüklenme. Yarım dakika sabret, sonra bas.']],[[B,'Bak yine ciyakladı. Soğukta kayış sertleşir.'],[B,'Ses yapan arabadan korkma, sana haber veriyor.']],[[B,'Bu ustayla askerde aynı koğuşta yattık. Kaloriferi de o tamir etmişti.']],[[B,'Sen küçükken bu yolda uyurdun hep. Motor sustu mu uyanırdın.']]][K.i++]);
+    if(d.yan&&K.i<4&&d.stepT>5+K.i*17&&!d.konusuyor)d.soyle([[[B,'Motor soğukken yüklenme. Yarım dakika sabret, sonra bas.']],[[B,'Bak yine ciyakladı. Soğukta kayış sertleşir.'],[B,'Ses yapan arabadan korkma, sana haber veriyor.']],[[B,'Bu ustayla okulda aynı sırada oturduk. Sınıfın zilini de o tamir etmişti.']],[[B,'Sen küçükken bu yolda uyurdun hep. Motor sustu mu uyanırdın.']]][K.i++]);
     if(c.v>17&&!K.h){K.h=1;d.soyle([[B,'Yavaş. Yerin buz olduğunu frene basınca anlarsın.']]);d.saygi(B,-.02)}
     if(surer(d)&&d.vardi(14)&&!K.g&&!d.konusuyor){K.g=1;d.atla(4,'Usta seni dükkânın önüne aldı',()=>{yanas(d,1);K.son=1})}}},
 {id:'sok',text:d=>['Ustayla konuş','Arabayı krikoyla kaldır','Bijonları sök','Tekeri çek al','Lastiği ustaya ver'][d.data.d],to:d=>({...yer(san(d),4.6,-4.9),r:1.6,ad:'Arka teker'}),yaya:1,ikon:'🛞',dk:20,birak:toparla,
   begin(d){toparla(d);K={};const s=yanas(d),u=yer(s,5.6,-7.8);if(d.yan)d.yolcu(null);K.usta=d.kisi({...u,h:bak(u,C(d,-.8,-1)),kind:'usta',ad:U});durur(d,yer(s,5.4,-3),C(d,-.8,-1));
-    d.soyle([[U,'Oo, kimler gelmiş! Bu {ad} mı? Maşallah, boyu geçmiş bizi.'],[B,'Kayış ötüyor usta. Yağı da kapkara.'],[U,'Kayışı ben gererim, beş dakikalık iş. Ama siz şu arka lastiği gördünüz mü?'],[U,'Koca çivi yemiş. Eve kadar zor giderdiniz.'],[B,'Çırak yok mu?'],[U,'Okulda. Kriko orada, {ad} sökse olmaz mı?'],[B,'Söker. İki eli var maşallah.']],kriko_)},
+    d.soyle([[U,'Oo, kimler gelmiş! Bu {ad} mı? Boyu bizi geçmiş!'],[B,'Kayış ötüyor usta. Yağı da kapkara.'],[U,'Kayışı ben gererim, beş dakikalık iş. Ama siz şu arka lastiği gördünüz mü?'],[U,'Koca çivi yemiş. Eve kadar zor giderdiniz.'],[B,'Çırak yok mu?'],[U,'Okulda. Kriko orada, {ad} sökse olmaz mı?'],[B,'Söker. İki eli de sağlam.']],kriko_)},
   update(d){krikoda(d);if(K.kr&&d.data.d===1)kaldir(d,clamp(K.kr.k||0));return K.son}},
 {id:'yag',text:d=>['Yağı seç','Karter tapasını aç','Yağın boşalmasını bekle','Tapayı geri tak','Yeni yağı al','Yağı motora dök'][d.data.d],to:d=>({...yer(san(d),4.4,-7.2),r:1.6,ad:'Motor'}),yaya:1,ikon:'🛢️',dk:25,birak:toparla,
   begin(d){toparla(d);K={};const s=yanas(d),u=yer(s,6.6,-9);if(d.yan)d.yolcu(null);krikoKur(d,1);teker(d,0);K.bij=[];K.usta=d.kisi({...u,h:s.h,kind:'usta',ad:U,pose:'work'});durur(d,C(d,1.4,2.9),C(d,0,1.5));const l=yer(s,6.6,-8.3);d.esyaKoy('sparetyre',l.x,l.z,{y:.02});
@@ -138,9 +138,9 @@ adimlar:[
     d.soyle([[U,'Yama tamam, havasını da bastım. Tak bakalım.']]);
     is(d,l,{y:.2,r:.5,label:'Lastiği al',ad:'Lastik',on:()=>!d.g.walk.held,act:(d,q)=>{if(!d.ver('sparetyre'))return;d.kaldir(m);d.spotSil(q);d.data.d=1;is(d,C(d,TX,-1.3),{y:.35,r:.5,sure:1.4,label:'Tekeri yerine tak',ad:'Poyra',on:elde(d,'sparetyre'),act:sik})}})},
   update(d){krikoda(d);if(K.kr&&!K.in)kaldir(d,1-clamp(K.kr.k||0));return K.son}},
-{id:'cay',text:'Ustanın çayını iç',to:d=>({...yer(san(d),-3.6,-9),r:1.6,ad:'Çay masası'}),yaya:1,ikon:'🍵',puan:60,
+{id:'cay',text:'Ustanın kahvesini iç',to:d=>({...yer(san(d),-3.6,-9),r:1.6,ad:'Kahve masası'}),yaya:1,ikon:'☕',puan:60,
   begin(d){K={};const s=yanas(d),m=yer(s,-3.6,-10.2);if(d.yan)d.yolcu(null);for(const[x,kind,ad]of[[-4.55,'usta',U],[-2.65,'baba',B]]){const p=yer(s,x,-10.2);d.kisi({...p,h:bak(p,m),kind,ad,pose:'sit'})}
-    d.soyle([[U,'Gelin, bir çay için, eliniz ısınsın.']]);d.spot({...m,y:.85,r:.5,sure:2.6,label:'Çayını iç',act:d=>{ses(d,'place');d.g.needs?.do('tea');d.soyle([[U,'Baban ilk arabasını buraya nasıl getirdi, biliyor musun?']]);d.sor(U,'İterek. Üç kilometre.',['Baba, doğru mu?','Bunu hiç anlatmadı'],i=>d.soyle([[B,i?'Anlatılacak tarafı yok ki.':'İki kilometreydi. Her sefer üç diyor.'],[U,'Kar bastırıyor, dönüşte dikkat edin. Zinciriniz var mı?'],[B,'Benim eskiler bagajda. Ama {ad} önce bir zincirsiz görsün, kaymak neymiş.'],[U,'Boş arsada mı? Hâlâ orada mı öğretiyorsun?'],[B,'Orada çarpacak bir şey yok, ondan.']],()=>d.atla(50,'Ekmek arası yendi, çaylar içildi',bitir)))}})},
+    d.soyle([[U,'Gelin, bir kahve için, eliniz ısınsın.']]);d.spot({...m,y:.85,r:.5,sure:2.6,label:'Kahveni iç',act:d=>{ses(d,'place');d.g.needs?.do('tea');d.soyle([[U,'Baban ilk arabasını buraya nasıl getirdi, biliyor musun?']]);d.sor(U,'İterek. Üç kilometre.',['Baba, doğru mu?','Bunu hiç anlatmadı'],i=>d.soyle([[B,i?'Anlatılacak tarafı yok ki.':'İki kilometreydi. Her sefer üç diyor.'],[U,'Kar bastırıyor, dönüşte dikkat edin. Zinciriniz var mı?'],[B,'Benim eskiler bagajda. Ama {ad} önce bir zincirsiz görsün, kaymak neymiş.'],[U,'Boş arsada mı? Hâlâ orada mı öğretiyorsun?'],[B,'Orada çarpacak bir şey yok, ondan.']],()=>d.atla(50,'Sandviçler yendi, kahveler içildi',bitir)))}})},
   update:()=>K.son},
 {id:'arsa',text:d=>surer(d)?'Boş arsaya git':'Arabaya bin',to:{...L(BAS,FZ+4),r:12,ad:'Boş arsa'},ikon:'🏁',puan:60,dk:5,
   begin(d){K={};yaninda(d);d.soyle([[B,'Yolun sonundaki arsaya sür. Yavaş gir, içerisi cam gibi.']])},
@@ -174,7 +174,7 @@ adimlar:[
     else if(o.d===1&&disarda(d)){if(!K.b){K.b=1;durur(d,C(d,-1.6,1.9),C(d,0,1.5));K.adam.o.pose='stand'}
       if(g.rig.isOpen('hood')){o.d=2;d.hedefle(null);d.sor(B,'Kablo burada. İlk hangisi, {ad}?',['Kırmızı, artı kutba','Siyah, eksi kutba'],i=>{if(!i)d.puan(15,'Kablo sırasını bildin');d.soyle([[B,i?'Yok. Önce kırmızı, artıya. Ters bağlarsan kıvılcım atar.':'Aferin. Siyah en son, o da motorun demirine.']]);bagla(d)})}}
     else if(o.d===3&&(K.m-=dt)<0){if(K.md===0){K.md=1;K.m=5;K.tik=.9;d.soyle([[S,'Yok, yine tık tık ediyor.'],[B,'Acele etme. İki dakika bizimkinden beslensin.']])}
-      else if(K.md===1){K.md=2;K.m=2.2;ses(d,'start',.9,0,.9)}else{o.d=4;K.adam=d.kisi({...yer(k,-1.5,1.9),h:PI/2,kind:'musteri2',ad:S});d.soyle([[S,'Çalıştı! Allah razı olsun.'],[B,'Söndürme, yarım saat dolaş ki dolsun.']]);is(d,C(d,.2,1.9),{y:.8,r:.5,sure:1.8,ses:'coin',aralik:.7,label:'Kabloyu sök, topla',ad:'Kablo',act:topla})}}
+      else if(K.md===1){K.md=2;K.m=2.2;ses(d,'start',.9,0,.9)}else{o.d=4;K.adam=d.kisi({...yer(k,-1.5,1.9),h:PI/2,kind:'musteri2',ad:S});d.soyle([[S,'Çalıştı! Çok yaşayın.'],[B,'Söndürme, yarım saat dolaş ki dolsun.']]);is(d,C(d,.2,1.9),{y:.8,r:.5,sure:1.8,ses:'coin',aralik:.7,label:'Kabloyu sök, topla',ad:'Kablo',act:topla})}}
     if(K.tik>0){const t=K.tik;K.tik-=dt;if((t*3.4|0)!==(K.tik*3.4|0))ses(d,'tock',.5,0,.7)}}},
 {id:'donus',text:d=>surer(d)?'Baban sürüyor, yaslan':'Yan koltuğa geç',to:'ev',ikon:'🏠',puan:80,
   begin(d){K={i:0,t:0,z:0};d.g.rig.set('hood',0);yaninda(d);d.soyle([[B,'Ver anahtarı. Dönüşte ben süreyim, sen yoruldun.']])},
@@ -202,7 +202,7 @@ const serer=i=>d=>{const p=C(d,i?-.93:.93,-1.3),t=i?'Sağ':'Sol',ad=t+' arka tek
     if(i){d.data.zincir=1;d.g.rig.set('trunk',0);d.puan(10,'Zincirler sıkı');d.soyle([[B,'Çek bakayım. Sallanmıyor, güzel. Benden çabuk taktın.']],bitir);return}
     d.sor(B,'Doğduğun gece hastaneye bu zincirlerle gittik.',['Anlatsana baba','Kar çok muydu?'],i=>d.soyle([[B,i?'Diz boyu. Sokakta bizden başka araba yok.':'Gece üç. Annen arkada bağırıyor, ben burada kanca arıyorum.'],[B,'Parmaklarım tutmadı, eldiveni dişimle çıkardım. Yirmi dakikada takmışım.']]));serer(1)(d)}})}})};
 function topla(d){K.kab.forEach(m=>{d.kaldir(m);m.geometry.dispose()});d.kaldir(K.kp);d.kaldir(K.bl);d.g.rig.set('hood',0);ses(d,'hood_close');
-  d.sor(S,'Borcum ne kadar?',['Ne borcu, geçmiş olsun','Gönlünden ne koparsa'],i=>{d.saygi(B,i?-.04:.05);if(i){d.g.wallet.tl+=200;ses(d,'coin');d.g.toast('+'+tl(200),2);d.soyle([[S,'Buyur, iki yüz var üstümde.'],[B,'Yolda kalandan para alınmaz {ad}.']],bitir)}else{d.g.cargo.put('honey');d.soyle([[S,'Olmaz öyle. Bende köyün balı var, birini bagajınıza koyuyorum.'],[B,'Annen balı görünce arsayı sormaz.']],bitir)}})}
+  d.sor(S,'Borcum ne kadar?',['Ne borcu, geçmiş olsun','Gönlünden ne koparsa'],i=>{d.saygi(B,i?-.04:.05);if(i){d.g.wallet.tl+=200;ses(d,'coin');d.g.toast('+'+tl(200),2);d.soyle([[S,'Buyur, iki yüz var üstümde.'],[B,'Yolda kalandan para alınmaz {ad}.']],bitir)}else{d.g.cargo.put('honey');d.soyle([[S,'Olmaz öyle. Bende bizim arıların balı var, birini bagajınıza koyuyorum.'],[B,'Annen balı görünce arsayı sormaz.']],bitir)}})}
 // dönüş yolu sohbeti
 const LAF=[d=>d.soyle([[B,'Koltuğu ne kadar geri çekmişsin, ayağım yetişmiyor.']]),
   (d,o)=>d.soyle([[B,o.fr0>o.fr1?`${o.fr0} metreden ${o.fr1} metreye indi. Unutma bunu.`:'Zincirin farkını gördün.'],[B,'Ama zincirle de elliyi geçme. Koparsa çamurluğu yırtar.']]),

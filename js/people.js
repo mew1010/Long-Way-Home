@@ -178,8 +178,12 @@ const cache=new Map(),geoOf=(k,far)=>{const l0=LOD;if(far)LOD=.5;const q=k+LOD;i
 // kaza yerindeki duran kişi (Geo içine pişer; models.js bunu dışa verir)
 const sc=new Map();export function person(g,cl){const q=LOD;if(!sc.has(cl)){const F=FLAT;FLAT=true;LOD=.5;const i=[...cl].reduce((a,c)=>a+c.charCodeAt(0),0);sc.set(cl,human({hair:['#2a2320','#4a3222','#6a625d'][i%3],style:'short',top:cl,bot:['#39465e','#3a3733','#5d5245'][i%3],shoe:'#1d1a19',mus:i%2,belt:1,belly:i%4*.15,skin:SK[i%4]}).build());LOD=q;FLAT=F}
   const G=sc.get(cl),P=G.attributes.position,N=G.attributes.normal,K=G.attributes.color,v=V(),n=V();for(let j=0;j<G.index.count;j++){const i=G.index.getX(j);v.fromBufferAttribute(P,i);n.fromBufferAttribute(N,i);if(g.m){v.applyMatrix4(g.m);n.transformDirection(g.m)}g.p.push(v.x,v.y,v.z);g.n.push(n.x,n.y,n.z);g.c.push(K.getX(i),K.getY(i),K.getZ(i));g.e.push(0);g.u?.push(.5,.5)}return g}
-// ince belli bardak
-const glass=()=>{const b=new Body(),t=C('#a8380f'),c=C('#d9e4e2');b.tube([[0,0,0,.02,.02],[.004,0,0,.021,.021],[.02,0,0,.022,.022],[.042,0,0,.0165,.0165],[.06,0,0,.0195,.0195],[.066,0,0,.021,.021]],{seg:14,sub:2,col:p=>p.y<.005?c:t,w:0}).tube([[.0655,0,0,.0212,.0212],[.082,0,0,.0245,.0245],[.083,0,0,.0235,.0235],[.068,0,0,.019,.019]],{seg:14,sub:1,col:c,w:0});return b.build()};
+// seramik kupa (saplı)
+const glass=()=>{const b=new Body(),c=C('#ece6da'),rim=C('#d8d0c0');
+  b.tube([[0,0,0,.028,.028],[.004,0,0,.031,.031],[.078,0,0,.032,.032],[.085,0,0,.0325,.0325],[.085,0,0,.0285,.0285],[.074,0,0,.028,.028]],{seg:14,sub:1,col:p=>p.y>.081?rim:c,w:0});
+  b.add(new T.CylinderGeometry(.0275,.0275,.004,12),0,.076,0,'#3d2415',0);
+  b.add(new T.TorusGeometry(.021,.0045,6,12,Math.PI).rotateZ(-Math.PI/2),.031,.045,0,'#ece6da',0);
+  return b.build()};
 // iki kemikli IK: hedef ve dirsek/diz yönü kişi uzayında; son kemik (el/ayak) q yönelimini alır
 const _i=new T.Matrix4(),_t=V(),_o=V(),_d=V(),_e=V(),_k=V(),_q=new T.Quaternion(),_r=new T.Quaternion();
 function ik(B,a,b,c,L2,rest2,tx,ty,tz,px,py,pz,q){const A=B[a],E=B[b];_i.copy(A.parent.matrixWorld).invert();_t.set(tx,ty,tz).applyMatrix4(_i).sub(A.position);_e.set(px,py,pz).transformDirection(_i);const L1=E.position.length(),D=clamp(_t.length(),Math.abs(L1-L2)+.01,(L1+L2)*.999);_d.copy(_t).normalize();_e.addScaledVector(_d,-_e.dot(_d));if(_e.lengthSq()<1e-6)_e.set(1,0,0).cross(_d);if(_e.lengthSq()<1e-6)_e.set(0,1,0).cross(_d);_e.normalize();

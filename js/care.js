@@ -49,7 +49,7 @@ export class Care{
   tip(id,{touch=false}={}){
     if(/^t(yre|read)/.test(id)){const t=this.tyres[+id.at(-1)];return this.g.cargo?.list?.some(c=>c.id==='sparetyre')?['Kenara çek, stepneyi tak','']:id[1]==='r'||t.leak&&t.p<.4?['Yavaş git, lastiği değiştir','mec']:['Yavaş git, hava bas','st']}
     return{temp:this.coolant<.35?['Kenara çek, soğusun. Su ekle','']:['Biraz yavaşla, soğusun',''],oil:['Yağ al, kaputu açıp ekle','st'],coolant:['Antifriz al, kaputu açıp ekle','st'],washer:['Cam suyu al, kaputu açıp ekle','st'],
-      engine:['Benzinlik kasasında ya da sanayide tamir ettir','st'],bulb:['Benzinlikte ya da sanayide ampulü değiştir','st'],fuel:['Depoyu doldur','st'],battery:['Dururken farları kapat',''],dirt:[touch?'Silecek birazdan siler':'V ile cam suyu sık','']}[id]||['Benzinlikte baktır','st']}
+      engine:['Benzinlik kasasında ya da tamirhanede tamir ettir','st'],bulb:['Benzinlikte ya da tamirhanede ampulü değiştir','st'],fuel:['Depoyu doldur','st'],battery:['Dururken farları kapat',''],dirt:[touch?'Silecek birazdan siler':'V ile cam suyu sık','']}[id]||['Benzinlikte baktır','st']}
   cardFor(k){
     const c=this.g.car,row=(label,v,text=word(v))=>({label,v:clamp(v),text}),card=(title,rows,hint='')=>({title,rows,hint}),fuel=row('Yakıt',c.fuel/c.tank,`${Math.round(c.fuel)} / ${c.tank} litre`);
     const temp=row('Hararet',(this.temp-40)/90,`${Math.round(this.temp)}°C, ${this.hot?'yüksek':this.temp<70?'soğuk':'normal'}`),oil=row('Motor yağı',this.oil),cool=row('Soğutma suyu',this.coolant);

@@ -127,7 +127,7 @@ const atesYak=d=>{const p=L(SOBA[0]+.1,SOBA[1]-.1);yer(d,mk(GM.alev,GM.m,0));con
 const kapak=d=>{const p=d.data.kumes?L(KUMES[0],KUMES[1]+.64):L(KUMES[0]+.52,KUMES[1]+.66);d.kapak.position.set(p.x,d.zemin(p.x,p.z)+.5,p.z)};
 const buzHal=d=>{if(d.akan)d.kaldir(d.akan);d.akan=d.koy(mk(d.data.buz?GM.su:GM.buz,GM.kar,0),C0.x,C0.z,{h:C0.h,kal:1})};
 
-// --- Kadir Amca'nın saplanan arabası ---
+// --- Leo'nın saplanan arabası ---
 const LK=2.1,yolS=d=>(d.g.road.find('N2','K0').i0+348)*DS;
 function kadirAraba(d){const N=d.g.road,s=yolS(d),q=N.pose(s,0,{}),a=N.pose(s,q.hr+2.3,{}),A=d.kA=d.arac({kind:'sedan',x:a.x,z:a.z,h:q.h-.3,renk:'#5f7f9a',kal:1});A.me.rotation.z=-.07;A.s0=s;A.h0=q.h;A.yol=0;return A}
 const kadirSil=d=>{const A=d.kA;if(A){d.aracSil(A);const i=d.araclar.indexOf(A);if(i>=0)d.araclar.splice(i,1);d.kA=null}};
@@ -137,18 +137,18 @@ function ip(d,a,b){const m=d.ip||(d.ip=d.koy(mk(GM.ip),a.x,a.z)),ya=d.zemin(a.x,
 const ipSil=d=>{if(d.ip)d.kaldir(d.ip);d.ip=null;d.bag=0};
 // oyuncunun arabasını Kadir'inkinin önüne çağırır
 const onune=d=>{const N=d.g.road,p=N.pose(N.project(d.kA.x,d.kA.z,d.kA.s0).s+9.5,1.9,{});d.data.d=2;d.hedefle({x:p.x,z:p.z,r:5.5})};
-function bagla(d){const A=d.kA;d.spot({...uc(A,1,LK+.1),y:.5,r:.5,max:3,sure:2,ses:'tock',label:'Halatı bağla (basılı tut)',act:d=>{const g=D_(uc(A,1,LK),uc(d.g.car,-1,2.2));if(g>11){d.g.toast('Halat yetişmiyor. Arabayı biraz daha yanaştır.',3);return bagla(d)}d.bag=Math.max(4.5,g+1.2);d.data.d=4;d.hedefle(null);d.soyle([['Kadir Amca','Bağladık. Ağır ağır öne çek, birden asılma, halat kopar.']])}})}
+function bagla(d){const A=d.kA;d.spot({...uc(A,1,LK+.1),y:.5,r:.5,max:3,sure:2,ses:'tock',label:'Halatı bağla (basılı tut)',act:d=>{const g=D_(uc(A,1,LK),uc(d.g.car,-1,2.2));if(g>11){d.g.toast('Halat yetişmiyor. Arabayı biraz daha yanaştır.',3);return bagla(d)}d.bag=Math.max(4.5,g+1.2);d.data.d=4;d.hedefle(null);d.soyle([['Leo','Bağladık. Ağır ağır öne çek, birden asılma, halat kopar.']])}})}
 // halat gerginken araç römork gibi peşinden gelir, oyuncunun arabasını da yavaşlatır
 // halat en çok bir kez kopar, oyuncu burada takılıp kalmasın
 function cek(d,dt){const c=d.g.car,A=d.kA,r=uc(c,-1,2.2),f=uc(A,1,LK),g=D_(r,f);ip(d,f,r);if(g<=d.bag){d.ger=0;return false}
-  if(!d.kop&&!d.ger&&c.v>3&&A.yol<6){ipSil(d);d.kop=1;d.g.audio.play('clap',.9);d.soyle([['Kadir Amca','Koptu! Dur, düğümleyelim. Geri gel, bu sefer daha yavaş.']]);onune(d);return false}
+  if(!d.kop&&!d.ger&&c.v>3&&A.yol<6){ipSil(d);d.kop=1;d.g.audio.play('clap',.9);d.soyle([['Leo','Koptu! Dur, düğümleyelim. Geri gel, bu sefer daha yavaş.']]);onune(d);return false}
   d.ger=1;const k=(g-d.bag)/g,nx=f.x+(r.x-f.x)*k,nz=f.z+(r.z-f.z)*k,B=uc(A,-1,1.3),h=Math.atan2(nx-B.x,nz-B.z),m=D_({x:nx,z:nz},f);A.yol+=m;A.tasi(nx-Math.sin(h)*LK,nz-Math.cos(h)*LK,h);A.me.rotation.z=-.07*(1-smooth(0,5,A.yol));
   const y=Math.exp(-(A.yol<4?2.6:.9)*dt);c.vx*=y;c.vz*=y;if((d.gt=(d.gt||0)-dt)<0&&m>.002){d.gt=.7;d.g.audio.play('gravel',.5,.7)}
   const q=d.g.road.project(A.x,A.z,A.s0);return A.yol>9&&q.d<2.9||A.yol>32}
 // iterek çıkarma: araç önce sallanır, sonra yola tırmanır; oyuncu arkasından yürür
 function it(d){const N=d.g.road,A=d.kA,x0=A.x,z0=A.z,h0=A.h,e=N.pose(A.s0+11,2.1,{}),w=d.g.walk,s=d.spot({...uc(A,-1,LK+.1),y:.95,r:.75,max:3,sure:10,ses:'gravel',aralik:1.1,label:'Arabayı it (basılı tut)',act:d=>{d.data.d=9}}),f=s.hold;let t=0,laf=0;
   s.hold=dt=>{const k=f(dt);t+=dt;const u=smooth(.38,1,k),b=k<.42?.16*Math.sin(t*4.2)*smooth(0,.1,k):0,a0=uc(A,-1,LK);A.tasi(x0+(e.x-x0)*u+Math.sin(h0)*b,z0+(e.z-z0)*u+Math.cos(h0)*b,h0+wrapPi(e.h+.2*(1-u)-h0)*smooth(0,.5,u));A.me.rotation.z=-.07*(1-u);const a1=uc(A,-1,LK);w.x+=a1.x-a0.x;w.z+=a1.z-a0.z;w.track();const p=uc(A,-1,LK+.1);s.pos.x=p.x;s.pos.z=p.z;
-    if(!laf&&k>.18){laf=1;d.g.audio.play('gravel',.65,1.3,1.35);d.soyle([['Kadir Amca','Patinaj yapıyor! Kar yüzüne geldi değil mi? Az daha dayan!',2.6]])}return k}}
+    if(!laf&&k>.18){laf=1;d.g.audio.play('gravel',.65,1.3,1.35);d.soyle([['Leo','Patinaj yapıyor! Kar yüzüne geldi değil mi? Az daha dayan!',2.6]])}return k}}
 
 // --- tavuklar ---
 let HN=[];
@@ -172,25 +172,25 @@ const A=[
   update(d){const e=alinacak(d),y=e&&(d.g.walk.ground.find(i=>i.id===e[0])?.m.position||d.g.home.w(e[1],0,e[2]));git(d,e?e[0]+y.x:'araba',e?y:uc(d.g.car,-1,3));
     if(!d.data.d&&bagaj(d,'blanket')&&bagaj(d,'subidon')){d.data.d=2;d.soyle([['Dedem','Tamamdır. Ben geçtim yerime, sen de bin.']]);yuru(d,[kapiYani(d)])}
     if(d.data.d&&d.g.walk.mode==='drive'){arabada(d);return true}}},
-{id:'firin',ad:'Ekmek ve simit al',ikon:'🥖',dk:5,to:'bakery',text:d=>d.var('bread')?d.var('simit')?'Parasını öde':'Bir de simit al':'Fırından ekmek al',
-  begin(d){d.soyle([['Dedem','Önce fırına uğra. Bize ekmek, komşumuz Hatice\'ye de simit alalım.'],['Dedem','Eli boş gidilmez.']])},
-  update(d){const w=d.g.wallet,v=d.var('bread')&&d.var('simit');if(w.tl-w.debt<35&&!v){const eksi=w.tl<0;w.tl=w.debt+60;d.soyle([['Dedem',eksi?'Kartın eksideymiş, kapattım. Al şu altmış lirayı da, söyleme annene.':'Paran mı bitti? Al şu altmış lirayı, söyleme annene.']])}return v&&!w.debt}},
+{id:'firin',ad:'Ekmek ve halka çörek al',ikon:'🥖',dk:5,to:'bakery',text:d=>d.var('bread')?d.var('simit')?'Parasını öde':'Bir de halka çörek al':'Fırından ekmek al',
+  begin(d){d.soyle([['Dedem','Önce fırına uğra. Bize ekmek, komşumuz Marta\'ya da halka çörek alalım.'],['Dedem','Eli boş gidilmez.']])},
+  update(d){const w=d.g.wallet,v=d.var('bread')&&d.var('simit');if(w.tl-w.debt<35&&!v){const eksi=w.tl<0;w.tl=w.debt+60;d.soyle([['Dedem',eksi?'Kartın eksideymiş, kapattım. Al şu altmışı da, söyleme annene.':'Paran mı bitti? Al şu altmışı, söyleme annene.']])}return v&&!w.debt}},
 {id:'yol',gizli:1,to:KAPI,text:'Köye doğru sür',
-  begin(d){if(!d.kA)kadirAraba(d);const p=kadirYer(d.kA);d.kisi({...p,h:d.kA.h0+Math.PI,kind:'yasliadam',pose:'wave',ad:'Kadir Amca'});
+  begin(d){if(!d.kA)kadirAraba(d);const p=kadirYer(d.kA);d.kisi({...p,h:d.kA.h0+Math.PI,kind:'yasliadam',pose:'wave',ad:'Leo'});
     d.soyle([['Dedem','Eskiden bu yolu yürürdük. Sabah çıkar, öğlen varırdık.'],['Dedem','Karda acele etme. Köy yerinde duruyor, kaçmıyor.',4]]);
     d.sor('Dedem','E anlat bakalım, şehirde işler nasıl?',['İyi gidiyor dede','Yoruluyorum biraz','Boş ver, sen anlat'],i=>{d.saygi('Dedem',i===2?0:.03);d.soyle([['Dedem',['İyi, iyi. Sen iyi ol yeter bana.','Yorulursun tabii. Bugün telefona bakma, köyün havası iyi gelir.','Ne anlatayım, dizim ağrıyor. Kar daha çok yağacak demek ki.'][i]]])})},
   update:d=>D_(d.kA,d.yon.p)<95||d.vardi()},
-{id:'kurtar',ad:'Kadir Amca\'yı kardan çıkar',ikon:'🛻',dk:8,puan:150,eksik:-50,text:d=>['Arabanın yanında dur','Kadir Amca\'yla konuş','Arabayı önüne çek','Halatı bağla','Ağır ağır çek'][d.data.d]||'Arabayı iterek çıkar',
-  begin(d){sus(d);kadirSil(d);const K=kadirAraba(d),N=d.g.road,p=kadirYer(K),y=N.pose(K.s0-9,1.8,{});d.ip=null;d.bag=d.ger=d.kop=0;d.data.it=0;d.kad=d.kisi({...p,h:K.h0+Math.PI,kind:'yasliadam',pose:'wave',ad:'Kadir Amca'});d.hedefle({x:y.x,z:y.z,r:26});
+{id:'kurtar',ad:'Leo\'yu kardan çıkar',ikon:'🛻',dk:8,puan:150,eksik:-50,text:d=>['Arabanın yanında dur','Leo\'yla konuş','Arabayı önüne çek','Halatı bağla','Ağır ağır çek'][d.data.d]||'Arabayı iterek çıkar',
+  begin(d){sus(d);kadirSil(d);const K=kadirAraba(d),N=d.g.road,p=kadirYer(K),y=N.pose(K.s0-9,1.8,{});d.ip=null;d.bag=d.ger=d.kop=0;d.data.it=0;d.kad=d.kisi({...p,h:K.h0+Math.PI,kind:'yasliadam',pose:'wave',ad:'Leo'});d.hedefle({x:y.x,z:y.z,r:26});
     for(const[e,x,l]of[[1,.95,1.45],[1,-.95,1.5],[-1,-.95,1.3]]){const q=uc(K,e,l);d.koy(mk(GM.yan,GM.kar),q.x+Math.cos(K.h)*x,q.z-Math.sin(K.h)*x,{h:K.h}).scale.set(1,.9,.45)}
-    d.soyle([['Dedem','Dur dur! Şuradaki bizim Kadir değil mi? Kara saplanmış.']])},
+    d.soyle([['Dedem','Dur dur! Şuradaki bizim Leo değil mi? Kara saplanmış.']])},
   update(d,dt){const q=d.data;
-    if(q.d===0&&d.vardi()){q.d=1;d.kad.o.pose='stand';d.soyle([['Kadir Amca','Allah razı olsun! Tavşan çıktı önüme, direksiyonu kırınca buraya oturdum.'],['Dedem','Tavşan mı çıktı, uyudun mu Kadir?'],['Kadir Amca','Uyumadım be! Bagajda halat var.']]);
-      d.sor('Kadir Amca','İtsek mi, halatla mı çeksek?',['Ben iterim','Halatla çekelim'],i=>{if(i){onune(d);d.soyle([['Kadir Amca','O zaman arabanı benimkinin önüne al, arkan bana dönük olsun.']])}else{q.d=5;q.it=1;d.hedefle({...uc(d.kA,-1,3.2),r:1.5,yaya:1});it(d);d.soyle([['Kadir Amca','Ben gaza basayım, sen arkadan yüklen. Botların sağlam mı?']])}})}
+    if(q.d===0&&d.vardi()){q.d=1;d.kad.o.pose='stand';d.soyle([['Leo','Sizi gökten yolladılar! Tavşan çıktı önüme, direksiyonu kırınca buraya oturdum.'],['Dedem','Tavşan mı çıktı, uyudun mu Leo?'],['Leo','Uyumadım be! Bagajda halat var.']]);
+      d.sor('Leo','İtsek mi, halatla mı çeksek?',['Ben iterim','Halatla çekelim'],i=>{if(i){onune(d);d.soyle([['Leo','O zaman arabanı benimkinin önüne al, arkan bana dönük olsun.']])}else{q.d=5;q.it=1;d.hedefle({...uc(d.kA,-1,3.2),r:1.5,yaya:1});it(d);d.soyle([['Leo','Ben gaza basayım, sen arkadan yüklen. Botların sağlam mı?']])}})}
     if(q.d===2&&d.g.car.v<.3&&d.vardi()&&yaya(d)&&Math.cos(d.g.car.h-d.kA.h0)>.5){q.d=3;d.hedefle({...uc(d.kA,1,3.2),r:1.5,yaya:1});bagla(d)}
     if(q.d===4&&d.bag&&cek(d,dt)){ipSil(d);q.d=9}
     if(q.d===9&&!d.konusuyor){q.d=10;q.kadir=1;if(q.it){d.puan(20,'Omuz verdin');d.saygi('Dedem',.05)}else if(!d.kop)d.puan(20,'Halatı koparmadın');
-      d.soyle([['Kadir Amca','Çıktık! Eline sağlık {ad}. Ben bir motoru dinleyeyim, arkanızdan gelirim.'],['Dedem',q.it?'Aferin sana, belini de incitme ama.':'İyi çektin. Ben olsam ben de öyle yapardım.']])}
+      d.soyle([['Leo','Çıktık! Eline sağlık {ad}. Ben bir motoru dinleyeyim, arkanızdan gelirim.'],['Dedem',q.it?'Aferin sana, belini de incitme ama.':'İyi çektin. Ben olsam ben de öyle yapardım.']])}
     return q.d===10&&!d.konusuyor},
   birak:ipSil},
 {id:'su',ad:'Çeşmeden su doldur',ikon:'🚰',dk:5,to:{...C0,r:15,ad:'Köy çeşmesi'},text:d=>!d.data.buz?'Çeşmeye uğra':elde(d)==='bidonD'||d.data.d>1?'Bidonu bagaja koy':'Bidonu çeşmeden doldur',
@@ -222,9 +222,9 @@ const A=[
       else yak(4,'Kütüğü tutuştur (basılı tut)',d=>{d.soyle([['Dedem','Kütük kibritle yanar mı hiç? Çırayı koy altına, çırayı.']]);yak(5,'Çırayı tutuştur (basılı tut)',son(0,'Hah, şimdi oldu.'))})})},
   update:d=>d.data.d===9&&!d.konusuyor},
 {id:'tavuk',ad:'Tavukları kümese sok',ikon:'🐔',dk:5,puan:120,text:d=>d.data.d>5?'Kümesi kapat':elde(d)==='tavuk'?'Tavuğu kümese koy':d.data.yem?'Tavuklara yem serp':`Kaçan tavukları topla (${d.data.tut||0}/3)`,to:{...L(6,6),r:4,yaya:1},
-  begin(d){otur(d);const q=d.data;q.tut=q.tut||0;q.yem=0;d.tvE=elde(d)==='tavuk';if(d.tvE)d.elinden('tavuk');d.tvE=false;tavuklar(d);d.kisi({...L(KUMES[0]-1.6,KUMES[1]+1.5),h:D0.h+.3,kind:'dog',pose:'sit',ad:'Karabaş'});d.g.audio.play('clap',.5);
-    LS(d,KUMES[0],KUMES[1]+.7,{y:.75,r:.7,max:3,label:'Tavuğu kümese koy',on:()=>elde(d)==='tavuk',act:d=>{d.elinden('tavuk');q.tut++;d.g.audio.play('tock',.6);if(q.tut===1)d.soyle([['Dedem (içeriden)','Birini duydum! Karabaş\'a da kız biraz.']])}});
-    d.soyle([['Dedem','O ses ne? Tavuklar! Karabaş yine kümesin kapağını açmış.']]);
+  begin(d){otur(d);const q=d.data;q.tut=q.tut||0;q.yem=0;d.tvE=elde(d)==='tavuk';if(d.tvE)d.elinden('tavuk');d.tvE=false;tavuklar(d);d.kisi({...L(KUMES[0]-1.6,KUMES[1]+1.5),h:D0.h+.3,kind:'dog',pose:'sit',ad:'Rocky'});d.g.audio.play('clap',.5);
+    LS(d,KUMES[0],KUMES[1]+.7,{y:.75,r:.7,max:3,label:'Tavuğu kümese koy',on:()=>elde(d)==='tavuk',act:d=>{d.elinden('tavuk');q.tut++;d.g.audio.play('tock',.6);if(q.tut===1)d.soyle([['Dedem (içeriden)','Birini duydum! Rocky\'ye da kız biraz.']])}});
+    d.soyle([['Dedem','O ses ne? Tavuklar! Rocky yine kümesin kapağını açmış.']]);
     if(!q.tut)d.sor('Dedem','Kovalar mısın, yem mi serpersin?',['Kovalarım','Yem serperim'],i=>{if(!i)return d.soyle([['Dedem','Koş koş, yoruldukları yerde yakalarsın.']]);if(q.tut||elde(d)==='tavuk')return;q.yem=1;d.hedefle({...L(KUMES[0]+1.7,1.4),r:1.6,yaya:1});LS(d,KUMES[0]+1.7,KUMES[1]+.9,{y:.3,r:.8,max:3.2,sure:3,ses:'gravel',aralik:.8,label:'Yem serp (basılı tut)',act:d=>{HN.forEach(h=>{h.yem=1});d.g.toast('Tavuklar yeme koşuyor.',2.5)}})})},
   update(d,dt){tavukGez(d,dt);const q=d.data,e=elde(d)==='tavuk';if(e!==d.tvE&&!q.yem&&!q.d){d.tvE=e;d.hedefle({...(e?L(KUMES[0],KUMES[1]+1.6):L(6,6)),r:e?1.4:4,yaya:1})}
     // elden bırakılan tavuk yeniden kaçar
@@ -241,12 +241,12 @@ const A=[
   update(d){const q=d.data;if(!q.d){const e=elde(d),i=q.suK?'bread':'bidonD';if(e==='bidonD')git(d,e,L(SOBA[0],SOBA[1]+1));else if(e==='bread')git(d,e,L(MASA[0]+.9,MASA[1]));else git(d,i+bagaj(d,i)+'?',neresi(d,i,q.suK?[-.9,-9.2]:[1.6,-6]))
       if(q.suK&&q.ekK){q.d=1;d.atla(20,'Çay demlendi, ekmekler kızardı',()=>{q.cay=1;otur(d);const p=L(MASA[0]+.12,MASA[1]+.12);d.koy(mk(GM.cay),p.x,p.z,{y:.42,h:D0.h});q.d=2;d.hedefle({...L(MASA[0]+.9,MASA[1]),r:1.5,yaya:1});LS(d,MASA[0]+.12,MASA[1]+.12,{y:.48,r:.5,max:2.8,sure:3,label:'Çayını yudumla (basılı tut)',act:hikaye})})}}
     return q.d===9&&!d.konusuyor}},
-{id:'komsu',ad:'Hatice Teyze\'ye simit bırak',ikon:'🥯',dk:5,to:{...L(...TEYZE),r:3,yaya:1},text:d=>elde(d)==='simit'||d.data.d?'Simidi Hatice Teyze\'ye ver':bagaj(d,'simit')?'Bagajdan simidi al':'Simidi al',
-  begin(d){otur(d);d.gitK='';yedek(d,'simit',-.45,-9.8,.95);const p=L(...TEYZE);d.kisi({...p,h:D0.h+Math.PI*.45,kind:'yaslikadin',ad:'Hatice Teyze'});if(d.data.kadir){d.arac({kind:'sedan',...L(-21,35.5),h:D0.h+1.4,renk:'#5f7f9a'});d.kisi({...L(-25.4,32.6),h:D0.h+Math.PI*.5,kind:'yasliadam',ad:'Kadir Amca'})}
-    d.soyle([['Dedem','Simidi soğutmadan Hatice\'ye bırak gel. Yandaki ev.']]);
-    d.spot({...p,y:1.1,r:.7,max:3,label:'Simidi ver',on:()=>elde(d)==='simit',act:(d,s)=>{d.elinden('simit');d.spotSil(s);d.data.d=1;d.saygi('Dedem',.03);d.soyle([['Hatice Teyze','Ay zahmet etmişsiniz! Sen {ad} değil misin? Kocaman olmuşsun.'],...(d.data.kadir?[['Kadir Amca','Arabayı kardan çıkaran da bu işte.']]:[])]);
-      const bal=()=>d.soyle([['Hatice Teyze','Al, bu balı da annene götür. Selam söyle.']],()=>{d.ver('honey');d.data.d=2});
-      d.sor('Hatice Teyze','Çorba koydum, bir tabak içmeden bırakmam.',['İçerim tabii','Dedem bekliyor, yola çıkacağız'],i=>{if(i)return bal();d.saygi('Dedem',.03);d.atla(25,'Sıcak çorba içildi',()=>{d.puan(15,'Hatice Teyze\'nin gönlü oldu');d.soyle([['Hatice Teyze','Afiyet olsun, yanağına renk geldi.']]);bal()})})}})},
+{id:'komsu',ad:'Marta\'ya çörek bırak',ikon:'🥯',dk:5,to:{...L(...TEYZE),r:3,yaya:1},text:d=>elde(d)==='simit'||d.data.d?'Çöreği Marta\'ya ver':bagaj(d,'simit')?'Bagajdan çöreği al':'Çöreği al',
+  begin(d){otur(d);d.gitK='';yedek(d,'simit',-.45,-9.8,.95);const p=L(...TEYZE);d.kisi({...p,h:D0.h+Math.PI*.45,kind:'yaslikadin',ad:'Marta'});if(d.data.kadir){d.arac({kind:'sedan',...L(-21,35.5),h:D0.h+1.4,renk:'#5f7f9a'});d.kisi({...L(-25.4,32.6),h:D0.h+Math.PI*.5,kind:'yasliadam',ad:'Leo'})}
+    d.soyle([['Dedem','Çöreği soğutmadan Marta\'ya bırak gel. Yandaki ev.']]);
+    d.spot({...p,y:1.1,r:.7,max:3,label:'Çöreği ver',on:()=>elde(d)==='simit',act:(d,s)=>{d.elinden('simit');d.spotSil(s);d.data.d=1;d.saygi('Dedem',.03);d.soyle([['Marta','Ay zahmet etmişsiniz! Sen {ad} değil misin? Kocaman olmuşsun.'],...(d.data.kadir?[['Leo','Arabayı kardan çıkaran da bu işte.']]:[])]);
+      const bal=()=>d.soyle([['Marta','Al, bu balı da annene götür. Selam söyle.']],()=>{d.ver('honey');d.data.d=2});
+      d.sor('Marta','Çorba koydum, bir tabak içmeden bırakmam.',['İçerim tabii','Dedem bekliyor, yola çıkacağız'],i=>{if(i)return bal();d.saygi('Dedem',.03);d.atla(25,'Sıcak çorba içildi',()=>{d.puan(15,'Marta\'nın gönlü oldu');d.soyle([['Marta','Afiyet olsun, yanağına renk geldi.']]);bal()})})}})},
   update(d){const e=elde(d)==='simit'||d.data.d>0;git(d,e+'',e?L(TEYZE[0]+1.2,TEYZE[1]+.8):neresi(d,'simit',[-.45,-9.2]));return d.data.d>1&&!d.konusuyor}},
 {id:'don',ad:'Dedeyi eve getir',ikon:'🏡',puan:120,text:d=>d.data.yan?'Dedeyi eve götür':elde(d)==='honey'?'Balı bagaja koy':'Dedeyle arabaya bin',
   begin(d){d.data.cay=0;if(d.data.yan)return d.hedefle('ev');const c=d.g.car;d.hedefle({x:c.x,z:c.z,r:4,yaya:1});dede(d,L(0,13),D0.h);yuru(d,[L(0,17),kapiYani(d)]);d.soyle([['Dedem','Sobayı kıstım, kapıyı çektim. Hava kararmadan çıkalım.']])},
@@ -256,16 +256,16 @@ const A=[
 
 // sobanın başında eski bir hikâye
 function hikaye(d){d.data.d=3;d.sor('Dedem','Oh, mis. Ne anlatayım sana?',['Babaannemle nasıl tanıştınız?','Eskiden kış nasıl geçerdi?','Babam küçükken nasıldı?'],i=>{
-  const H=[['Bu köyde bir düğün vardı. Davulcunun yanındayım, on dokuz yaşındayım.','Babaannen halayın başında. Baktım, bir daha bakamadım. Utandım.','Ertesi gün çeşmeye indim. Üç testi doldurdum, üçünü de döktüm, gelir diye.','Dördüncüde geldi. "Suyu bitirdin" dedi bana.'],
-    ['Bir sene kar dama kadar çıktı. Kapıyı açtık, önümüz bembeyaz duvar.','Babam pencereden çıktı, komşuya kadar tünel kazdı. Dört gün öyle gidip geldik.','Ekmek bitti, Kadir\'in babası un gönderdi. Biz de onlara odun.','Kimse aç kalmadı. Ama o tünelde ne çok kaydık, bir bilsen.'],
-    ['Baban mı? Yaramazdı. Şu damdan kızakla kaymaya kalktı bir gün.','Kızak gitti, bu bacaya asılı kaldı. "Baba, ben burada iyiyim" diyor.','Kadir\'le merdiven bulana kadar yarım saat bekledi. Yüzü gözü is olmuş.','Sana araba dersi veren adam bu işte. Benden duymuş olma.']][i];
-  const[s,o,c]=[['Ne cevap vermişimdir, bil bakalım?',['"Kusura bakma" demişsindir','Hiçbir şey diyememişsindir'],['Yok canım! "Al benimkini, beraber içelim" dedim. Kırk yedi sene içtik.','Nereden bildin? Testiyi eline tutuşturup kaçtım. O testi hâlâ dolapta.']],['Sen olsan ne yapardın?',['Tünele yardım ederdim','Sobanın başından kalkmazdım'],['Edersin, bugün gördüm. O yolu tek başına açtın.','Doğru söyledin. Ben de aynısını yapmıştım, babam kızdıydı.']],['Bunu babana söyler misin?',['Söylemem, aramızda','İlk fırsatta söylerim'],['Aferin, sır tutan gibisi yok.','Eyvah! Akşam sofrada belli etme bari.']]][i];
+  const H=[['Bu köyde bir düğün vardı. Çalgıcıların yanındayım, on dokuz yaşındayım.','Babaannen herkesin ortasında dans ediyor. Baktım, bir daha bakamadım. Utandım.','Ertesi gün çeşmeye indim. Üç testi doldurdum, üçünü de döktüm, gelir diye.','Dördüncüde geldi. "Suyu bitirdin" dedi bana.'],
+    ['Bir sene kar dama kadar çıktı. Kapıyı açtık, önümüz bembeyaz duvar.','Babam pencereden çıktı, komşuya kadar tünel kazdı. Dört gün öyle gidip geldik.','Ekmek bitti, Leo\'nun babası un gönderdi. Biz de onlara odun.','Kimse aç kalmadı. Ama o tünelde ne çok kaydık, bir bilsen.'],
+    ['Baban mı? Yaramazdı. Şu damdan kızakla kaymaya kalktı bir gün.','Kızak gitti, bu bacaya asılı kaldı. "Baba, ben burada iyiyim" diyor.','Leo\'yla merdiven bulana kadar yarım saat bekledi. Yüzü gözü is olmuş.','Sana araba dersi veren adam bu işte. Benden duymuş olma.']][i];
+  const[s,o,c]=[['Ne cevap vermişimdir, bil bakalım?',['"Kusura bakma" demişsindir','Hiçbir şey diyememişsindir'],['Yok canım! "Al benimkini, beraber içelim" dedim. Kırk yedi sene içtik.','Nereden bildin? Testiyi eline tutuşturup kaçtım. O testi hâlâ dolapta.']],['Sen olsan ne yapardın?',['Tünele yardım ederdim','Sobanın başından kalkmazdım'],['Edersin, bugün gördüm. O yolu tek başına açtın.','Doğru söyledin. Ben de aynısını yapmıştım, babam da kızmıştı.']],['Bunu babana söyler misin?',['Söylemem, aramızda','İlk fırsatta söylerim'],['Aferin, sır tutan gibisi yok.','Eyvah! Akşam sofrada belli etme bari.']]][i];
   d.data.hik=i;d.soyle(H.map(t=>['Dedem',t]));d.sor('Dedem',s,o,j=>{d.saygi('Dedem',.04);d.soyle([['Dedem',c[j]]],()=>{d.data.d=9})})})}
 
 export default {id:'dede',ad:'Dede ile köye git',kisa:'Dedem köydeki evi özlemiş. Yol karlı, soba soğuk.',saat:9,hava:'snow',
   basla(d){M_();HN=[];d.ded=d.dyol=d.kA=d.akan=d.ip=null;d.site({...D0,build:ev});d.site({...C0,build:cesme});hal(d);if(d.data.yan)d.yolcu('dede')},
   // yarım kalan günde dede köyde bırakılmaz
   yarim(d,i){sus(d);kar(d,1);if(d.ded)d.kisiSil(d.ded);d.ded=d.dyol=null;if(i>0&&!d.data.yan){d.data.yan=1;d.yolcu('dede');d.soyle([['Dedem','Kalanı başka güne kalsın. Ben arabaya geçtim, gel hadi.']])}},
-  kapanis(d,gec){if(gec>0||!d.liste.some(l=>l.id==='don'&&l.ok))return null;const l=[['Annem','Hoş geldiniz! Dedenin yüzü gülüyor, ne yaptınız siz?']];if(d.var('honey'))l.push(['Annem','Hatice Teyze bal mı göndermiş? Ah canım benim.']);l.push(['Dedem',d.data.soz?'{ad} söz verdi, baharda kiraz dikeceğiz.':'Sobayı yaktık, çay içtik. Daha ne olsun.']);if(d.data.hik===2)l.push(['Babam','Baca hikâyesini mi anlattı yine? Baba, kaç kere söyledim!']);return l},
+  kapanis(d,gec){if(gec>0||!d.liste.some(l=>l.id==='don'&&l.ok))return null;const l=[['Annem','Hoş geldiniz! Dedenin yüzü gülüyor, ne yaptınız siz?']];if(d.var('honey'))l.push(['Annem','Marta bal mı göndermiş? Ah canım benim.']);l.push(['Dedem',d.data.soz?'{ad} söz verdi, baharda kiraz dikeceğiz.':'Sobayı yaktık, çay içtik. Daha ne olsun.']);if(d.data.hik===2)l.push(['Babam','Baca hikâyesini mi anlattı yine? Baba, kaç kere söyledim!']);return l},
   // ad: adım bitince ya da hiç başlamadan listede görünen kısa hali
   adimlar:A.map(a=>({...a,text:d=>a.ad&&(d.bt||d.adim?.id!==a.id)?a.ad:typeof a.text==='function'?a.text(d):a.text,begin(d){d.bt=0;a.begin(d)},update(d,dt){tik(d);return d.bt=a.update(d,dt)}}))};
