@@ -47,6 +47,7 @@ export class Walk{
   put(id,x,y,z,ry){const m=itemMesh(id),q=this.g.road.project(x,z,this.s||this.g.car.s),gy=groundY(this.g.road,x,z,q);m.position.set(x,Math.max(gy,y),z);m.rotation.y=ry;this.g.scene.add(m);this.ground.push({id,m,gy,vy:0})}
   // --- iniş, biniş ---
   exit(camMode=0){const g=this.g;if(this.active||g.car.v>=.6||g.gun?.pilot)return false;this.camMode=camMode;this.mode='exit';this.t=0;this.in=camMode===2?.3:INTO;this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);this.door=this.shut=false;this.cock=camMode===2;document.documentElement.classList.remove('yolcu');touch.walk=true;touch.steer=0;this.lock();g.hud?.walk?.(true);return true}
+  kapida(){const p=this.g.carG.worldToLocal(V(this.x,this.y,this.z));return p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9} // sürücü kapısının yanında mı
   enter(){const g=this.g;if(this.mode!=='out')return false;if(this._h){g.toast?.('Önce elindekini bagaja koy ya da yere bırak (G).',3);return false}this.mode='enter';this.t=0;this.in=.5;this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);this.door=this.shut=this.cock=false;document.documentElement.classList.remove('yolcu');this.focusOff();this.unlock();return true}
   // arkadaşının arabasında yolcu (oda.js): yaw arabaya göredir
   otur(K){const g=this.g;touch.walk=true;touch.steer=0;Object.assign(this,{mode:'yolcu',koltuk:K,t:0,yaw:0,pitch:-.05,press:false,hit:false,cock:true,air:false});this.p0.copy(g.cam.position);this.r0.copy(g.cam.quaternion);document.documentElement.classList.add('yolcu');this.focusOff();g.rig.setCockpit(true);g.rig.wheel.visible=false}
@@ -109,7 +110,7 @@ export class Walk{
   // --- etkileşim ---
   focusOff(){this.focus=null;this.lab=null;this.g.hud?.focus?.(null,0)}
   gather(){const g=this.g,l=[];for(const o of[g.rig,g.stops,g.needs,g.cargo,g.home,g.gun]){const s=o?.spots?.();if(s)l.push(...s)}
-    const w=g.carG.localToWorld(V(.84,1.12,-.1));l.push({id:'enter',pos:w,r:.3,max:2.3,label:'Arabaya bin',key:'F',act:()=>this.enter()});
+    const w=g.carG.localToWorld(V(.84,1.12,-.1));if(this.kapida())l.push({id:'enter',pos:w,r:.3,max:2.3,label:'Arabaya bin',key:'F',act:()=>this.enter()});
     l.push(...g.oda?.kapilar()||[],...g.oda?.bir.spots()||[]);
     // kurulu kamp sandalyesi: oturak -> otur, sırtlık -> katla ve al
     if(this.chair&&!this.chair.folding&&this.chair.openT>.85&&!this.masa){const ch=this.chair,sn=Math.sin(ch.ry),cs=Math.cos(ch.ry);
@@ -129,7 +130,7 @@ export class Walk{
   key(c){if(this.mode==='drive')return c==='KeyF'&&this.g.car.v<.6?this.g.oda?.bindi?(this.g.oda.direksiyon(),true):this.exit(this.g.camMode??window.G?.mode??0):false;
     if(this.mode==='yolcu'&&c==='KeyF'){this.g.oda.in_();return true}
     if(this.mode==='out'&&this.masa&&/^(Space|KeyF|Key[WASD]|Arrow)/.test(c)){this.kalkMasadan();return true}
-    if(this.mode==='out'){if(c==='KeyE'||c==='KeyF'&&this.focus?.id.startsWith('yan'))this.hit=true;else if(c==='Space')this.hop=true;else if(c==='KeyG'){if(this._h)this.drop();else if(this.focus?.id==='chair_sit'||this.focus?.id==='chair_fold')this.foldChair()}else if(c==='KeyF'){const p=this.g.carG.worldToLocal(V(this.x,this.y,this.z));const U=k=>Math.hypot(k.pos.x-this.x,k.pos.z-this.z),yan=(this.g.oda?.kapilar()||[]).sort((a,b)=>U(a)-U(b))[0];if(p.x>.5&&p.x<2.6&&Math.abs(p.z)<1.9)this.enter();else if(yan&&U(yan)<1.8)yan.act();else this.g.toast?.('Binmek için sürücü kapısına git.',2)}}
+    if(this.mode==='out'){if(c==='KeyE'||c==='KeyF'&&this.focus?.id.startsWith('yan'))this.hit=true;else if(c==='Space')this.hop=true;else if(c==='KeyG'){if(this._h)this.drop();else if(this.focus?.id==='chair_sit'||this.focus?.id==='chair_fold')this.foldChair()}else if(c==='KeyF'){const U=k=>Math.hypot(k.pos.x-this.x,k.pos.z-this.z),yan=(this.g.oda?.kapilar()||[]).sort((a,b)=>U(a)-U(b))[0];if(this.kapida())this.enter();else if(yan&&U(yan)<1.8)yan.act();else this.g.toast?.('Binmek için sürücü kapısına git.',2)}}
     return/^(Key[QEFGCHBWASD]|Arrow|Space|Shift)/.test(c)}
   update(dt){const g=this.g;for(const i of this.ground){const p=i.m.position;if(p.y>i.gy){i.vy-=9.8*dt;p.y=Math.max(i.gy,p.y+i.vy*dt)}}
     if(this.chair&&dt>0){const ch=this.chair;if(ch.folding){ch.openT=Math.max(0,ch.openT-dt*2.8);ch.cm.setOpen(ch.openT);if(ch.openT<=.02){if(!this._h&&this.mode==='out'?this.give('chair'):this.g.cargo?.put('chair',null,1))this.removeChair();else ch.folding=false}}else if(ch.openT<1){ch.openT=Math.min(1,ch.openT+dt*2.3);ch.cm.setOpen(ch.openT)}}

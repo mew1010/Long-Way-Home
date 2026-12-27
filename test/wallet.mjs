@@ -5,7 +5,7 @@ import {townOk,biomes,ILLER} from '../js/memleket.js';
 import {Quests} from '../js/quests.js';
 let said=0;const g={toast(){},quests:{say(){said++}}},w=new Wallet(g);
 assert.equal(w.tl,START);assert(!w.can(START+1)&&w.can(START));w.pay(START);w.pay(FINE);assert.equal(w.tl,-FINE);
-w.update(1);assert.equal(w.tl,1500-FINE);assert.equal(said,1);w.update(1);assert.equal(said,1,'baba peş peşe para yollamaz');
+w.update(1);assert.equal(w.tl,1500,'eksi hesap kapanır, para kilidi kalmaz');assert.equal(said,1);w.update(1);assert.equal(said,1,'baba peş peşe para yollamaz');
 const x=new Wallet(g);x.load(JSON.parse(JSON.stringify(w.save())));assert.equal(x.tl,w.tl);
 assert.equal(townOk('  ığdır '),'Iğdır');assert.equal(townOk('istanbul'),'İstanbul');assert.equal(townOk('<b>123'),'B');assert.equal(townOk(' 1 '),'');
 assert.equal(ILLER.length,81);assert(ILLER.every(biomes));assert.equal(biomes('Ürgüp'),null);

@@ -16,10 +16,10 @@ const bidon=g=>{g.box(0,0,0,.2,.3,.15,'#e8e6dc');g.box(0,.3,0,.2,.05,.15,'#e8e6d
 const tavuk=(g,c='#a3552b',k='#5d2f1c')=>{g.blob(0,.23,0,.1,.1,.15,c,2,.06);g.blob(0,.27,-.13,.05,.09,.07,k,1,.1);g.blob(0,.31,.1,.055,.09,.06,c,1,.05);g.blob(0,.41,.13,.042,.045,.045,c,1,.04);g.box(0,.445,.13,.012,.035,.06,'#c8281f');g.box(0,.37,.165,.016,.03,.014,'#c8281f');g.box(0,.405,.185,.018,.016,.035,'#e0a02c');for(const s of[1,-1]){g.blob(s*.09,.24,-.01,.025,.07,.11,k,1,.08);g.box(s*.038,.425,.155,.008,.012,.012,'#141210');g.box(s*.045,0,.01,.012,.15,.012,'#d9962c');g.box(s*.045,0,.03,.045,.012,.07,'#d9962c')}};
 const kurek=g=>{g.limb(V(0,.05,-.2),V(0,.13,.6),.016,.016,8,'#a67a50');g.box(0,.115,.61,.13,.03,.03,'#8a6241');g.box(0,.015,-.38,.36,.02,.34,'#b9bec4');for(const s of[1,-1])g.box(s*.18,.015,-.38,.015,.05,.34,'#9aa0a6');g.box(0,.015,-.21,.36,.07,.015,'#9aa0a6')};
 Object.assign(ITEMS,{
-  bidon:{name:'Boş bidon',acc:'Bidonu',size:[.23,.4,.17],kg:.6,f:bidon},
   bidonD:{name:'Dolu bidon',acc:'Su bidonunu',size:[.23,.4,.17],kg:10,f:bidon},
   kurek:{name:'Kar küreği',acc:'Küreği',size:[.4,.17,1.24],kg:2,f:kurek},
-  tavuk:{name:'Tavuk',acc:'Tavuğu',size:[.24,.48,.42],kg:2,soft:1,f:g=>tavuk(g)}});
+  tavuk:{name:'Tavuk',acc:'Tavuğu',size:[.24,.48,.42],kg:2,soft:1,f:g=>tavuk(g)},
+  subidon:{name:'Boş bidon',acc:'Bidonu',size:[.23,.4,.17],kg:.6,f:bidon}}); // 'bidon' cargo.js'teki benzin bidonudur, ezilmez; yeni eşya sona eklenir (sıra ağ dizini)
 
 // --- geometriler bir kez kurulur ---
 let GM;const M_=()=>{if(GM)return GM;const m=mat({snow:0,det:'stat'}),kar=mat({snow:0}),g=f=>{const q=new Geo();f(q);return q};
@@ -162,16 +162,19 @@ function tavukGez(d,dt){const p=d.g.walk,dx=p.x-D0.x,dz=p.z-D0.z,s=Math.sin(D0.h
     h.a+=clamp(wrapPi(a-h.a),-7*dt,7*dt);h.lx+=Math.sin(h.a)*hz*dt;h.lz+=Math.cos(h.a)*hz*dt;h.ph+=hz*dt*9;const q=L(h.lx,h.lz),y=d.zemin(q.x,q.z);h.m.position.set(q.x,y+Math.abs(Math.sin(h.ph))*.03*Math.min(1,hz),q.z);h.m.rotation.set(hz?0:.35*smooth(.3,.9,Math.sin(d.time*2+h.ph)),D0.h+h.a,0,'YXZ');h.s.pos.set(q.x,y+.3,q.z)}}
 
 // --- adımlar. d.data.d adım içi evre sayacı ---
+const ESYA=[['blanket',1.25,-4.9],['subidon',1.85,-4.9]]; // bahçe kapısından görünsün, duvar örtmesin
+const alinacak=d=>!ESYA.some(([i])=>i===elde(d))&&ESYA.find(([i])=>!bagaj(d,i));
 const A=[
-{id:'yukle',ad:'Eşyayı bagaja koy',ikon:'🧳',dk:5,text:d=>d.data.d>1?'Dedeyle arabaya bin':'Eşyayı bagaja koy',
-  begin(d){const w=(x,z)=>d.g.home.w(x,0,z),p=w(2.6,-6.9),u=w(0,-8.9);dede(d,p,Math.atan2(u.x-p.x,u.z-p.z));d.hedefle({x:d.g.car.x,z:d.g.car.z,r:4,yaya:1,gizli:1});
-    [['blanket',3.5,-6.6],['bidon',3.6,-7.3]].forEach(([id,x,z])=>{if(nerede(d,id))return;const p=w(x,z);alSpot(d,id,p,d.esyaKoy(id,p.x,p.z,{h:x}),{y:.2,r:.4})});
+{id:'yukle',ad:'Eşyayı bagaja koy',ikon:'🧳',dk:5,text:d=>d.data.d>1?'Dedeyle arabaya bin':({subidon:'Bidonu al',blanket:'Battaniyeyi al'})[alinacak(d)?.[0]]||'Eşyayı bagaja koy',
+  begin(d){const w=(x,z)=>d.g.home.w(x,0,z),p=w(2.6,-6.9),u=w(0,-8.9);dede(d,p,Math.atan2(u.x-p.x,u.z-p.z));d.gitK='';
+    ESYA.forEach(([id,x,z])=>{if(nerede(d,id))return;const p=w(x,z);alSpot(d,id,p,d.esyaKoy(id,p.x,p.z,{h:x}),{y:.2,r:.4})});
     d.soyle([['Dedem','Günaydın {ad}. Battaniyeyle bidonu bagaja atıver, gidelim.'],['Dedem','Köyde sular donmuştur. Bidonu çeşmeden doldururuz.']])},
-  update(d){if(!d.data.d&&bagaj(d,'blanket')&&bagaj(d,'bidon')){d.data.d=2;d.soyle([['Dedem','Tamamdır. Ben geçtim yerime, sen de bin.']]);yuru(d,[kapiYani(d)])}
+  update(d){const e=alinacak(d),y=e&&(d.g.walk.ground.find(i=>i.id===e[0])?.m.position||d.g.home.w(e[1],0,e[2]));git(d,e?e[0]+y.x:'araba',e?y:uc(d.g.car,-1,3));
+    if(!d.data.d&&bagaj(d,'blanket')&&bagaj(d,'subidon')){d.data.d=2;d.soyle([['Dedem','Tamamdır. Ben geçtim yerime, sen de bin.']]);yuru(d,[kapiYani(d)])}
     if(d.data.d&&d.g.walk.mode==='drive'){arabada(d);return true}}},
 {id:'firin',ad:'Ekmek ve simit al',ikon:'🥖',dk:5,to:'bakery',text:d=>d.var('bread')?d.var('simit')?'Parasını öde':'Bir de simit al':'Fırından ekmek al',
   begin(d){d.soyle([['Dedem','Önce fırına uğra. Bize ekmek, komşumuz Hatice\'ye de simit alalım.'],['Dedem','Eli boş gidilmez.']])},
-  update(d){const w=d.g.wallet,v=d.var('bread')&&d.var('simit');if(w.tl-w.debt<35&&!d.data.borc&&!v){d.data.borc=1;w.tl+=60;d.soyle([['Dedem','Paran mı bitti? Al şu altmış lirayı, söyleme annene.']])}return v&&!w.debt}},
+  update(d){const w=d.g.wallet,v=d.var('bread')&&d.var('simit');if(w.tl-w.debt<35&&!v){const eksi=w.tl<0;w.tl=w.debt+60;d.soyle([['Dedem',eksi?'Kartın eksideymiş, kapattım. Al şu altmış lirayı da, söyleme annene.':'Paran mı bitti? Al şu altmış lirayı, söyleme annene.']])}return v&&!w.debt}},
 {id:'yol',gizli:1,to:KAPI,text:'Köye doğru sür',
   begin(d){if(!d.kA)kadirAraba(d);const p=kadirYer(d.kA);d.kisi({...p,h:d.kA.h0+Math.PI,kind:'yasliadam',pose:'wave',ad:'Kadir Amca'});
     d.soyle([['Dedem','Eskiden bu yolu yürürdük. Sabah çıkar, öğlen varırdık.'],['Dedem','Karda acele etme. Köy yerinde duruyor, kaçmıyor.',4]]);
@@ -191,8 +194,8 @@ const A=[
     return q.d===10&&!d.konusuyor},
   birak:ipSil},
 {id:'su',ad:'Çeşmeden su doldur',ikon:'🚰',dk:5,to:{...C0,r:15,ad:'Köy çeşmesi'},text:d=>!d.data.buz?'Çeşmeye uğra':elde(d)==='bidonD'||d.data.d>1?'Bidonu bagaja koy':'Bidonu çeşmeden doldur',
-  begin(d){const dolu=nerede(d,'bidonD');if(!nerede(d,'bidon')&&!dolu){const p=LC(1.2,1.6);alSpot(d,'bidon',p,d.esyaKoy('bidon',p.x,p.z),{y:.2})}
-    const p=LC(0,.45),dol=()=>dolu||d.spot({...p,y:.9,r:.5,max:2.6,sure:6,ses:'pour',aralik:1.6,label:'Bidonu doldur (basılı tut)',on:()=>elde(d)==='bidon',act:d=>{d.elinden('bidon');d.ver('bidonD');d.data.d=2;d.soyle([['Dedem','Buz gibi! Dişin sızlar içince. Haydi, bagaja koy.']])}});
+  begin(d){const dolu=nerede(d,'bidonD');if(!nerede(d,'subidon')&&!dolu){const p=LC(1.2,1.6);alSpot(d,'subidon',p,d.esyaKoy('subidon',p.x,p.z),{y:.2})}
+    const p=LC(0,.45),dol=()=>dolu||d.spot({...p,y:.9,r:.5,max:2.6,sure:6,ses:'pour',aralik:1.6,label:'Bidonu doldur (basılı tut)',on:()=>elde(d)==='subidon',act:d=>{d.elinden('subidon');d.ver('bidonD');d.data.d=2;d.soyle([['Dedem','Buz gibi! Dişin sızlar içince. Haydi, bagaja koy.']])}});
     if(d.data.buz)dol();else d.spot({...p,y:1,r:.45,max:2.6,sure:3.5,ses:'glass',aralik:.8,label:'Buzu kır (basılı tut)',act:d=>{d.data.buz=1;buzHal(d);d.g.audio.play('glass',1);d.puan(15,'Çeşmenin buzunu kırdın');d.soyle([['Dedem','Hah, akıyor! Bidonu getir, dolduralım.']]);dol()}})},
   update(d){if(!d.data.d&&d.vardi()){d.data.d=1;if(!d.data.buz)d.soyle([['Dedem','Gördün mü, çeşme de donmuş. Ucuna vur, buz kırılsın.']])}if(d.kA&&D_(d.kA,d.yon.p)>140)kadirSil(d);return bagaj(d,'bidonD')}},
 {id:'kure',ad:'Evin yolunu küre',ikon:'❄️',dk:10,puan:120,to:KAPI,text:d=>!d.data.d?'Dedenin evine var':elde(d)==='kurek'?`Yolun karını küre (${d.data.kure||0}/5)`:'Küreği al',
