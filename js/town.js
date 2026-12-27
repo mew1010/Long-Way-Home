@@ -106,7 +106,7 @@ let tm,ttex;export const tabMat=()=>{if(tm&&tm.userData._lite===FX.lite)return t
   ttex=new T.CanvasTexture(c);ttex.flipY=false;ttex.colorSpace=T.SRGBColorSpace;ttex.anisotropy=8}return tm=mat({ex:false,snow:0,map:ttex,emissive:'#ffffff',emissiveMap:ttex,emissiveIntensity:.22})};
 export function tab(G,s,x,y,z,ry){const C=Math.cos(ry),S=Math.sin(ry),a=ry+(s.ry||0),i=s.i,uv=i==='fiyat'?[0,.7,.25,1]:(i=>[i%2/2,(i>>1)*.05,i%2/2+.5,((i>>1)+1)*.05])(i<0?28+i:i%26);G.card(V(x+C*s.x+S*s.z,y+s.y,z-S*s.x+C*s.z),V(Math.cos(a)*s.w/2,0,-Math.sin(a)*s.w/2),V(0,s.h/2,0),V(Math.sin(a),0,Math.cos(a)),'#ffffff',uv)}
 // --- benzinlik: yol +x tarafında, z yol boyunca; pompalar x=0, market x=-14.5 ---
-export const stationSigns=[{x:-10.72,y:3.45,z:0,w:5,h:.62,ry:PI/2,i:-2},{x:5.1,y:4.92,z:-8,w:3.6,h:.45,ry:PI/2,i:-1},{x:0,y:4.92,z:-13.1,w:3.6,h:.45,ry:PI,i:-1},{x:0,y:4.92,z:13.1,w:3.6,h:.45,i:-1},{x:8.4,y:5,z:-38.2,w:3.04,h:4.56,ry:PI,i:'fiyat'},{x:8.4,y:5,z:-37.8,w:3.04,h:4.56,i:'fiyat'}];
+export const stationSigns=[{x:-10.72,y:3.45,z:0,w:5,h:.62,ry:PI/2,i:-2},{x:5.1,y:4.92,z:-8,w:3.6,h:.45,ry:PI/2,i:-1},{x:0,y:4.92,z:-13.1,w:3.6,h:.45,ry:PI,i:-1},{x:0,y:4.92,z:13.1,w:3.6,h:.45,i:-1},{x:6.4,y:5,z:-26.2,w:3.04,h:4.56,ry:PI,i:'fiyat'},{x:6.4,y:5,z:-25.8,w:3.04,h:4.56,i:'fiyat'}];
 export function station(g){const R='#a8322a',WH='#c9c7bf',r=rng(77);
   slab(g,-5,5,4.6,5.25,-13,13,WH);slab(g,-5.07,5.07,4.72,5.12,-13.07,13.07,R);for(let x=-4;x<=4;x+=2)slab(g,x-.02,x+.02,4.57,4.6,-13,13,'#8e8f8c');for(const x of[-2.5,2.5])for(let z=-11;z<=11;z+=4.4){slab(g,x-.5,x+.5,4.55,4.6,z-.5,z+.5,'#8b9299');slab(g,x-.42,x+.42,4.53,4.56,z-.42,z+.42,'#fff3d8',7)}
   for(const z of[-8,0,8]){g.box(0,0,z,1.3,.16,4.4,'#a8a59c');for(const e of[-1,1])g.box(0,0,z+e*2.12,1.32,.165,.18,'#c9a53a');g.box(0,.16,z-1.7,.42,4.45,.42,'#c4c2ba');g.box(0,.16,z-1.7,.46,1,.46,R);
@@ -117,8 +117,8 @@ export function station(g){const R='#a8322a',WH='#c9c7bf',r=rng(77);
   slab(g,-10.95,-9.65,2.92,3.02,-11,11,'#8f918d');
   g.box(-10.4,.0,-7.3,.7,1.15,1.1,'#c5c8c6');g.box(-10.04,.12,-7.3,.03,.9,.95,'#53697a');g.box(-10.4,1.15,-7.3,.72,.25,1.12,'#3c5a80');for(let i=0;i<4;i++){g.cyl(-10.5+(i>1?.36:0),.02,7.1+(i%2)*.4,.15,.15,.62,8,'#5c7f92');g.cyl(-10.5+(i>1?.36:0),.64,7.1+(i%2)*.4,.05,.05,.08,6,'#5c7f92')}
   for(const z of[1.6,-1.6]){g.cyl(-10.5,.02,z,.2,.24,.75,10,'#4b5052');g.cyl(-10.5,.77,z,.26,.2,.12,10,'#2c2f31')}ac(g,-15,2.2,11.02);
-  // totem ayağı
-  slab(g,6.6,10.2,-1,.35,-38.6,-37.4,'#8f8b82');slab(g,6.75,10.05,2.6,7.4,-38.17,-37.83,R);for(const x of[7.3,9.5])slab(g,x-.13,x+.13,.3,2.7,-38.1,-37.9,'#7d8285');}
+  // totem ayağı: yol kıvrıldığında şeride taşmasın diye pompalara yakın
+  slab(g,4.6,8.2,-1,.35,-26.6,-25.4,'#8f8b82');slab(g,4.75,8.05,2.6,7.4,-26.17,-25.83,R);for(const x of[5.3,7.5])slab(g,x-.13,x+.13,.3,2.7,-26.1,-25.9,'#7d8285');}
 // --- sokak eşyası (ön yüz yola, y=0 kaldırım üstü) ---
 export function bench(g){for(const x of[-.7,.7]){slab(g,x-.03,x+.03,0,.42,-.2,.22,IRON);slab(g,x-.03,x+.03,.42,.85,-.24,-.18,IRON)}for(const z of[-.14,0,.14])slab(g,-.85,.85,.42,.46,z-.055,z+.055,'#7a5b3e');for(const y of[.56,.7])slab(g,-.85,.85,y,y+.1,-.19,-.15,'#7a5b3e')}
 export function bin(g){g.cyl(0,.12,0,.17,.2,.6,10,'#4a5550');g.cyl(0,.72,0,.23,.21,.06,10,'#2c3230');g.box(0,0,0,.07,.2,.07,IRON)}

@@ -272,7 +272,7 @@ export class World{
   stations(c,S,LN,r,i0,i1,o,pt){const road=this.road;for(const st of road.stops){const s=(st.s0+st.s1)/2;if(s>=i0*DS&&s<i1*DS)buildStop(this,c,S,LN,st,o)}
     for(const st of road.stations){const s=st.s0+64;if(s<i0*DS||s>=i1*DS)continue;const p=road.pts[Math.round(s/DS)],w=road.pose(s,p.hr+10.5,{});st.pos={x:w.x,z:w.z,h:w.h,y:w.y};buildAir(this,c,S,LN,st,o,w);
       S.at(w.x-o.x,w.y,w.z-o.z,w.h);S.box(-14.7,-2.5,0,9.9,2.54,24,'#a9a294');{const G=S.m;c.gl=c.gl||new Geo();c.gl.m=G;M.station(S,c.gl);for(const g of M.stationSigns)M.tab(c.tab,g,w.x-o.x,w.y,w.z-o.z,w.h)}S.m=null;
-      const wl=(x,z)=>({x:w.x+Math.cos(w.h)*x+Math.sin(w.h)*z,z:w.z-Math.sin(w.h)*x+Math.cos(w.h)*z});for(const z of[-8,0,8])c.col.push({...wl(0,z),h:w.h,hw:.65,hl:2.2});c.col.push({...wl(8.4,-38),h:w.h,hw:1.7,hl:.4});
+      const wl=(x,z)=>({x:w.x+Math.cos(w.h)*x+Math.sin(w.h)*z,z:w.z-Math.sin(w.h)*x+Math.cos(w.h)*z});for(const z of[-8,0,8])c.col.push({...wl(0,z),h:w.h,hw:.65,hl:2.2});c.col.push({...wl(6.4,-26),h:w.h,hw:1.7,hl:.4});
       this.box(LN,w,o,[[-2.75,-8],[-2.75,0],[-2.75,8],[2.75,-8],[2.75,0],[2.75,8]],1.35,2.7,'#ffd23c');for(const z of[-8,0,8]){const q=wl(0,z);this.pool(c,q.x-o.x,w.y+.05,q.z-o.z,9)}}
     if(road.homePad){const s=road.homeS;if(s>=i0*DS&&s<i1*DS){const p=road.pts[Math.round(s/DS)],w=road.pose(s,p.hr+6.5,{});road.homePos={x:w.x,z:w.z,h:w.h,y:w.y};this.box(LN,w,o,[[0,0]],1.7,3.4,'#f0ece0');buildHome(this,c,S,o)}}}
   box(G,w,o,list,hx,hz,cl){const f=(x,z)=>V(w.x+Math.cos(w.h)*x+Math.sin(w.h)*z-o.x,w.y+.015,w.z-Math.sin(w.h)*x+Math.cos(w.h)*z-o.z),dn=V(0,-1e4,0),q=(a,b,c,d)=>G.quad(f(a,c),f(b,c),f(b,d),f(a,d),cl,0,dn);
