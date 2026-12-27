@@ -94,13 +94,14 @@ export class Sky{
           gl_PointSize=clamp(${pScale.toFixed(1)}/max(d,1.0)*szVar*(1.+vBok*.40),${pMin.toFixed(1)},${pMax.toFixed(1)});}`:
         `attribute float e;uniform vec3 cam,fall,streak;uniform vec4 uCar;uniform float carY;varying float a;void main(){vec3 b=vec3(${B.toFixed(1)},${H.toFixed(1)},${B.toFixed(1)});vec3 q=mod(position+fall-cam,b)-b*.5;a=1.-smoothstep(${(B*.3).toFixed(1)},${(B*.48).toFixed(1)},length(q.xz));vec3 wp=q+cameraPosition;vec2 dc=wp.xz-uCar.xy;vec2 lc=vec2(dc.x*uCar.w-dc.y*uCar.z,dc.x*uCar.z+dc.y*uCar.w);float ly=wp.y-carY;if(abs(lc.x)<.98&&lc.y>-1.65&&lc.y<1.18&&ly>.16&&ly<1.6)a=0.;q+=streak*e;vec4 m=viewMatrix*vec4(q+cameraPosition,1.);gl_Position=projectionMatrix*m;}`,
         fragmentShader:snow?`uniform float op,uTime,uNight;uniform vec3 col;varying float a,vSeed,vBok,vLit,vSLit;
-        void main(){if(a<.01)discard;vec2 p=gl_PointCoord-.5;float r=length(p);if(r>.5)discard;
-          // keskin yıldız/konfeti yerine yumuşak toz kar tanesi ve yakında optik bokeh
+        void main(){if(a<.01)discard;vec2 p=gl_PointCoord-.5;float r=length(p);if(r>.49)discard;
+          // yumuşak yuvarlak/altıgen kristal kar tanesi ve yakında yumuşak bokeh (düz beyaz kare yok)
           float ang=atan(p.y,p.x)+uTime*(vSeed-.5)*1.5+vSeed*6.283;
-          float sr=r*(.95+.07*sin(ang*2.+vSeed*11.));
-          float shape=exp(-sr*sr*mix(17.5,8.6,vBok))*smoothstep(.5,.22,r);
+          float crys=1.+.15*cos(ang*6.)*smoothstep(.08,.36,r)*(1.-vBok*.45);
+          float sr=r/crys;
+          float shape=exp(-sr*sr*mix(19.,9.5,vBok))*smoothstep(.49,.16,r);
           float litB=clamp(vLit*.85+vSLit*.65,0.,1.4);
-          float alpha=op*a*shape*mix(.92,.40,vBok)*(mix(.84,.68,uNight)+litB*.72);
+          float alpha=op*a*shape*mix(.92,.44,vBok)*(mix(.84,.68,uNight)+litB*.72);
           if(alpha<.012)discard;
           vec3 baseC=col*mix(1.,.62,uNight)+vec3(1.,.94,.78)*vLit*1.55+vec3(1.,.86,.6)*vSLit*1.15;
           gl_FragColor=vec4(baseC,min(.88,alpha));
@@ -130,7 +131,7 @@ export class Sky{
     const fd=lerp(lerp(.00105,.00125,n),.0105,w.fog*w.fog)+w.rain*.0007+w.snow*.0018;this.scene.fog.density=fd;this.scene.fog.color.copy(this.hor);
     const D=this.dome.material.uniforms;D.sc.value.copy(this.sun.color);D.cl.value=w.cloud;D.fogA.value=clamp(w.fog*1.3+w.rain*.25+w.snow*.35);this.dome.position.copy(cam);
     this.sea.position.set(cam.x,0,cam.z);const s=this.sea.material.uniforms;s.off.value.set(cam.x%3000,cam.z%3000);s.fd.value=fd;s.sc.value.copy(this.sun.color);
-    U.uTime.value=(U.uTime.value+dt)%3600;U.uWet.value=Math.max(this.wet,this.cover*.42);U.uSnow.value=this.cover;U.uRain.value=w.rain;U.uFog.value=w.fog;U.uEnv.value=tun?.12:1;World.pool.opacity=n*lerp(.66,.58,this.cover);World.beam.opacity=n*lerp(.32,.26,this.cover);
+    U.uTime.value=(U.uTime.value+dt)%3600;U.uWet.value=Math.max(this.wet,this.cover*.42);U.uSnow.value=this.cover;U.uRain.value=w.rain;U.uFog.value=w.fog;U.uEnv.value=tun?.12:1;World.pool.opacity=n*lerp(.64,.50,this.cover);World.beam.opacity=n*lerp(.30,.24,this.cover);
     // kar şiddeti zamanla hafif/yoğun arasında dalgalanır (tipi esintileri)
     const tm=U.uTime.value,gust=.82+.34*(.5+.5*Math.sin(tm*.09+.4)*Math.cos(tm*.037-.7));
     const vx=vel?vel[0]:c.vx||0,vz=vel?vel[1]:c.vz||0,lit=(c.lights?1:0)+(this.flashK||0)*.7;

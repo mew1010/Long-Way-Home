@@ -48,7 +48,7 @@ export function buildHome(world,c,S,o){
 function house(S,r){const F=-14.4,B=-22.4,D=(F+B)/2,wins=[];
   S.box(0,-1.5,D,11.3,1.8,8.3,'#8f8576');S.box(0,.3,D-.65,11,3,6.7,WALL);for(const s of[1,-1])S.box(s*3.05,.3,F-.65,4.9,3,1.3,WALL);S.box(0,2.5,F-.65,1.2,.8,1.3,WALL);
   // antre: kapı açılınca görünen aydınlık hol
-  S.box(0,.31,F-1.28,1.2,2.2,.04,'#a86c34',7);S.box(-.58,.31,F-.7,.03,2.2,1.2,'#a8733c',7);S.box(.58,.31,F-.7,.03,2.2,1.2,'#a8733c',7);S.box(0,.3,F-.65,1.2,.03,1.3,'#7c4a28',7);S.box(.12,1.35,F-1.24,.42,.5,.02,'#5a3a22',7);S.box(.12,1.4,F-1.22,.34,.4,.02,'#dcc49a',7);
+  S.box(0,.31,F-1.28,1.2,2.2,.04,'#a86c34',17);S.box(-.58,.31,F-.7,.03,2.2,1.2,'#a8733c',17);S.box(.58,.31,F-.7,.03,2.2,1.2,'#a8733c',17);S.box(0,.3,F-.65,1.2,.03,1.3,'#7c4a28',17);S.box(.12,1.35,F-1.24,.42,.5,.02,'#5a3a22',17);S.box(.12,1.4,F-1.22,.34,.4,.02,'#dcc49a',17);
   // çatı: mahya x boyunca
   const e=.55,Y=3.12,R=7.05,xa=-5.5-e,xb=5.5+e,zf=F+e,zb=B-e,c=V(0,3.5,D);S.quad(V(xa,Y,zf),V(xb,Y,zf),V(xb,R,D),V(xa,R,D),TILE,0,c);S.quad(V(xa,Y,zb),V(xb,Y,zb),V(xb,R,D),V(xa,R,D),TILE,0,c);
   const u=V(0,40,D);S.quad(V(xa,Y-.1,zf),V(xb,Y-.1,zf),V(xb,R-.1,D),V(xa,R-.1,D),'#8a6446',0,u);S.quad(V(xa,Y-.1,zb),V(xb,Y-.1,zb),V(xb,R-.1,D),V(xa,R-.1,D),'#8a6446',0,u);

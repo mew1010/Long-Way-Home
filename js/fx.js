@@ -203,13 +203,13 @@ export function headlightMap(){
     const u=x/(N-1),v=1-y/(N-1); // u: 0 sol (karşı şerit), 1 sağ (banket); v: 1 üst, 0 alt (yakın yol)
     const r=Math.hypot(u-.5,v-.5);
     const rad=1-sm(.36,.495,r); // kare kenar sınırı kesinlikle görünmesin
-    // asimetrik kesim çizgisi: sol/orta yatay (v=0.54), sağ banket 15° yükselir (0.68'e kadar)
-    const cut=0.54+clamp((u-.50)*.48,0.,.14);
-    const below=1-sm(cut-.018,cut+.048,v);
+    // asimetrik kesim çizgisi: sol/orta yatay (v=0.50), sağ banket hafif yükselir (öndeki aracın üst gövdesini patlatmaz)
+    const cut=0.50+clamp((u-.50)*.42,0.,.12);
+    const below=1-sm(cut-.018,cut+.044,v);
     // kesim çizgisinin hemen altında çift sıcak far odağı + geniş yakın yol yayılımı
-    const lobeL=Math.exp(-(((u-.37)/.17)**2+((v-.43)/.11)**2));
-    const lobeR=Math.exp(-(((u-.63)/.19)**2+((v-.46)/.12)**2));
-    const wash=Math.exp(-(((u-.5)/.36)**2+((v-.34)/.22)**2))*.58;
+    const lobeL=Math.exp(-(((u-.37)/.17)**2+((v-.40)/.11)**2));
+    const lobeR=Math.exp(-(((u-.63)/.19)**2+((v-.43)/.12)**2));
+    const wash=Math.exp(-(((u-.5)/.36)**2+((v-.32)/.22)**2))*.62;
     const beam=(lobeL*.85+lobeR*.95+wash)*below;
     // kesim üstü çok hafif optik dağılma (tünelde sert siyah çizgi bırakmaz)
     const scatter=Math.exp(-(((u-.5)/.34)**2+((v-.56)/.14)**2))*.065;
@@ -372,7 +372,7 @@ export class PostFX{
         if(uVolAmt>.001)c+=oku(tVol,vUv)*uVolAmt;
         c+=oku(tBloom,vUv)*uBloomAmt;
         if(uSunAmt>.001)c+=oku(tSun,vUv)*uSunAmt;
-        c*=uExp*mix(1.,1.12,uNight);
+        c*=uExp*mix(1.,1.08,uNight);
         c=filmic(c);
         // doğrusal -> sRGB (renk düzeltme, S-eğrisi ve gren sRGB'de yapılır: koyu gölgeler ezilmez ve beyaz beneklenmez)
         c=mix(c*12.92,pow(max(c,vec3(1e-6)),vec3(1./2.4))*1.055-.055,step(.0031308,c));
@@ -463,18 +463,18 @@ export class PostFX{
     const nt=U.uNight.value,wr=sky?.w||{rain:0,snow:0,fog:0,cloud:0};
     // gün batımı/doğumu ağırlığı (güneş ufka yakınken)
     const sunY=sky?.dir?.y??.5,dusk=smooth(.34,.06,Math.abs(sunY-.06))*(1-nt)*(1-wr.cloud*.6);
-    // 2) Seçici Emissive Bloom: gündüz yüksek eşik (kar/gök patlamaz), gece & yağmurda zengin hale
+    // 2) Seçici Emissive Bloom: yalnızca gerçek lambalar parlar, beyaz yüzeyler ve kar dokusunu korur
     this.mPref.uniforms.tSrc.value=this.sceneRT.texture;
     this.mPref.uniforms.uTexel.value.set(1/w,1/h);
-    this.mPref.uniforms.uThr.value=lerp(1.46,.62,nt)+wr.snow*(1-nt)*.26;
-    this.mPref.uniforms.uKnee.value=lerp(.25,.38,nt);
+    this.mPref.uniforms.uThr.value=lerp(1.48,1.08,nt)+wr.snow*(1-nt)*.28;
+    this.mPref.uniforms.uKnee.value=lerp(.22,.20,nt);
     this.pass(this.mPref,this.mips[0],true);
     for(let i=1;i<this.mips.length;i++){
       const p=this.mips[i-1];
       this.mDown.uniforms.tSrc.value=p.texture;this.mDown.uniforms.uTexel.value.set(1/p.width,1/p.height);
       this.pass(this.mDown,this.mips[i],true);
     }
-    this.mUp.uniforms.uRad.value=lerp(1.15,1.45,Math.max(nt,wr.rain*.7+wr.fog*.6));
+    this.mUp.uniforms.uRad.value=lerp(1.05,1.28,Math.max(nt,wr.rain*.7+wr.fog*.6));
     for(let i=this.mips.length-1;i>0;i--){
       const src=this.mips[i],dst=this.mips[i-1];
       this.mUp.uniforms.tSrc.value=src.texture;this.mUp.uniforms.uTexel.value.set(1/src.width,1/src.height);
@@ -509,8 +509,8 @@ export class PostFX{
     cu.tSun.value=this.sunRT?this.sunRT.texture:dummyTex();
     cu.tVol.value=useVol?this.volRT.texture:dummyTex();
     cu.uTexel.value.set(1/w,1/h);
-    cu.uBloomAmt.value=lerp(.22,.56,nt)*(1+wr.rain*.28+wr.fog*.22);
-    cu.uSunAmt.value=sunAmt;cu.uVolAmt.value=useVol?1:0;cu.uExp.value=this.ren.toneMappingExposure||1.18;
+    cu.uBloomAmt.value=lerp(.16,.30,nt)*(1+wr.rain*.22+wr.fog*.18);
+    cu.uSunAmt.value=sunAmt;cu.uVolAmt.value=useVol?1:0;cu.uExp.value=this.ren.toneMappingExposure||1.08;
     cu.uNight.value=nt;cu.uDusk.value=dusk;cu.uSnow.value=U.uSnow.value;cu.uRain.value=wr.rain;cu.uFog.value=wr.fog;
     cu.uTime.value=U.uTime.value;cu.uFxaa.value=this.tier==='high'?1:0;
     const lsz=this.ren.getSize(new T.Vector2());this.ren.setRenderTarget(null);this.ren.setViewport(0,0,lsz.x,lsz.y);
@@ -550,7 +550,7 @@ const _spPos=V();
 export class Spray{
   constructor(scene,tier){
     this.max=tier==='low'?0:tier==='high'?320:180;
-    this.list=[];this.acc=0;this.exAcc=0;this.trAcc=0;
+    this.list=[];this.acc=0;this.exAcc=0;this.trAcc=0;this.plAcc=0;
     if(!this.max){this.mesh=null;return}
     const g=new T.PlaneGeometry(1,1);
     this.aPos=new Float32Array(this.max*3);
@@ -629,6 +629,26 @@ export class Spray{
           const wx=P.x+side*c+rear*s,wz=P.z-side*s+rear*c,wy=P.y+.18+Math.random()*(hv?.35:.12);
           const k=clamp(v.v/24);
           this.emit(wx,wy,wz,s*v.v*.32+(Math.random()-.5)*1.2,.6+k*(hv?1.8:.9)+Math.random()*.5,c*v.v*.32+(Math.random()-.5)*1.2,.45+hv*.35+Math.random()*.25,(.75+hv*.95+k*.65),isSnow,nt*(v.brake?.18:.05),0,0);
+        }
+      }
+      // 2b) Kar küreme aracının bıçağından sağa savrulan kar bulutu + arkadan tuz serpme
+      if(!tun&&snow>.12&&traffic?.v?.length){
+        const plows=traffic.v.filter(v=>v.k==='plow'&&v.P&&!v.gizli&&!v.free&&v.v>1.8&&(v.P.x-cam.x)**2+(v.P.z-cam.z)**2<95*95);
+        if(plows.length){
+          this.plAcc+=dt*(this.max>200?68:34)*clamp(snow*1.3,.4,1);
+          while(this.plAcc>=1){
+            this.plAcc-=1;
+            const v=plows[Math.random()*plows.length|0],P=v.P,s=Math.sin(P.h),c=Math.cos(P.h),spd=clamp(v.v/12,.4,1.15);
+            // bıçak sağ ucundan bankete savrulan yoğun kar kütlesi
+            const bx=P.x-1.42*c+(v.m.L*.48)*s,bz=P.z+1.42*s+(v.m.L*.48)*c,by=P.y+.42+Math.random()*.35;
+            const fl=3.8+Math.random()*2.8*spd;
+            this.emit(bx,by,bz,-c*fl+s*v.v*.32,1.9+Math.random()*1.6*spd,s*fl+c*v.v*.32,.75+Math.random()*.45,1.35+Math.random()*.75,1,nt*.12,nt*.09,nt*.05);
+            // arka serpiciden çıkan tuz/grit serpiltisi
+            if(Math.random()<.5){
+              const sx=P.x+(Math.random()-.5)*1.0*c-(v.m.L*.52)*s,sz=P.z-(Math.random()-.5)*1.0*s-(v.m.L*.52)*c,fan=(Math.random()-.5)*4.6;
+              this.emit(sx,P.y+.45,sz,c*fan-s*1.8,.25+Math.random()*.36,-s*fan-c*1.8,.48+Math.random()*.28,.48+Math.random()*.32,0,nt*.14,nt*.08,nt*.02);
+            }
+          }
         }
       }
       // 3) Soğuk havada kendi aracımızın egzoz buharı (rölantide yoğun ve yükselen, hızda geriye uzayan)

@@ -590,6 +590,29 @@ const D={
     g.box(0,.6,-1,.92,.36,5.2,DK);sideGuard(g,W,-.65,1.05,.46);sideTape(g,W/2+.025,.98,-3.5,1.3);
     const rp=rear(g,-h,W,.78,true),ws=[...cw,...dualPair(-1.55,W),...dualPair(-2.72,W)].map(q=>({...q,k:3}));
     return{geo:g,plates:[...fp,...rp],wheels:ws,L,W,H:2.85,lampY:.85,mass:13000,lodSpec:{k:'truck',L,W,H:2.78,cabZ:1.5}}},
+  plow(){const g=new Geo(),L=8.1,W=2.48,h=L/2,{fp,ws:cw}=truckCab(g,h-.55,W,2.74,5,h-1.65);
+    // şasi, yan koruma ve yüksek görünürlüklü turuncu tepe lambaları
+    g.box(0,.58,-1.15,.94,.36,5.4,DK);sideGuard(g,W,-1.05,1.0,.46);sideTape(g,W/2+.02,.98,-3.55,1.25);
+    g.box(0,2.76,h-1.32,1.42,.08,.24,'#26292e');
+    for(const s of[1,-1])g.cyl(s*.58,2.84,h-1.32,.11,.09,.18,10,'#ff8a00',8);
+    // önde sağa eğimli kar küreme bıçağı (karı sağ bankete savurur), hidrolik kollar ve kenar çubukları
+    const BL=[1.44,h+.34],BR=[-1.44,h-.26],bx=(u,v)=>BL[0]+(BR[0]-BL[0])*u,bz=(u,v)=>BL[1]+(BR[1]-BL[1])*u+v;
+    const prof=[[0,.12],[.06,.48],[.15,.82],[.04,1.12],[-.08,1.24]]; // kavisli kar bıçağı kesiti
+    for(let i=0;i<prof.length-1;i++){const[v0,y0]=prof[i],[v1,y1]=prof[i+1],cl=i===0?'#1f2226':i===prof.length-2?'#191b1e':'#e89a1a',ctr=V(0,(y0+y1)/2,h-1.2);
+      g.quad(V(bx(0,v0),y0,bz(0,v0)),V(bx(1,v0),y0,bz(1,v0)),V(bx(1,v1),y1,bz(1,v1)),V(bx(0,v1),y1,bz(0,v1)),cl,0,ctr);
+      g.quad(V(bx(0,v0),y0,bz(0,v0)),V(bx(1,v0),y0,bz(1,v0)),V(bx(1,v1),y1,bz(1,v1)),V(bx(0,v1),y1,bz(0,v1)),'#2b2e33',0,V(0,(y0+y1)/2,h+2.5))}
+    for(const u of[.18,.5,.82])g.box(bx(u,-.04),.42,bz(u,-.14),.1,.62,.24,'#26292e');
+    for(const s of[1,-1]){g.box(s*.68,.46,h-.32,.14,.14,.74,'#2a2d32');g.cyl(s*1.42,1.18,s>0?h+.32:h-.26,.024,.024,.68,6,'#ff5a1f')}
+    // arkada tuz/kum haznesi, serpme oluğu ve döner serpici + ikaz şeridi + arka tepe lambası
+    g.box(0,1.02,-1.18,W*.92,1.32,4.6,'#8d949b',0,1.12,1.04);
+    g.box(0,1.02,-1.18,W*.96,.38,4.64,'#ffffff',5);
+    g.box(0,2.28,-1.18,W*.86,.32,4.25,'#d6dadf',0,.58,.72); // tuz/grit yükü
+    g.box(0,.98,-h+.36,1.12,.92,.58,'#3a3e44');g.box(0,.52,-h+.12,.58,.46,.32,'#26292e');
+    g.cyl(0,.46,-h-.04,.32,.32,.06,12,'#e3a72f'); // tuz serpme diski
+    g.cyl(0,2.44,-h+.24,.10,.08,.18,10,'#ff8a00',8);
+    for(let i=0;i<6;i++)g.box(-1.0+i*.4,.96,-h+.04,.38,.28,.04,i%2?'#e8eef2':'#d42c22',2);
+    const rp=rear(g,-h,W,.72,true),ws=[...cw,...dualPair(-1.65,W),...dualPair(-2.82,W)].map(q=>({...q,k:3}));
+    return{geo:g,plates:[...fp,...rp],wheels:ws,L,W,H:3.04,lampY:.85,mass:14500,beacon:[[.58,2.94,h-1.32,'#ff8a00'],[-.58,2.94,h-1.32,'#ff8a00'],[0,2.56,-h+.24,'#ff8a00']],lodSpec:{k:'truck',L,W,H:2.9,cabZ:h-2.65}}},
   mixer(){const g=new Geo(),L=8.45,W=2.48,h=L/2,{fp,ws:cw}=truckCab(g,h,W,2.78,5,h-1.05);
     g.box(0,.58,-1.1,.96,.38,6.2,DK);sideGuard(g,W,-1.0,1.2,.48);
     // kabin arkası su tankı + ön mikser mesnedi
@@ -802,7 +825,7 @@ export const FAM={
   pickup:'pickup',crewpickup:'pickup',
   van:'van',dolmus:'van',minibus:'van',rv:'van',boxvan:'van',
   bus:'bus',midibus:'bus',
-  truck:'truck',flatbed:'truck',dump:'truck',mixer:'truck',
+  truck:'truck',flatbed:'truck',dump:'truck',mixer:'truck',plow:'truck',
   semi:'semi',tractor:'tractor',
   coupe:'sport',sport:'sport',moto:'moto',
   ambulance:'van',fire:'truck'
@@ -825,6 +848,7 @@ export const KINDS=[
   ['moto',0,9,1.38,CC_SPT,'fast'],
   ['semi','box',5,.84,CC_HVY],['semi','reefer',5,.84,CC_HVY],['semi','curtain',5,.84,CC_HVY],['semi','container',4,.83,CC_HVY],['semi','carrier',3,.82,CC_HVY],['semi','tank',3,.82,CC_HVY],['semi','logs',2,.78,CC_HVY],
   ['suv','caravan',3,.85,CC],
+  ['plow',0,0,.48,['#e06a14','#e87e1a']],
   ['coupe',0,5,1.42,CC_SPT,'fast'],['sport',0,4,1.55,CC_SPT,'fast']
 ];
 const cache={};

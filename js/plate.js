@@ -49,9 +49,15 @@ const atlas=()=>AT||(AT=tex(PW*COLS,PH*ROWS,c=>{const r=rng(3407);
     }
     c.restore()}}));
 const pmat=()=>{if(PM)return PM;PM=new T.MeshLambertMaterial({map:atlas(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  PM.onBeforeCompile=s=>{s.uniforms.uNight=U.uNight;
+  PM.onBeforeCompile=s=>{s.uniforms.uNight=U.uNight;s.uniforms.uEnv=U.uEnv;
     s.vertexShader='attribute vec2 aOff;attribute float aEm;varying float vEm;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>\nvEm=aEm;vMapUv=uv/vec2(${COLS}.,${ROWS}.)+aOff;`);
-    s.fragmentShader='uniform float uNight;varying float vEm;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','float emK=vEm>.5?mix(vEm*.55,vEm,uNight):uNight*vEm;totalEmissiveRadiance+=diffuseColor.rgb*emK;')};return PM};
+    s.fragmentShader='uniform float uNight,uEnv;varying float vEm;\n'+s.fragmentShader
+      .replace('#include <emissivemap_fragment>','float emK=vEm>.5?mix(vEm*.52,vEm*.78,uNight):uNight*vEm;totalEmissiveRadiance+=diffuseColor.rgb*emK;')
+      // gece kendi farımız yakından vurduğunda plaka beyaza patlamasın, yazısı okunsun
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+        {float headK=clamp(max(uNight,1.-uEnv),0.,1.);
+        if(headK>.001){float alb=max(max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),.05),dl=max(reflectedLight.directDiffuse.r,max(reflectedLight.directDiffuse.g,reflectedLight.directDiffuse.b)),irr=dl/alb,irrO=.46*irr/(.46+irr)+.032*log(1.+max(irr,0.));
+        if(dl>1e-5)reflectedLight.directDiffuse*=mix(1.,min(1.,irrO/max(irr,1e-5)),headK);}}`)};return PM};
 const m0=new T.Matrix4(),m1=new T.Matrix4(),q=new T.Quaternion(),Y=new T.Vector3(0,1,0);
 // araç malzemesi saydam sırada çizildiği için plaka ondan sonra gelir (renderOrder)
 // tek çizimde bütün plaka, firma ve güzergâh yazıları. liste: [x,y(orta),z,ry,genişlik=.56,tur?,boyOlcek?]
@@ -60,7 +66,7 @@ export class Plates extends T.InstancedMesh{
   constructor(n=460){const g=new T.PlaneGeometry(1,PH/PW);g.setAttribute('aOff',new T.InstancedBufferAttribute(new Float32Array(n*2),2));g.setAttribute('aEm',new T.InstancedBufferAttribute(new Float32Array(n),1));super(g,pmat(),n);this.max=n;this.count=0;this.frustumCulled=false;this.renderOrder=1}
   put(M,list,id){const u=Math.abs(id|0);for(const[x,y,z,ry=0,w=.56,firm=0,hs=1]of list){if(this.count>=this.max)return;
     const i=firm===1?32+u%8:firm===2?40+u%8:firm===3?48+u%8:firm===4?56+u%8:u%32;
-    const em=firm===3?1.05:firm===4?.82:firm?.06:.16,k=this.count++;
+    const em=firm===3?.92:firm===4?.68:firm?.05:.10,k=this.count++;
     m0.compose(new T.Vector3(x,y,z),q.setFromAxisAngle(Y,ry),new T.Vector3(w,w*hs,1));m1.multiplyMatrices(M,m0);m1.elements[12]-=this.bx||0;m1.elements[14]-=this.bz||0;
     this.setMatrixAt(k,m1);this.geometry.attributes.aOff.setXY(k,i%COLS/COLS,1-((i/COLS|0)+1)/ROWS);this.geometry.attributes.aEm.setX(k,em)}}
   end(){this.instanceMatrix.needsUpdate=this.geometry.attributes.aOff.needsUpdate=this.geometry.attributes.aEm.needsUpdate=true}}

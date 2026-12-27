@@ -1,6 +1,6 @@
 import * as T from '../lib/three.module.js';
 import {surface,UV,arr,texLite} from './tex.js';
-export const U={uCar:{value:new T.Vector4(1e9,0,0,1)},uNight:{value:0},uSnow:{value:0},uWet:{value:0},uRain:{value:0},uFog:{value:0},uTime:{value:0},uSpeed:{value:0},uEnv:{value:1},uTop:{value:null},uHor:{value:null},uSun:{value:null},uSC:{value:null},uN:{value:null},uDirt:{value:0},uTrail:{value:null},uWipe:{value:new T.Vector4(99,9,1,0)},uPile:{value:new T.Vector2()},uTA:arr,uPBR:{value:null},uReflTex:{value:null},uReflMat:{value:new T.Matrix4()},uReflPlane:{value:new T.Vector4(0,1,0,0)},uPlanarAmt:{value:0},uBloom:{value:0}};
+export const U={uCar:{value:new T.Vector4(1e9,0,0,1)},uNight:{value:0},uSnow:{value:0},uWet:{value:0},uRain:{value:0},uFog:{value:0},uTime:{value:0},uSpeed:{value:0},uEnv:{value:1},uTop:{value:null},uHor:{value:null},uSun:{value:null},uSC:{value:null},uN:{value:null},uDirt:{value:0},uTrail:{value:null},uWipe:{value:new T.Vector4(99,9,1,0)},uPile:{value:new T.Vector2()},uTA:arr,uPBR:{value:null},uReflTex:{value:null},uReflMat:{value:new T.Matrix4()},uReflPlane:{value:new T.Vector4(0,1,0,0)},uPlanarAmt:{value:0},uBloom:{value:0},uPlow0:{value:new T.Vector4(0,0,0,0)},uPlow1:{value:new T.Vector4(0,0,0,0)}};
 if(typeof document!=='undefined')U.uN.value=surface();
 // düşük kalite bayrağı: gölgelendiriciler LITE ile derlenir (Lambert, kabartma ve PBR yok), dokular yarıya iner
 export const FX={lite:false};
@@ -276,37 +276,67 @@ const DET={
    }
    #endif
    }`,
- // yoldaki kar: 64 m döşeme sınırında dikişsiz tam-sayılı dönük örnekleme, kalın kenar yığını, ezilmiş/sulu kar geçişi, lastik izi, kristal parıltı ve mavimsi gölge
- snow:`{vec2 wp0=texture2D(uN,vW.xz/64.).rg-.5;
-   vec2 u1=(mat2(3.,4.,-4.,3.)*vW.xz)/64.+wp0*.16,u2=(mat2(5.,-12.,12.,5.)*vW.xz)/64.-wp0*.1;
-   vec4 a=texture2D(uN,u1),b=texture2D(uN,u2);float far=1./(1.+dist*.02),l=mod(vS.x,3.5),w=min(abs(l-1.),abs(l-2.5)),nz=a.b*.58+b.g*.42;
-   float ed=clamp(max(smoothstep(1.18,.08,vS.y+(b.b-.5)*.45+(a.g-.5)*.28),vS.z),0.,1.);
-   float tr=smoothstep(.58,.12,w+(a.g-.5)*.28)*(1.-ed*.92);
-   float th=mix(.68+(nz-.5)*1.38,1.22+(b.g-.5)*.34,ed)-tr*.48-(1.-uSnow)*1.22-max(0.,-vS.z)*(1.5+b.g);
-   #ifndef LITE
-   th+=(texture2D(uN,(mat2(13.,-19.,19.,13.)*vW.xz)/64.).g-.5)*.18*far;
-   #endif
-   float rut=tk*mix(.98,.58,ed);th-=rut;
-   diffuseColor.a=smoothstep(.2,.58,th)*mix(.92,1.,ed);if(diffuseColor.a<.02)discard;
-   // taze kar -> ezilmiş kar -> ıslak sulu kar geçişi + güneş/gölgeye göre mavimsi kış gölgesi
-   float crush=clamp(tr*.65+tk*.95+(1.-smoothstep(.26,.68,th))*.55,0.,1.);
-   float slush=smoothstep(.56,.24,th)*(.55+uWet*.45)*clamp(tr+tk+.35,0.,1.);
+ // yoldaki kar: 2048 m dikişsiz çok-ölçekli gürültü (satranç tekrarı yok), uzun beyaz/açık bölümler, kesintili değişken tekerlek izi, şerit ortası/kenar birikimi, eriyen kenar, küreme şeridi, ezilmiş lastik oyuğu ve yuvarlak kristal parıltı
+ snow:`{vec4 m0=texture2D(uN,(mat2(11.,7.,-7.,11.)*vMacro)/2048.);
+   vec4 m1=texture2D(uN,(mat2(23.,-17.,17.,23.)*vMacro)/2048.+vec2(.37,.61));
+   vec2 wp=(m0.gb-.5)*.055+(m1.gb-.5)*.030;
+   vec4 a=texture2D(uN,(mat2(47.,31.,-31.,47.)*vMacro)/2048.+wp);
+   vec4 b=texture2D(uN,(mat2(109.,-71.,71.,109.)*vMacro)/2048.-wp*1.4);
+   vec4 f=texture2D(uN,(mat2(251.,149.,-149.,251.)*vMacro)/2048.+(a.gb-.5)*.09);
+   float far=1./(1.+dist*.02),l=mod(vS.x,3.5);
+   float laneId=floor(vS.x/3.5)+step(0.,-vS.w)*3.7;
+   vec4 ln=texture2D(uN,(mat2(19.,-13.,13.,19.)*vMacro)/2048.+vec2(laneId*.29,laneId*.17));
+   float stretch=(m0.b-.5)*1.05+(m1.b-.5)*.70+(ln.g-.5)*.45;
+   float nz=a.b*.40+b.g*.34+f.g*.17+f.r*.09;
+   float ed=clamp(max(smoothstep(1.55,.05,vS.y+(b.b-.5)*.72+(a.g-.5)*.48+(f.g-.5)*.22),vS.z),0.,1.);
+   float wand=(a.g-.5)*.30+(m1.g-.5)*.20;
+   float w=min(abs(l-(1.02+wand)),abs(l-(2.48+wand*.85)));
+   float trOpen=smoothstep(.24,.76,ln.b*.45+a.g*.38+b.b*.25-stretch*.58);
+   float trW=mix(.14,.68,clamp(trOpen*.65+a.b*.35+(b.g-.5)*.25,0.,1.));
+   float tr=smoothstep(trW+.24,max(.04,trW-.14),w+(f.g-.5)*.26+(b.b-.5)*.18)*trOpen*(1.-ed*.92);
+   float midRidge=exp(-pow((l-1.75+(a.g-.5)*.22)/.52,2.))*(.08+.32*clamp(a.b*.7+b.g*.5+stretch*.4,0.,1.));
+   float divRidge=exp(-pow(min(l,3.5-l)/.48,2.))*(.06+.28*clamp(b.b*.65+m1.g*.5+stretch*.35,0.,1.));
+   float th=mix(.56+stretch*.66+(nz-.5)*.95+(midRidge+divRidge)*(1.-ed*.75),1.26+(b.g-.5)*.38+(a.b-.5)*.24,ed)-tr*(.62+.26*trOpen)-(1.-uSnow)*1.22-max(0.,-vS.z)*(1.5+b.g);
+   // kar küreme aracının geçtiği şerit görünür biçimde daha temiz olur + kenara itilen kar yığını
+   float sAbs=abs(vS.w);
+   if(sAbs>.5){
+     float dSgn=(vS.w>=0.?1.:-1.)*vS.x,bank=smoothstep(.05,.45,vS.z);
+     float l0=uPlow0.y>uPlow0.x?smoothstep(uPlow0.x-3.,uPlow0.x+2.,sAbs)*smoothstep(uPlow0.y+3.,uPlow0.y-1.5,sAbs):0.;
+     float l1=uPlow1.y>uPlow1.x?smoothstep(uPlow1.x-3.,uPlow1.x+2.,sAbs)*smoothstep(uPlow1.y+3.,uPlow1.y-1.5,sAbs):0.;
+     float p0=l0*smoothstep(uPlow0.w+.42,uPlow0.w-.48,abs(dSgn-uPlow0.z+(f.g-.5)*.28));
+     float p1=l1*smoothstep(uPlow1.w+.42,uPlow1.w-.48,abs(dSgn-uPlow1.z+(f.g-.5)*.28));
+     float r0=l0*exp(-pow((abs(dSgn-uPlow0.z)-(uPlow0.w+.25))/.42,2.));
+     float r1=l1*exp(-pow((abs(dSgn-uPlow1.z)-(uPlow1.w+.25))/.42,2.));
+     th=th-max(p0,p1)*1.12*(1.-bank)+max(r0,r1)*.38*(1.-bank);
+   }
+   // lastik izi: kalın karda siyah asfalt deliği değil ezilmiş kar oyuğu + kabarık kenar; ince karda hafif açılır
+   float rutCut=tk*smoothstep(.52,.16,th)*.22,rim=tkRim*(1.-tk*.75)*.14;
+   float thA=th-rutCut+rim;
+   float edgeMelt=(f.r-.5)*.18+(f.g-.5)*.14;
+   diffuseColor.a=smoothstep(.18,.58,thA+edgeMelt)*mix(.92,1.,ed);if(diffuseColor.a<.02)discard;
+   // taze kar -> ezilmiş kar -> ıslak sulu eriyen kenar + güneş/gölgeye göre mavimsi kış gölgesi
+   float crush=clamp(tr*.58+tk*.92+(1.-smoothstep(.24,.68,thA))*.46,0.,1.);
+   float slush=smoothstep(.52,.18,thA+edgeMelt*.5)*(.52+uWet*.48)*clamp(tr+tk*.22+.35,0.,1.);
    float litSun=smoothstep(-.05,.55,dot(wN,uSun))*(1.-uNight);
    vec3 freshC=mix(vec3(.76,.84,.96),vec3(.93,.96,.99),litSun*.65+.35);
-   vec3 packC=mix(vec3(.58,.66,.78),vec3(.75,.80,.87),litSun*.5+.5);
-   vec3 slushC=vec3(.3,.34,.39);
-   diffuseColor.rgb=mix(mix(freshC,packC,crush*.7),slushC,slush);
-   // kenar yığını ve lastik izi oyuğu kabartması
-   ${NRM('clamp(th-rut*.32,0.,1.35)','.052*far')}
+   vec3 packC=mix(vec3(.56,.64,.76),vec3(.73,.78,.86),litSun*.5+.5);
+   vec3 slushC=vec3(.30,.34,.39);
+   diffuseColor.rgb=mix(mix(freshC,packC,crush*.76),slushC,slush);
+   diffuseColor.rgb*=1.-tk*.16*(1.-slush*.5);
+   diffuseColor.rgb=mix(diffuseColor.rgb,freshC*1.04,clamp(rim*2.1,0.,.32));
+   // kenar yığını ve lastik izi oyuğu + kabarık kenar kabartması
+   ${NRM('clamp(th-tk*.22+tkRim*.20,0.,1.45)','.068*far')}
    #ifndef LITE
    if(dist<75.){vec4 pb=pbr((mat2(7.,24.,-24.,7.)*vW.xz)/64.,2.);float nf=smoothstep(75.,6.,dist);
      wN=pertN(wN,(pb.xy-.5)*2.,mix(.32,.14,slush)*nf);normal=normalize((viewMatrix*vec4(wN,0.)).xyz);
-     pbrR=mix(mix(.52,pb.b,.62),.20,slush);pbrAO*=mix(1.,pb.a,.42*nf)*(1.-rut*.18*nf);
-     // buz kristali parıltısı: gündüz güneşte, gece far/lamba ışığında taze karda ince ışıltı
-     if(dist<32.&&slush<.38){vec3 Vv=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz);
-       vec2 gc=floor(vW.xz*24.+Vv.xz*2.2);float h1=fract(sin(dot(gc,vec2(127.1,311.7)))*43758.5453),h2=fract(sin(dot(gc+7.3,vec2(269.5,183.3)))*43758.5453);
-       float gl=smoothstep(.962,.998,h1)*smoothstep(.60,.99,h2)*smoothstep(32.,3.5,dist)*(1.-slush*2.4)*(1.-crush*.45);
-       diffuseColor.rgb+=mix(vec3(1.1,1.15,1.25),vec3(1.05,.96,.82),uNight)*gl*mix(.58,.42,uNight);}}
+     pbrR=mix(mix(.52,pb.b,.62),.20,slush);pbrAO*=mix(1.,pb.a,.42*nf)*(1.-tk*.20*nf);
+     // buz kristali parıltısı: kare ızgara yerine ince yuvarlak noktasal ışıltı
+     if(dist<26.&&slush<.38){vec3 Vv=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz);
+       vec2 gp=vW.xz*92.+Vv.xz*3.0,gc=floor(gp),gf=fract(gp)-.5;
+       float h1=fract(sin(dot(gc,vec2(127.1,311.7)))*43758.5453),h2=fract(sin(dot(gc+7.3,vec2(269.5,183.3)))*43758.5453);
+       float dotSp=smoothstep(.24,.02,length(gf-(vec2(h1,h2)-.5)*.38));
+       float gl=dotSp*smoothstep(.935,.998,h1)*smoothstep(.55,.98,h2)*smoothstep(26.,2.5,dist)*(1.-slush*2.2)*(1.-crush*.45);
+       diffuseColor.rgb+=mix(vec3(1.05,1.10,1.20),vec3(1.0,.92,.78),uNight)*gl*mix(.52,.36,uNight);}}
    #endif
    }`,
  rock:`{float fl=smoothstep(.7,.95,wN.y),n2=texture2D(uN,vW.xz/16.).g,far=1./(1.+dist*.012);vec4 a=two(tw(vW,wN,8.,2.),tw(vW,wN,4.,3.),.35+.4*(n2-.5)),g=ta(vW.xz/4.,1.);
@@ -325,9 +355,9 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
   const u=m.userData={uLamp:{value:new T.Vector4()},uPaint:{value:new T.Color(1,1,1)},uRoof:{value:new T.Vector4(0,0,0,0)},uWear:{value:new T.Vector4(.85,.35,.5,1.6)},uRev:{value:0},uOwn:{value:0},_lite:FX.lite};
   const intGrain=!FX.lite&&!det&&!lamp&&ex;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(lamp)Object.assign(s.uniforms,u);
-    s.vertexShader='uniform float uTime;\n'+(sway?'uniform vec4 uCar;\n':'')+(ex?'attribute float aEx;varying float vEx;\n':'')+(lamp?'varying vec3 vL;varying float vZ;\n':'')+(intGrain?'varying vec3 vO;\n':'')+(det?'varying vec3 vW;\n':'')+(det==='ground'?'attribute vec2 aG;varying vec2 vG;\n':'')+(det==='snow'?'attribute vec3 aS;varying vec3 vS;uniform float uSnow;\n':'')+(isRoad&&!FX.lite?'uniform mat4 uReflMat;uniform vec4 uReflPlane;varying vec4 vReflCoord;varying float vPlaneDist;\n':'')+s.vertexShader
+    s.vertexShader='uniform float uTime;\n'+(sway?'uniform vec4 uCar;\n':'')+(ex?'attribute float aEx;varying float vEx;\n':'')+(lamp?'varying vec3 vL;varying float vZ;\n':'')+(intGrain?'varying vec3 vO;\n':'')+(det?'varying vec3 vW;\n':'')+(det==='ground'?'attribute vec2 aG;varying vec2 vG;\n':'')+(det==='snow'?'attribute vec4 aS;varying vec4 vS;varying vec2 vMacro;uniform float uSnow;\n':'')+(isRoad&&!FX.lite?'uniform mat4 uReflMat;uniform vec4 uReflPlane;varying vec4 vReflCoord;varying float vPlaneDist;\n':'')+s.vertexShader
       .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(lamp?'if(aEx>14.5&&aEx<15.5)objectNormal+=vec3(abs(normal.z)>.25?position.x*.4:0.,(color.r-.5)*.28,abs(normal.x)>.6?position.z*.14:0.);\n':''))
-      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(lamp?`{${SURF}vZ=position.z;}`:'')+(intGrain?'vO=position;':'')+(det==='ground'?'vG=aG;':'')+(det==='snow'?'vS=aS;transformed.y+=max(0.,aS.z)*.30*uSnow;':'')+(ex?'vEx=aEx;':'')+(sway?`{float sw=max(0.,position.y-.4)*${sway.toFixed(3)};
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(lamp?`{${SURF}vZ=position.z;}`:'')+(intGrain?'vO=position;':'')+(det==='ground'?'vG=aG;':'')+(det==='snow'?'vS=aS;vMacro=(mat3(modelMatrix)*transformed).xz+mod(modelMatrix[3].xz,2048.);transformed.y+=max(0.,aS.z)*.30*uSnow;':'')+(ex?'vEx=aEx;':'')+(sway?`{float sw=max(0.,position.y-.4)*${sway.toFixed(3)};
       #ifdef USE_INSTANCING
       float ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.17;
       #else
@@ -341,12 +371,12 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
       // 64 m'de bir sarılır: dokular uzak konumda da keskin kalır
       +(det?'vW=mat3(modelMatrix)*transformed+vec3(mod(modelMatrix[3].x,64.),modelMatrix[3].y,mod(modelMatrix[3].z,64.));':''))
       .replace('#include <project_vertex>',`#include <project_vertex>\n${isRoad&&!FX.lite?'vReflCoord=uReflMat*mvPosition;vPlaneDist=dot(mvPosition.xyz,uReflPlane.xyz)+uReflPlane.w;':''}`);
-    s.fragmentShader=(FX.lite?'#define LITE\n':'')+(std?'#define PBR_STD\n':'')+(ex?'#define EXC\n':'')+'uniform float uNight,uSnow,uWet,uRain,uTime,uEnv,uBloom;uniform vec3 uTop,uHor,uSun,uSC;uniform sampler2D uN;\n'+(ex?'varying float vEx;\n':'')+(intGrain?'varying vec3 vO;\n':'')+(det?'varying vec3 vW;\n'+TA:'')+(det==='ground'?'varying vec2 vG;\n':'')+(det==='snow'?'varying vec3 vS;\n':'')+(TK?'uniform sampler2D uTrail;\n':'')+(lamp?'uniform vec4 uLamp,uWear,uRoof;uniform vec3 uPaint;uniform float uRev,uOwn;uniform vec2 uPile;varying vec3 vL;varying float vZ;\n'+DROP+PILE:'')+(isRoad&&!FX.lite?'uniform sampler2D uReflTex;uniform float uPlanarAmt;varying vec4 vReflCoord;varying float vPlaneDist;\n':'')+PBR_FN+ENV+s.fragmentShader
+    s.fragmentShader=(FX.lite?'#define LITE\n':'')+(std?'#define PBR_STD\n':'')+(ex?'#define EXC\n':'')+'uniform float uNight,uSnow,uWet,uRain,uTime,uEnv,uBloom;uniform vec3 uTop,uHor,uSun,uSC;uniform sampler2D uN;\n'+(ex?'varying float vEx;\n':'')+(intGrain?'varying vec3 vO;\n':'')+(det?'varying vec3 vW;\n'+TA:'')+(det==='ground'?'varying vec2 vG;\n':'')+(det==='snow'?'varying vec4 vS;varying vec2 vMacro;uniform vec4 uPlow0,uPlow1;\n':'')+(TK?'uniform sampler2D uTrail;\n':'')+(lamp?'uniform vec4 uLamp,uWear,uRoof;uniform vec3 uPaint;uniform float uRev,uOwn;uniform vec2 uPile;varying vec3 vL;varying float vZ;\n'+DROP+PILE:'')+(isRoad&&!FX.lite?'uniform sampler2D uReflTex;uniform float uPlanarAmt;varying vec4 vReflCoord;varying float vPlaneDist;\n':'')+PBR_FN+ENV+s.fragmentShader
       .replace('#include <alphatest_fragment>',leaf?`{vec2 t=vMapUv*vec2(textureSize(map,0));float l=.5*log2(max(dot(dFdx(t),dFdx(t)),dot(dFdy(t),dFdy(t))));diffuseColor.a*=1.+max(0.,l)*.38;${sway?`if(vMapUv.y<.5||vMapUv.x<.5||vMapUv.x>.75){vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));vec2 cu=fract(vMapUv*vec2(4.,2.)),ce=min(cu,1.-cu);diffuseColor.a*=mix(smoothstep(.06,.32,abs(dot(fn,normalize(vViewPosition)))),1.,clamp(l*.5-.75,0.,1.))*step(.8*exp2(clamp(l,0.,5.))*4./float(textureSize(map,0).x),min(ce.x,ce.y));}`:''}}
         #include <alphatest_fragment>`:'#include <alphatest_fragment>')
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         ${leaf?'normal=normalize(vNormal+viewMatrix[1].xyz*.35);':''}
-        vec3 wN=(vec4(normal,0.)*viewMatrix).xyz;float upN=wN.y,wetM=1.,puddle=0.,dist=length(vViewPosition),dust=0.,flk=0.,tk=0.,pbrR=.88,pbrM=0.,pbrAO=1.;${TK?'if(uSnow>.05&&dist<30.)tk=texture2D(uTrail,vW.xz/64.).r*smoothstep(29.,22.,dist);':''}
+        vec3 wN=(vec4(normal,0.)*viewMatrix).xyz;float upN=wN.y,wetM=1.,puddle=0.,dist=length(vViewPosition),dust=0.,flk=0.,tk=0.,tkRim=0.,pbrR=.88,pbrM=0.,pbrAO=1.;${TK?'if(uSnow>.05&&dist<30.){vec2 tks=texture2D(uTrail,vW.xz/64.).rg*smoothstep(29.,22.,dist);tk=tks.r;tkRim=tks.g;}':''}
         ${ex&&lamp?`{bool isGlass=vEx>14.5&&vEx<15.5,isPaint=(vEx>4.5&&vEx<5.5)||(vEx>15.5&&vEx<16.5);
         if(isGlass)diffuseColor.rgb=vec3(.035,.052,.048);
         else if(isPaint){diffuseColor.rgb*=(vEx>15.5?mix(uPaint,uRoof.rgb,uRoof.w):uPaint);
@@ -393,8 +423,9 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         float snClump=uOwn>.5?1.:smoothstep(.12,.62,snNz.g*.65+snNz.b*.35+upN*.38);
         float snGlass=uOwn>.5?1.:((vEx>14.5&&vEx<15.5)?0.:(vEx>9.5&&vEx<10.5)?.1:1.);
         float snCov=clamp(uSnow*snBase*snVar*snSlope*snClump*snGlass*(vEx>5.5&&vEx<7.5?0.:1.)*(vEx>.5&&vEx<4.5?.15:1.),0.,1.);`:
-        `float snCov=uSnow*snBase*${leaf?'smoothstep(.12,.66,upN)*(.42+.58*smoothstep(.26,.68,texture2D(uN,vMapUv*3.4).g))':'smoothstep(.35,.8,upN)'}*(1.-tk*.55)${ex?'*(vEx>5.5&&vEx<7.5?0.:1.)':''};`}
+        `float snCov=uSnow*snBase*${leaf?'smoothstep(.12,.66,upN)*(.42+.58*smoothstep(.26,.68,texture2D(uN,vMapUv*3.4).g))':'smoothstep(.35,.8,upN)'}*(1.-tk*.22)${ex?'*(vEx>5.5&&vEx<7.5?0.:1.)':''};`}
         vec3 snCol=mix(vec3(.75,.83,.95),vec3(.92,.95,.98),smoothstep(-.05,.55,dot(wN,uSun))*(1.-uNight)*.65+.35);
+        ${det==='ground'?'snCol=mix(snCol,vec3(.58,.66,.78),tk*.42);snCol=mix(snCol,snCol*1.04,clamp(tkRim*(1.-tk*.7)*.45,0.,.2));':''}
         ${leaf?'snCol=mix(snCol,snCol*1.12+uHor*.12,uNight);':''}
         diffuseColor.rgb=mix(diffuseColor.rgb,snCol,snCov);
         #ifndef LITE
@@ -406,9 +437,10 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         #endif`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
         ${ex?`{vec3 b=vColor.rgb;float bm=mix(1.,1.85,uBloom);
-        if(vEx>5.5&&vEx<6.5)totalEmissiveRadiance+=b*uNight*mix(.85,2.1,uBloom);
-        else if(vEx>11.5&&vEx<12.5)totalEmissiveRadiance+=b*uNight*mix(.82,1.5,uBloom);
-        else if(vEx>6.5&&vEx<7.5)totalEmissiveRadiance+=b*mix(1.,mix(1.35,2.45,uNight),uBloom);
+        if(vEx>5.5&&vEx<6.5)totalEmissiveRadiance+=b*uNight*mix(1.02,1.85,uBloom);
+        else if(vEx>11.5&&vEx<12.5)totalEmissiveRadiance+=b*uNight*mix(.48,.72,uBloom);
+        else if(vEx>6.5&&vEx<7.5)totalEmissiveRadiance+=b*mix(1.02,mix(1.42,1.98,uNight),uBloom);
+        else if(vEx>16.5&&vEx<17.5)totalEmissiveRadiance+=b*mix(.16,.25,uNight);
         else if(vEx>7.5&&vEx<8.5)totalEmissiveRadiance+=vec3(1.,.55,.05)*step(.5,fract(uTime*1.4))*1.8*bm;
         else if(vEx>12.5&&vEx<13.5)totalEmissiveRadiance+=vec3(.05,.25,1.)*step(.5,fract(uTime*2.3))*step(.35,fract(uTime*9.2))*4.2*bm;
         else if(vEx>13.5&&vEx<14.5)totalEmissiveRadiance+=vec3(1.,.05,.03)*step(fract(uTime*2.3),.5)*step(.35,fract(uTime*9.2))*4.2*bm;
@@ -425,6 +457,36 @@ export function mat({lamp=false,transparent=lamp,snow=1,ex=true,sway=0,wet=0,det
         else if(vEx>2.5&&vEx<3.5)totalEmissiveRadiance+=vec3(1.,.44,.02)*uLamp.z*mix(1.8,2.8,uBloom);
         else if(vEx>3.5&&vEx<4.5)totalEmissiveRadiance+=vec3(1.,.44,.02)*uLamp.w*mix(1.8,2.8,uBloom);
         else if(vEx>8.5&&vEx<9.5)totalEmissiveRadiance+=vec3(.96,.98,1.)*uRev*mix(1.5,2.4,uBloom);`:''}}`:''}`)
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+        ${lamp?`{float headK=clamp(max(uNight,1.-uEnv),0.,1.);
+        if(headK>.001&&uOwn<.5){
+          bool isGl=(vEx>9.5&&vEx<10.5)||(vEx>14.5&&vEx<15.5),isCr=vEx>10.5&&vEx<11.5,isRf=vEx>1.5&&vEx<2.5;
+          float alb=max(max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),.05);
+          float dl=max(reflectedLight.directDiffuse.r,max(reflectedLight.directDiffuse.g,reflectedLight.directDiffuse.b));
+          float irr=dl/alb,dCap=isGl?.22:isCr?.32:.50;
+          float irrO=dCap*irr/(dCap+irr)+.035*log(1.+max(irr,0.));
+          if(dl>1e-5)reflectedLight.directDiffuse*=mix(1.,min(1.,irrO/max(irr,1e-5)),headK);
+          #ifdef PBR_STD
+          float sl=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
+          float sCap=isCr?.55:isGl?.16:.22,slO=sCap*sl/(sCap+sl)+.014*log(1.+max(sl,0.));
+          if(sl>1e-5)reflectedLight.directSpecular*=mix(1.,min(1.,slO/max(sl,1e-5)),headK);
+          #endif
+          if(isRf)totalEmissiveRadiance+=vec3(.55,.025,.01)*smoothstep(.10,2.2,irr)*headK*(1.-uLamp.y*.45);
+        }}`:ex?`{float headK=clamp(max(uNight,1.-uEnv),0.,1.);
+        if(headK>.001&&((vEx>4.5&&vEx<5.5)||(vEx>15.5&&vEx<16.5)||(vEx>10.5&&vEx<11.5)||(vEx>14.5&&vEx<15.5)||(vEx>1.5&&vEx<2.5))){
+          bool isGl=vEx>14.5&&vEx<15.5,isCr=vEx>10.5&&vEx<11.5,isRf=vEx>1.5&&vEx<2.5;
+          float alb=max(max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),.05);
+          float dl=max(reflectedLight.directDiffuse.r,max(reflectedLight.directDiffuse.g,reflectedLight.directDiffuse.b));
+          float irr=dl/alb,dCap=isGl?.22:isCr?.32:.50;
+          float irrO=dCap*irr/(dCap+irr)+.035*log(1.+max(irr,0.));
+          if(dl>1e-5)reflectedLight.directDiffuse*=mix(1.,min(1.,irrO/max(irr,1e-5)),headK);
+          #ifdef PBR_STD
+          float sl=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
+          float sCap=isCr?.55:isGl?.16:.22,slO=sCap*sl/(sCap+sl)+.014*log(1.+max(sl,0.));
+          if(sl>1e-5)reflectedLight.directSpecular*=mix(1.,min(1.,slO/max(sl,1e-5)),headK);
+          #endif
+          if(isRf)totalEmissiveRadiance+=vec3(.55,.025,.01)*smoothstep(.10,2.2,irr)*headK;
+        }}`:''}`)
       .replace('#include <aomap_fragment>',`#include <aomap_fragment>
         #ifndef LITE
         reflectedLight.indirectDiffuse*=pbrAO;
