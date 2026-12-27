@@ -144,8 +144,8 @@ export class World{
   // kar küreme aracının geçtiği şeritte karı azalt ve tutuşu hafif artır
   plowed(s,d){for(const q of this.plows)if(s>=q.s0&&s<=q.s1&&Math.abs(d-q.d)<q.hw)return 1;return 0}
   snowRoad(P,i0,i1,pt,add){const p=[],e=[],nrm=[];
-    for(let i=i0;i<i1;i++){const a=P[i],b=P[i+1];if(a.s>=this.road.end)break;if(a.tun||b.tun)continue;const J=a.j&&Math.abs(a.s-a.j.s)<20||b.j&&Math.abs(b.s-b.j.s)<20;
-      for(const n of[1,-1]){const f=(q,k)=>{const E=n>0?q.hr:q.hl,L=n>0?q.R:q.L,off=(1-clamp((L-.5)*2))*W/2,bank=!J&&!(n>0&&a.pad+b.pad>.1),lim=q.bd||q.urban>.5?-.04:.95,h=bank?.55+.45*noise(q.s/9,n*7+3):0,In=q.sh>.3?q.sh+.12:0;
+    for(let i=i0;i<i1;i++){const a=P[i],b=P[i+1];if(a.s>=this.road.end)break;if(a.tun||b.tun)continue;const J=a.j&&Math.abs(a.s-a.j.s)<20||b.j&&Math.abs(b.s-b.j.s)<20,adali=this.isle(a)>0&&this.isle(b)>0; // ada yoksa kar orta çizgiyi de örter
+      for(const n of[1,-1]){const f=(q,k)=>{const E=n>0?q.hr:q.hl,L=n>0?q.R:q.L,off=(1-clamp((L-.5)*2))*W/2,bank=!J&&!(n>0&&a.pad+b.pad>.1),lim=q.bd||q.urban>.5?-.04:.95,h=bank?.55+.45*noise(q.s/9,n*7+3):0,In=adali?this.isle(q)+.03:0;
             return[[In,0],[Math.max(In,E-1),0],...(bank?[[E-.45,h*.45],[E-.12,h],[E+Math.max(lim,.05)*.45,h*.8],[E+lim,0]]:[[E,0]])].map(([d,z])=>[pt(q,n*d,.018),d-q.sh+off,Math.max(0,E+(n>0?q.pad:0)-d),z,q.s*n])},A=f(a),B=f(b);
         for(let j=0;j<Math.min(A.length,B.length)-1;j++)for(const v of n>0?[A[j],A[j+1],B[j+1],A[j],B[j+1],B[j]]:[A[j],B[j+1],A[j+1],A[j],B[j],B[j+1]]){p.push(v[0].x,v[0].y,v[0].z);e.push(v[1],v[2],v[3],v[4]);nrm.push(0,1,0)}
         // yol kenarındaki cep: benzinlik, durak, otopark
