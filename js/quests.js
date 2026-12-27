@@ -125,22 +125,24 @@ export class Quests{
     const toText=(town&&Math.abs((town.s0+town.s1)/2-t.m)<2200?yerde(town.name):'ilerideki')+' '+DAT[t.type];
     return{from:s0,to:t.st.s0,toType:t.type,toText,km,pay}}
   showParcel(st){return!!(st&&!this.g.road?.net&&(this.deliveredTo?.has(st.s0)||this.offerFor(st)))}
-  jobLabel(st){if(!st||this.g.road?.net)return null;const j=this.job,held=this.g.walk?.held?.id==='emanet',trunk=this.inTrunk('emanet');
-    if(j){if(st.s0===j.to)return held?`Emanet koliyi teslim et · ${tl(j.pay)}`:trunk?'Koliyi bagajdan alıp buraya bırak':this.yerdeKoli?'Koli yerde duruyor, önce onu al':'Koli kayboldu, işi iptal et';
-      if(st.s0===j.from)return held?'Koliyi geri ver (işten vazgeç)':trunk?'Vazgeçmek için koliyi bagajdan alıp geri ver':this.yerdeKoli?'Koli yerde duruyor, önce onu al':'Koli kayboldu, işi iptal et';return null}
+  jobConfirm(st){return!!(this.jobAsk&&this.jobAsk.s0===st?.s0&&this.time-this.jobAsk.at<=5)}
+  jobLabel(st){if(!st||this.g.road?.net)return null;const j=this.job,held=this.g.walk?.held?.id==='emanet',trunk=this.inTrunk('emanet'),ask=this.jobConfirm(st);
+    if(j){if(st.s0===j.to)return held?`Emanet koliyi teslim et · ${tl(j.pay)}`:trunk?'Koliyi bagajdan alıp buraya bırak':this.yerdeKoli?'Koli yerde duruyor, önce onu al':ask?'İptali onayla (tekrar bas)':'Koli kayboldu, işi iptal et';
+      if(st.s0===j.from)return held?(ask?'Vazgeçmeyi onayla (tekrar bas)':'Koliyi geri ver (işten vazgeç)'):trunk?'Vazgeçmek için koliyi bagajdan alıp geri ver':this.yerdeKoli?'Koli yerde duruyor, önce onu al':ask?'İptali onayla (tekrar bas)':'Koli kayboldu, işi iptal et';return null}
     const o=this.offerFor(st);return o?`Şu koliyi ${o.toText} bırakır mısın? ${o.km} km, ${tl(o.pay)}`:null}
   jobAct(st){if(!st||this.g.road?.net)return false;const j=this.job,held=this.g.walk?.held?.id==='emanet',trunk=this.inTrunk('emanet');
-    if(j){if(st.s0===j.to){if(held)return this.deliverJob(st);if(trunk){this.g.toast?.('Koli bagajda, bagajdan alıp buraya bırak.',3);return false}if(this.yerdeKoli){this.g.toast?.('Koli yerde duruyor, önce onu al.',3);return false}return this.cancelJob(true)}
-      if(st.s0===j.from){if(held)return this.cancelJob(false);if(trunk){this.g.toast?.('Vazgeçmek için koliyi bagajdan alıp geri ver.',3);return false}if(this.yerdeKoli){this.g.toast?.('Koli yerde duruyor, önce onu al.',3);return false}return this.cancelJob(true)}return false}
+    const askCancel=(lost)=>{if(!this.jobConfirm(st)){this.jobAsk={s0:st.s0,at:this.time};this.g.toast?.(lost?'İşi iptal etmek için tekrar bas.':'İşten vazgeçmek için tekrar bas.',3);return false}this.jobAsk=null;return this.cancelJob(lost)};
+    if(j){if(st.s0===j.to){if(held)return this.deliverJob(st);if(trunk){this.g.toast?.('Koli bagajda, bagajdan alıp buraya bırak.',3);return false}if(this.yerdeKoli){this.g.toast?.('Koli yerde duruyor, önce onu al.',3);return false}return askCancel(true)}
+      if(st.s0===j.from){if(held)return askCancel(false);if(trunk){this.g.toast?.('Vazgeçmek için koliyi bagajdan alıp geri ver.',3);return false}if(this.yerdeKoli){this.g.toast?.('Koli yerde duruyor, önce onu al.',3);return false}return askCancel(true)}return false}
     return this.acceptJob(st)}
   acceptJob(st){const o=this.offerFor(st);if(!o)return false;if(this.g.walk?.give&&!this.g.walk.give('emanet'))return false;
-    this.job={...o};this.g.toast?.(`Koliyi aldın. Bagaja koyup ${o.toText} bırak.`,4);this.g.phone?.up?.(5);this.g.phone?.render?.();return true}
+    this.job={...o};this.jobAsk=null;this.g.toast?.(`Koliyi aldın. Bagaja koyup ${o.toText} bırak.`,4);this.g.phone?.up?.(5);this.g.phone?.render?.();return true}
   deliverJob(st){const j=this.job;if(!j||!st||st.s0!==j.to||this.jobDone.includes(j.from)||this.g.walk?.held?.id!=='emanet')return false;
-    this.g.walk.take?.();this.jobDone.push(j.from);this.deliveredTo.add(j.to);this.job=null;
+    this.g.walk.take?.();this.jobDone.push(j.from);this.deliveredTo.add(j.to);this.job=null;this.jobAsk=null;
     this.g.audio?.play?.('place',.6);this.g.wallet?.earn(j.pay,'Taşıma ücreti');this.g.phone?.render?.();return true}
   cancelJob(lost=false){if(!this.job)return false;if(!lost&&this.g.walk?.held?.id==='emanet'){this.g.walk.take?.();this.g.audio?.play?.('place',.5)}
     const gr=this.g.walk?.ground;if(gr)for(let i=gr.length-1;i>=0;i--)if(gr[i].id==='emanet'){this.g.scene?.remove(gr[i].m);gr.splice(i,1)}
-    this.job=null;this.g.toast?.(lost?'Taşıma işi iptal edildi.':'Taşıma işinden vazgeçtin, koli geri verildi.',3);this.g.phone?.render?.();return true}
+    this.job=null;this.jobAsk=null;this.g.toast?.(lost?'Taşıma işi iptal edildi.':'Taşıma işinden vazgeçtin, koli geri verildi.',3);this.g.phone?.render?.();return true}
   // --- mesaj kuyruğu ---
   say(from,text,wait=2.5,x={}){const last=this.q.length?this.q[this.q.length-1].at:this.time;this.q.push({at:Math.max(last,this.time)+wait,m:{from,text,...x}})}
   ad(t){const n=this.g.opt?.name||'';return t.replace(/\{ad\} | ?\{ad\}/g,k=>n&&k.replace('{ad}',()=>n))}

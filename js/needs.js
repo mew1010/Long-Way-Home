@@ -1,8 +1,9 @@
 // Yorgunluk, açlık, tuvalet; yolda yardım; engel kaldırma; köpek, bank, fotoğraf
 import {T,V,Geo,mat} from './geo.js';
-import {clamp,lerp,smooth,damp} from './util.js';
+import {clamp,lerp,smooth,damp,wrapPi} from './util.js';
 import {groundY} from './road.js';
 import {wallAt} from './world.js';
+import {tyreStep} from './care.js';
 const KM=1/1000,RATE={tired:KM/50,hungry:KM/32,pee:KM/17}; // kilometre başına artış: ilk işaret tuvalette 7., açlıkta 13., yorgunlukta 20. kilometrede
 const DO={tea:[-.35,-.05,.12,'Demli bir çay içtin, içini ısıttı.'],coffee:[-.6,0,.14,'Kahve iyi geldi, uykun dağıldı.'],water:[-.08,0,.1,'Kana kana su içtin.'],eat:[-.08,-.85,.03,'Karnın doydu.'],rest:[-1,.04,.04,'Kırk beş dakika kestirdin, dinlenmiş kalktın.'],view:[-.25,0,0,'Biraz manzaraya baktın, için açıldı.'],pee:[-.05,0,-1,'Oh be, dünya varmış.']};
 // iç ses: eşik geçildikçe karakter kendi kendine söylenir
@@ -40,8 +41,8 @@ export class Needs{
   // en yakın uygun yer: "3 km ileride benzinlik var."
   place(k){const R=this.g.road,s=this.g.car.s,L=[...(R.stops||[]),...(R.stations||[]).map(t=>({...t,type:'station'}))].filter(t=>WHERE[k].includes(t.type)&&t.s0>s+150).sort((a,b)=>a.s0-b.s0)[0];if(!L)return'';const d=L.s0-s;return` ${d<1000?Math.round(d/100)*100+' metre':(d/1000).toFixed(d<9500?1:0).replace('.',',').replace(',0','')+' km'} ileride ${PLACE[L.type]} var.`}
   level(k){return TH.filter(v=>this[k]>=v).length}
-  do(kind){const d=DO[kind];if(!d)return;['tired','hungry','pee'].forEach((k,i)=>{this[k]=clamp(this[k]+d[i]);this.lv[k]=Math.min(this.lv[k]||0,this.level(k))});
-    if(kind==='rest'){this.sleep=2.6;this.g.sky.t=(this.g.sky.t+.031)%1}this.g.toast(d[3],3.5)}
+  do(kind,quiet){const d=DO[kind];if(!d)return;['tired','hungry','pee'].forEach((k,i)=>{this[k]=clamp(this[k]+d[i]);this.lv[k]=Math.min(this.lv[k]||0,this.level(k))});
+    if(kind==='rest'){this.sleep=2.6;this.g.sky.t=(this.g.sky.t+.031)%1}if(!quiet)this.g.toast(d[3],3.5)}
   // mavi çizgili P yerinde durmak yeter: iki buçuk saniye sonra mola başlar, aynı duruşta bir kez
   park(dt){const g=this.g,c=g.car,R=g.road,st=!g.walk?.active&&g.walk?.mode!=='yolcu'&&Math.abs(c.v)<.3&&[...(R.stops||[]),...(R.stations||[])].find(t=>t.bays?.some(b=>near(b,c,2.1)));if(!st){if(Math.abs(c.v)>1||g.walk?.active)this.parkT=0;return}
     const o=this.parkT||0;if(o<0||this.sleep)return;this.parkT=o+dt;if(this.tired<.2){if(o<1&&this.parkT>=1&&this.tired>.03)g.toast('Yorgun değilsin, biraz soluklandın.',2.5);return}
@@ -59,6 +60,8 @@ export class Needs{
     const B=this.g.touch?.on?0:Math.round((this.fx*.7+dip*h*1.8)*2)/2;if(B!==this.B){this.B=B;this.el.style.display=B?'':'none';this.el.style.backdropFilter=`blur(${B}px)`}}
   // --- eşya ---
   held(){return this.g.walk?.held?.id}
+  canEat(){return FOOD[this.held()]||null}
+  eatHeld(){const f=this.canEat();if(!f)return false;this.use();this.do(f);this.g.quests?.on('act',f);return true}
   use(){this.g.walk.held=null}
   gift(id,p){const g=this.g;if(g.walk.held){if(!g.cargo?.put?.(id,p))g.walk.put(id,g.walk.x+.6,g.walk.y+.6,g.walk.z,0)}else g.walk.give(id)}
   has(id){return this.held()===id||!!this.g.cargo?.list?.some(o=>o.id===id)}
@@ -68,16 +71,15 @@ export class Needs{
   edge(e,s,k){const p=this.g.road.at(s,{}),free=n=>wallAt(this.g.road,p.p,n>0)>(n>0?p.hr:p.hl)+2.5,n=free(e.dir)||!free(-e.dir)?e.dir:-e.dir;return n*((n>0?p.hr:p.hl)+k)}
   hold(id,pos,label,sec,o,k,done,step){return{id,pos,r:.8,max:3.2,label,hold:dt=>{o[k]=Math.min(1,(o[k]||0)+dt/sec);step?.(o[k],dt);const v=o[k];if(v>=1&&!o[k+'_']){o[k+'_']=1;done()}return v},on:()=>!o[k+'_']}}
   help(l,out){const g=this.g,e=l.e,c=l.car,j=this.jobs[e.id]||(this.jobs[e.id]={}),D=l.driver;if(j.end||!c||!D)return;const m=c.m,wp=(x,y,z)=>V(x,y,z).applyMatrix4(m.matrixWorld);
-    if(!j.kind){out.push({id:'drv'+e.id,pos:V(D.x,D.y+1.3,D.z),r:.6,max:3.4,label:'Sürücüyle konuş',act:()=>{let k=['battery','water','tyre'][e.id%3];if(k==='water'&&!this.has('water'))k=e.id%2?'tyre':'battery';j.kind=k;g.toast('“'+JOB[k]+'”',6)}});return}
-    const done=()=>{j.end=true;l.job=j;const i=e.id%3;g.toast('“'+THANKS[i]+'”',6);this.gift(GIFT[i],V(D.x,D.y+1,D.z));g.audio.play('pickup',.6);g.quests?.on('act','help');l.haz.length=0;m.material.userData.uLamp.value.set(.1,0,0,0);j.go=5;j.s=c.s;j.v=0};
+    if(!j.kind){out.push({id:'drv'+e.id,pos:V(D.x,D.y+1.3,D.z),r:.6,max:3.4,label:'Sürücüyle konuş',act:()=>{let k=['battery','water','tyre'][e.id%3];if(k==='water'&&!this.has('water'))k=e.id%2?'tyre':'battery';j.kind=k;D.talk=8;if(D.pid)g.people?.talk?.(D.pid,8);else{const P=this.pos();D.m.rotation.y=Math.atan2(P.x-D.x,P.z-D.z)}g.toast('“'+JOB[k]+'”',6)}});return}
+    const done=()=>{j.end=true;l.job=j;const i=e.id%3;D.talk=5;if(D.pid)g.people?.talk?.(D.pid,5);g.toast('“'+THANKS[i]+'”',6);this.gift(GIFT[i],V(D.x,D.y+1,D.z));g.audio.play('pickup',.6);g.quests?.on('act','help');l.haz.length=0;m.material.userData.uLamp.value.set(.1,0,0,0);j.go=5;j.s=c.s;j.v=0};
     const hood=wp(0,.95,c.v.L/2+.05);
     if(j.kind==='battery'){const ok=near(g.car,hood,13);out.push(ok?this.hold('fix'+e.id,hood,'Takviye kablosunu bağla (basılı tut)',5,j,'a',done):{id:'fix'+e.id,pos:hood,r:.8,max:3.2,label:'Takviye için arabanı yaklaştır',act:()=>g.toast('Kablo yetişmiyor, arabanı bu aracın yanına çek.',3)})}
     else if(j.kind==='water')out.push(this.held()==='water'?this.hold('fix'+e.id,hood,'Radyatöre su doldur (basılı tut)',4,j,'a',()=>{this.use();done()},(k,dt)=>{if((j.snd=(j.snd||0)-dt)<0){j.snd=1.6;g.audio.play('pour',.5,1.4)}}):{id:'fix'+e.id,pos:hood,r:.8,max:3.2,label:'Bagajından su getir',act:()=>g.toast('Bagajdaki suyu eline alıp gel.',3)});
     else{const D2=w=>wp(w.x,w.r,w.z).distanceTo(g.cam.position),w=j.w||=c.v.wheels.filter(w=>!w.front).sort((a,b)=>D2(a)-D2(b))[0],p=wp(w.x*1.1,w.r,w.z),s=Math.sign(w.x),lift=k=>{m.position.y=(j.y0??=m.position.y)+k*.07;m.rotation.z=s*k*.05};
-      if(!j.a_)out.push(this.hold('jack'+e.id,p,'Krikoyu çevir (basılı tut)',4,j,'a',()=>g.toast('Araç kalktı, şimdi lastiği değiştir.',3),lift));
-      else out.push(this.hold('fix'+e.id,p,'Yedek lastiği tak (basılı tut)',4,j,'b',done,k=>lift(1-smooth(.7,1,k))))}}
+      out.push(tyreStep(g,e.id,p,j,lift,done,{r:.8}))}}
   leave(l,j,dt){const g=this.g,e=l.e,c=l.car; // sürücü biner, yol boşalınca gider
-    if(j.go>0){j.go-=dt;if(j.go<2.5)l.driver.m.visible=false;return}
+    if(j.go>0){j.go-=dt;if(j.go<2.5){l.driver.m.visible=false;if(l.driver.pid){g.people?.remove(l.driver.pid);l.driver.pid=0;this.drvs?.delete(e.id)}}return}
     if(j.gone)return;const ah=(s,d)=>{const x=e.dir*(s-j.s);return x>-14&&x<c.v.L+9+j.v*2&&Math.abs(d-c.d)<2.2};
     const P=this.pos(),walk=g.walk?.active,pp=walk&&g.road.project(P.x,P.z,g.car.s),block=g.traffic.v.some(v=>ah(v.s,v.d))||e.dir*(g.car.s-j.s)>0&&ah(g.car.s,g.car.d)||pp&&e.dir*(pp.s-j.s)>-1&&ah(pp.s,pp.d);
     if(!e.cleared){if(block)return;this.clear(l)}j.v=clamp(j.v+(block?-7:2.4)*dt,0,21);j.s+=e.dir*j.v*dt;j.sp=(j.sp||0)+j.v*dt;const p=g.road.pose(j.s,c.d,{});c.m.position.set(p.x-l.grp.position.x,p.y,p.z-l.grp.position.z);c.m.rotation.set(-Math.atan((p.g||0)*e.dir),p.h+(e.dir>0?0:Math.PI),0,'YXZ');
@@ -85,8 +87,9 @@ export class Needs{
     c.m.material.userData.uLamp.value.set(g.car.lights?.9:.1,j.v<.1?1:.1,0,0);if(Math.abs(j.s-c.s)>420){j.gone=true;c.m.visible=false}}
   obstacles(l,out){const g=this.g,e=l.e;
     if(l.trunk&&!e.cleared){const m=l.tree;out.push(this.hold('tree'+e.id,V(l.trunk.x,l.trunk.y+.6,l.trunk.z),'Dalları kır, ağacı kenara çek (basılı tut)',7,l,'pull',()=>{this.clear(l);g.toast('Yol açıldı.',3);g.quests?.on('act','clear')},(k,dt)=>{const r=l.ry??=m.rotation.y;m.rotation.y=r+smooth(0,1,k)*1.35;if((l.snd=(l.snd||0)-dt)<0){l.snd=.7;g.audio.play('step_grass_'+(1+(Math.random()*3|0)),.8)}}))}
-    if(l.rocks&&!e.cleared)l.rocks.forEach((r,i)=>{if(r.k_)return;const big=r.r>.6;out.push(this.hold('rock'+e.id+'_'+i,V(r.x,r.y+r.r*.4,r.z),big?'Kayayı kenara yuvarla (basılı tut)':'Taşı kenara at (basılı tut)',big?4.5:.8,r,'k',()=>{if(r.col)l.col.splice(l.col.indexOf(r.col),1);if(!l.rocks.some(q=>q.col&&!q.k_)){this.clear(l);g.toast('Yol açıldı.',3);g.quests?.on('act','clear')}},k=>{
-        const d=lerp(r.d,r.to??=this.edge(e,r.s,1.3+i%3*.4),k),p=g.road.pose(r.s,d,{});p.y=groundY(g.road,p.x,p.z,{s:r.s,d});r.m.position.set(p.x-l.grp.position.x,p.y,p.z-l.grp.position.z);r.m.rotation.z=-Math.sign(r.to)*k*(big?6.3:9);if(big)r.m.position.y+=r.r*.4*(1-Math.cos(k*6.3))/2;r.x=p.x;r.z=p.z;if(r.col){r.col.x=p.x;r.col.z=p.z}}))});
+    if(l.rocks&&!e.cleared)l.rocks.forEach((r,i)=>{if(r.k_)return;const big=r.r>.6;out.push(this.hold('rock'+e.id+'_'+i,V(r.x,r.y+r.r*.4,r.z),big?'Kayayı kenara yuvarla (basılı tut)':'Taşı kenara at (basılı tut)',big?4.5:.8,r,'k',()=>{if(r.col)l.col.splice(l.col.indexOf(r.col),1);if(!l.rocks.some(q=>q.col&&!q.k_)){this.clear(l);g.toast('Yol açıldı.',3);g.quests?.on('act','clear')}},(k,dt)=>{
+        const x0=r.x,z0=r.z,d=lerp(r.d,r.to??=this.edge(e,r.s,1.3+i%3*.4),k),p=g.road.pose(r.s,d,{});p.y=groundY(g.road,p.x,p.z,{s:r.s,d});r.m.position.set(p.x-l.grp.position.x,p.y,p.z-l.grp.position.z);r.m.rotation.z=-Math.sign(r.to)*k*(big?6.3:9);if(big)r.m.position.y+=r.r*.4*(1-Math.cos(k*6.3))/2;r.x=p.x;r.y=p.y;r.z=p.z;if(r.col){r.col.x=p.x;r.col.z=p.z}
+        const w=g.walk;if(big&&w?.mode==='out'){const dx=p.x-x0,dz=p.z-z0,mv=Math.hypot(dx,dz);if(mv>1e-5){const nx=w.x+dx,nz=w.z+dz,q=g.road.project(nx,nz,w.s||r.s),at=g.road.at(q.s,{}),wl=wallAt(g.road,at.p,q.d>0)-.35,gy=groundY(g.road,nx,nz,q);if(Math.abs(q.d)<=wl&&gy>=.35&&Math.abs(gy-w.y)<1.5){const b=w.block?w.block(nx,nz):{x:nx,z:nz};w.x=b.x;w.z=b.z;w.y=groundY(g.road,w.x,w.z,w.track?w.track():q);w.step=(w.step||0)+mv/.75;w.sp=Math.max(w.sp||0,Math.min(2.2,mv/Math.max(dt,.01)))}}w.yaw=wrapPi(w.yaw+wrapPi(Math.atan2(r.x-w.x,r.z-w.z)-w.yaw)*Math.min(1,(dt||.016)*4))}}))});
     if(l.animals.length&&l.busy){const c=g.cam.position,A=l.animals.map(a=>({a,p:V(a.m.position.x+l.grp.position.x,a.m.position.y+.6,a.m.position.z+l.grp.position.z)})).sort((a,b)=>a.p.distanceTo(c)-b.p.distanceTo(c))[0];out.push({id:'ani'+e.id,pos:A.p,r:1,max:9,label:'Hayvanları kovala',act:()=>{for(const a of l.animals)a.flee=3;g.audio.play('clap',.7);g.toast('“Hoşt! Hadi bakalım!”',2);g.quests?.on('act','animals')}})}}
   // --- duraklar: bank, manzara, köpek ---
   at(st,k,d){const q=st[k];if(q)return V(q.x,q.y??0,q.z);const p=this.g.road.at((st.s0+st.s1)/2,{}),w=this.g.road.pose((st.s0+st.s1)/2+d,p.hr+p.pad*.75+1.5,{});return V(w.x,groundY(this.g.road,w.x,w.z,{s:p.p.s,d:p.hr+p.pad*.75+1.5}),w.z)}
@@ -111,10 +114,16 @@ export class Needs{
       else{const v=this.at(st,'viewPos',0);v.y+=1.1;out.push({id:'photo',pos:v,r:1.1,max:4,label:()=>g.oda?.bir.fotoda(st).length?'Birlikte fotoğraf çekilin':'Fotoğraf çek',act:()=>{if(g.oda?.bir.fotoda(st).length)return g.oda.bir.foto(st);this.photo(st);this.do('view')}});
         if((g.sky.t>.85||g.sky.t<.15)&&!this.shots['w'+(st.s0|0)])out.push({id:'wish',pos:v.clone().setY(v.y+1.7),r:.7,max:5,label:'Gökyüzüne bak, dilek tut',act:()=>{this.shots['w'+(st.s0|0)]=1;g.toast('Bir dilek tuttun. Söylersen olmaz.',4)}})}}
     return out}
+  drivers(dt){const g=this.g,P=this.pos();this.drvs||=new Map();
+    for(const[id,pid]of this.drvs)if(!g.world.live.has(id)){g.people?.remove(pid);this.drvs.delete(id)}
+    for(const l of g.world.live.values()){const D=l.driver,j=this.jobs[l.e.id];if(!D||j?.go<2.5||j?.gone)continue;
+      const d=Math.hypot(P.x-D.x,P.z-D.z);
+      if(g.people?.add&&d<90&&!D.pid){D.m.visible=false;const pid=g.people.add({x:D.x,y:D.y,z:D.z,h:D.m.rotation.y,kind:'musteri'+(l.e.id%4),pose:'stand',turn:1});D.pid=pid;this.drvs.set(l.e.id,pid)}
+      if(!D.pid&&(D.talk>0||d<6)){if(D.talk>0)D.talk=Math.max(0,D.talk-dt);const want=Math.atan2(P.x-D.x,P.z-D.z);D.m.rotation.y=wrapPi(D.m.rotation.y+clamp(wrapPi(want-D.m.rotation.y),-3.5*dt,3.5*dt))}}}
   update(dt){const g=this.g;this.t+=dt;this.feel(dt);
     if(this.cl)for(const i of this.cl){const e=g.road.events[i];if(e&&!e.cleared){e.cleared=true;const l=g.world.live.get(i);if(l){g.scene.remove(l.grp);l.own?.forEach(q=>q.dispose());g.world.live.delete(i)}}} // kayıttan gelen, temizlenmiş olaylar
     for(const l of g.world.live.values())if(l.job)this.leave(l,l.job,dt);
-    this.dogTick(dt,this.stop())}
+    this.drivers(dt);this.dogTick(dt,this.stop())}
   save(){return{v:2,n:[this.tired,this.hungry,this.pee].map(v=>+v.toFixed(3)),cl:[...new Set([...(this.cl||[]),...this.g.road.events.filter(e=>e.cleared||this.jobs[e.id]?.end).map(e=>e.id)])],fed:this.fed,shots:this.shots,photos:this.photos}}
   load(d){if(!d)return;[this.tired,this.hungry,this.pee]=d.n;if(!(d.v>1))this.pee=0;for(const k in RATE)this.lv[k]=this.level(k);this.cl=d.cl;this.fed=d.fed;this.shots=d.shots;this.photos=d.photos}
 }

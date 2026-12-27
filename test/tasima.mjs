@@ -105,25 +105,34 @@ gOld.quests.load(oldSave);
 assert.equal(gOld.quests.job,null);
 assert.deepEqual(gOld.quests.jobDone,[]);
 
-// 7) Vazgeçme ve kayıp koli (kilitlenme yok)
+// 7) Vazgeçme ve kayıp koli (kilitlenme yok; iptal için ikinci onay gerekir)
 const g4=kur(20261,60800);
 const s4=findOffer(g4),d4=allStops(g4.road).find(s=>s.s0===g4.quests.offerFor(s4).to);
 assert.equal(g4.quests.acceptJob(s4),true);
-assert.equal(g4.quests.jobAct(s4),true,'alındığı durakta geri verince iş silinir');
+assert.equal(g4.quests.jobAct(s4),false,'ilk basışta onaysız iptal olmaz');
+assert(g4.quests.job&&g4.walk.held?.id==='emanet','ilk basışta iş ve koli kalır');
+assert(g4.quests.jobLabel(s4).includes('onayla'),'ikinci onay uyarısı çıkar');
+g4.quests.time+=6; // 5 sn geçince onay düşer
+assert(!g4.quests.jobLabel(s4).includes('onayla'),'süre geçince onay sıfırlanır');
+assert.equal(g4.quests.jobAct(s4),false,'süre dolunca yeniden onay ister');
+assert.equal(g4.quests.jobAct(s4),true,'ikinci basışta onaylanıp iş silinir');
 assert.equal(g4.quests.job,null);
 assert.equal(g4.walk.held,null);
 assert.equal(g4.wallet.tl,START);
-// koli yerde kaldıysa (ne elde ne bagajda) hem alındığı yerde hem hedefte iptal edilebilir
+// koli yerde kaldıysa (ne elde ne bagajda) hem alındığı yerde hem hedefte iki onayla iptal edilebilir
 assert.equal(g4.quests.acceptJob(s4),true);
 g4.walk.take();Object.assign(g4.walk,{x:0,z:0});g4.walk.ground.push({id:'emanet',m:{position:{x:3,z:0}}});
 assert.equal(g4.quests.jobAct(d4),false,'yakında yerde duran koli kayıp sayılmaz');assert(g4.quests.job);g4.walk.ground.length=0; // kayboldu
 assert(g4.quests.jobLabel(d4).includes('iptal'));
-assert.equal(g4.quests.jobAct(d4),true,'hedefte kayıp koli işi iptal edilebilir');
+assert.equal(g4.quests.jobAct(d4),false,'kayıp koli iptali de ilk basışta onay ister');
+assert(g4.quests.jobLabel(d4).includes('onayla'));
+assert.equal(g4.quests.jobAct(d4),true,'hedefte kayıp koli işi ikinci basışta iptal edilir');
 assert.equal(g4.quests.job,null);
 assert.equal(g4.quests.acceptJob(s4),true);
 g4.walk.take();
 assert(g4.quests.jobLabel(s4).includes('iptal'));
-assert.equal(g4.quests.jobAct(s4),true,'alındığı yerde kayıp koli işi iptal edilebilir');
+assert.equal(g4.quests.jobAct(s4),false);
+assert.equal(g4.quests.jobAct(s4),true,'alındığı yerde kayıp koli işi ikinci basışta iptal edilir');
 assert.equal(g4.quests.job,null);
 
 // 8) Eve varınca teslim edilmemiş iş sessizce düşer, puan düşürmez, varış kartlarında görünmez

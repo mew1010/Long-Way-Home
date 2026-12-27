@@ -56,7 +56,7 @@ export class Walk{
   // masaya oturma: q={x,y,z,yaw}
   // oturup kalkarken göz eski yerinden yenisine yumuşakça geçer
   gec(){this.k0=this.g.cam.position.clone();this.kT=.7}
-  sandalye(q){if(this._h){this.g.toast?.('Önce elindekini bırak (G).',2.5);return}this.gec();this.masa={...q,x0:this.x,z0:this.z};Object.assign(this,{x:q.x,z:q.z,yaw:wrapPi(q.yaw),pitch:q.kamp?-.06:-.18,vx:0,vz:0,sp:0,air:false});this.track();this.g.audio?.play('place',.45);this.g.toast?.('Kalkmak için '+(touch.on?'zıpla düğmesine dokun.':'Boşluk'),2.5)}
+  sandalye(q){if(this._h){this.g.toast?.('Önce elindekini bırak (G).',2.5);return}this.gec();this.masa={...q,x0:this.x,z0:this.z};Object.assign(this,{x:q.x,z:q.z,yaw:wrapPi(q.yaw),pitch:q.kamp||q.bank?-.06:-.18,vx:0,vz:0,sp:0,air:false});this.track();this.g.audio?.play('place',.45);this.g.toast?.('Kalkmak için '+(touch.on?'zıpla düğmesine dokun.':'Boşluk'),2.5)}
   kalkMasadan(){const m=this.masa;this.gec();this.masa=null;Object.assign(this,{x:m.x0,z:m.z0,vx:0,vz:0});this.track();this.g.audio?.play('place',.28)}
   kalk(x,z,s,yaw){const g=this.g;touch.walk=true;document.documentElement.classList.remove('yolcu');Object.assign(this,{mode:'out',cock:false,x,z,s,yaw:wrapPi(yaw),pitch:-.05,vx:0,vz:0,far:false,press:false,hit:false});g.rig.setCockpit(false);g.rig.wheel.visible=true;const q=this.track();this.y=groundY(g.road,x,z,q)}
   yolcu(dt){const g=this.g,c=g.cam,[x,y,z]=this.koltuk;this.t+=dt;this.yaw=clamp(this.yaw,-2.7,2.7);this.pitch=clamp(this.pitch,-1,.8);g.traffic.ped=null;c.up.set(0,1,0);const P=V(x,y,z).applyMatrix4(g.carG.matrixWorld),Q=g.carG.quaternion.clone().multiply(face(this.yaw,this.pitch)),k=smooth(0,1,clamp(this.t/.7));c.position.lerpVectors(this.p0,P,k);c.quaternion.slerpQuaternions(this.r0,Q,k);c.updateMatrixWorld()}
@@ -121,9 +121,12 @@ export class Walk{
   pick(){const c=this.g.cam.position,f=V(0,0,-1).applyQuaternion(this.g.cam.quaternion),v=V(0,0,0);let best=null,bk=1;
     for(const s of this.gather()){v.copy(s.pos).sub(c);const D=v.length();if(D>(s.max||2.4)||s.on&&!s.on(this.g))continue;const al=v.dot(f);if(al<=0)continue;const k=Math.sqrt(Math.max(0,D*D-al*al))/((s.r||.35)*1.15+.04);if(k<bk){bk=k;best=s}}return best}
   interact(dt){const g=this.g,down=this.press||!!g.keys.KeyE;this.n=(this.n||0)+1;
-    // basılı tutarken seçim titremesin; her üç karede bir ara
-    if(this.n%3===0||this.hit)this.focus=this.pick();const s=this.focus;let k=0;
-    if(s?.hold){if(down){const r=s.hold(dt,g);k=typeof r==='number'?clamp(r):1}}else if(s&&this.hit){s.act?.(g);if(this.mode!=='out')return;this.focus=this.pick()}
+    // basılı tutarken yakın olmak yeter, nişan kaçsa da iş yarım kalmaz
+    if(down&&this.holding){const c=g.cam.position,m=this.gather().find(x=>x.id===this.holding&&x.hold&&(!x.on||x.on(g))),lim=(m?.max||2.4)+1.5;
+      if(m&&(m.pos.distanceTo(c)<=lim||this.holdPos&&this.holdPos.distanceTo(c)<=lim))this.focus=m;else{this.holding=null;this.focus=this.pick()}}
+    else{this.holding=null;if(this.n%3===0||this.hit)this.focus=this.pick()}
+    const s=this.focus;let k=0;
+    if(s?.hold){if(down){if(!this.holding){this.holding=s.id;this.holdPos=s.pos.clone()}const r=s.hold(dt,g);k=typeof r==='number'?clamp(r):1;if(k>=1||s.on&&!s.on(g)){this.holding=null;this.focus=this.pick()}}}else if(s&&this.hit){s.act?.(g);if(this.mode!=='out')return;this.focus=this.pick()}
     else if(!s&&this.hit&&this._h?.id==='chair'&&!this.masa&&this.pitch<-.08){this.placeChair()}
     this.hit=false;const f=this.focus,l=f?(typeof f.label==='function'?f.label():f.label):(!this.masa&&this._h?.id==='chair'&&this.pitch<-.08?'Sandalyeyi yere kur':null),ky=f?f.key:(!this.masa&&this._h?.id==='chair'&&this.pitch<-.08?'G':undefined);if(l!==this.lab||k!==this.lk){this.lab=l;this.lk=k;g.hud?.focus?.(l,k,ky)}}
   // main'in keydown'ı çağırır; true dönerse tuş tüketildi
@@ -136,8 +139,8 @@ export class Walk{
     if(this.chair&&dt>0){const ch=this.chair;if(ch.folding){ch.openT=Math.max(0,ch.openT-dt*2.8);ch.cm.setOpen(ch.openT);if(ch.openT<=.02){if(!this._h&&this.mode==='out'?this.give('chair'):this.g.cargo?.put('chair',null,1))this.removeChair();else ch.folding=false}}else if(ch.openT<1){ch.openT=Math.min(1,ch.openT+dt*2.3);ch.cm.setOpen(ch.openT)}}
     if(this.mode==='drive')return;if(this.mode==='yolcu')return this.yolcu(dt);if(this.mode!=='out'){this.move(dt);if(this.mode==='exit'&&this.t>this.in+OUT*.6||this.mode==='enter'&&this.t<this.in+OUT*.4){const p=g.cam.position,q=g.road.project(p.x,p.z,g.car.s);g.traffic.ped={x:p.x,z:p.z,s:q.s,d:q.d,vd:0}}else g.traffic.ped=null;return}
     this.walk(dt);this.shake*=Math.exp(-4*dt);this.dip=(this.dip||0)*Math.exp(-7*dt);const c=g.cam,b=clamp(this.sp/2),ph=this.step*Math.PI,sh=dt>0?this.shake*.09:0,j=()=>(Math.random()-.5)*sh,sx=Math.sin(ph)*.012*b;
-    c.up.set(0,1,0);c.position.set(this.x-Math.cos(this.yaw)*sx+j(),this.y+(this.masa?(this.masa.kamp?1.12:1.2):EYE)-this.dip-(this.seatDip||0)-(this.air?0:Math.abs(Math.cos(ph))*.026*b)+j(),this.z+Math.sin(this.yaw)*sx+j());if(this.kT>0){this.kT=Math.max(0,this.kT-dt);c.position.lerp(this.k0,1-smooth(.7,0,this.kT))}face(this.yaw,this.pitch,sx*.18+j()*.6,c.quaternion);c.updateMatrixWorld();
-    const h=this._h;if(h){h.t=Math.min(1,h.t+dt*2.8);const k=1-smooth(0,1,h.t);h.lp=damp(h.lp??this.pitch,this.pitch,14,dt);h.ly=(h.ly??this.yaw)+wrapPi(this.yaw-(h.ly??this.yaw))*(1-Math.exp(-14*dt));h.rig.position.copy(c.position);h.rig.quaternion.copy(face(h.ly,h.lp*.75));h.rig.translateY(-k*.4+Math.sin(ph*2)*.008*b);h.rig.translateX(Math.sin(ph)*.012*b)}
+    c.up.set(0,1,0);c.position.set(this.x-Math.cos(this.yaw)*sx+j(),this.y+(this.masa?(this.masa.kamp||this.masa.bank?1.12:1.2):EYE)-this.dip-(this.seatDip||0)-(this.air?0:Math.abs(Math.cos(ph))*.026*b)+j(),this.z+Math.sin(this.yaw)*sx+j());if(this.kT>0){this.kT=Math.max(0,this.kT-dt);c.position.lerp(this.k0,1-smooth(.7,0,this.kT))}face(this.yaw,this.pitch,sx*.18+j()*.6,c.quaternion);c.updateMatrixWorld();
+    const h=this._h;if(h){h.t=Math.min(1,h.t+dt*2.8);const k=1-smooth(0,1,h.t),nar=c.aspect<1?clamp((1-c.aspect)/.5):0;h.lp=damp(h.lp??this.pitch,this.pitch,14,dt);h.ly=(h.ly??this.yaw)+wrapPi(this.yaw-(h.ly??this.yaw))*(1-Math.exp(-14*dt));h.rig.position.copy(c.position);h.rig.quaternion.copy(face(h.ly,h.lp*.75));h.rig.scale.setScalar(1-nar*.24);h.rig.translateY(-k*.4-nar*.12+Math.sin(ph*2)*.008*b);h.rig.translateX(Math.sin(ph)*.012*b);if(nar)h.rig.translateZ(-nar*.22)}
     this.interact(dt)}
   // --- kayıt ---
   save(){const o={ground:this.ground.map(i=>({id:i.id,p:[i.m.position.x,i.gy,i.m.position.z].map(v=>+v.toFixed(2)),ry:i.m.rotation.y})),held:this._h?.id||null,out:this.mode==='out'?[this.x,this.z,this.s,this.yaw,this.pitch]:null,cam:this.camMode};if(this.chair&&!this.chair.folding)o.chair={p:[this.chair.x,this.chair.y,this.chair.z].map(v=>+v.toFixed(2)),ry:+this.chair.ry.toFixed(3)};return o}

@@ -215,8 +215,8 @@ const findStraight=(road,len,from=1000)=>{
   let yielded=false;
   for(let i=0;i<10*15;i++){carBehind.s=p2.s-18;T2.update(1/15,carBehind,{});if(p2.pyT>0&&p2.d>2.25&&p2.sig===-1)yielded=true}
   assert(yielded,'küreme aracı tek şeritte sağa yanaşıp yol vermedi');
-  // Çok oyunculu: SURUM=5 korunur, küreme aracı ve duraktaki dolmuş uzakta doğru görünür
-  assert.equal(SURUM,5);
+  // Çok oyunculu: SURUM 6, küreme aracı ve duraktaki dolmuş uzakta doğru görünür
+  assert.equal(SURUM,6);
   const posta=[],hat=new Map();class Ag{constructor(i){this.i=i;hat.set(i,this)}yolla(m,k=null){const s=JSON.stringify(m);for(const[j]of hat)if(j!==this.i&&(this.i===0?(k===null||k===j):j===0))posta.push([j,this.i,s])}at(){}kes(){}}
   const dagit=()=>{while(posta.length){const[j,k,s]=posta.shift();hat.get(j)?.gelen(k,JSON.parse(s))}};
   const O0=new Oda(new Ag(0),{ad:'K'}),O1=new Oda(new Ag(1),{ad:'G'});O0.kurul();O1.selam();dagit();dagit();
