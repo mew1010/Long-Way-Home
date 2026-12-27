@@ -10,6 +10,7 @@ import {Home} from './home.js';
 import {Cargo} from './cargo.js';
 import {Quests} from './quests.js';
 import {Needs} from './needs.js';
+import {DIL,adlar} from './dil.js';
 import {People} from './people.js';
 import {Yolda} from './yolda.js';
 import {Phone} from './phone.js';
@@ -32,9 +33,9 @@ import {Hud,km} from './hud.js';
 import {touch,release} from './touch.js';
 import {clamp,lerp,damp,smooth,wrapPi,rng} from './util.js';
 const $=i=>document.getElementById(i),store={get(k,d){try{return JSON.parse(localStorage.getItem('lwh.'+k))??d}catch{return d}},set(k,v){if(this.kilit)return;try{localStorage.setItem('lwh.'+k,JSON.stringify(v))}catch{}}};
-const TABS=[['Oyun',['traffic','weather','time','len','tut']],['Görüntü',['gfx']],['Ses',['vol','music']]];let tab=0;
-const OPT=[['tut','Öğretici',[[true,'Açık'],[false,'Kapalı']]],['traffic','Trafik',[['az','Az'],['orta','Orta'],['yogun','Yoğun'],['cok','Çok yoğun']]],['len','Yolun uzunluğu',[[10,'10 km'],[25,'25 km'],[60,'60 km'],[150,'150 km'],[0,'Sınırsız']]],['gfx','Grafik',[['low','Düşük'],['mid','Orta'],['high','Yüksek']]],['weather','Hava',[['auto','Değişken'],['clear','Açık'],['cloudy','Bulutlu'],['rain','Yağmur'],['snow','Kar'],['fog','Sis']]],['time','Saat',[['cycle','Değişken'],['day','Gündüz'],['dusk','Gün batımı'],['night','Gece']]]];
-const opt={name:'',plate:PLATE,town:'',traffic:'yogun',len:60,gfx:touch.on?'low':'mid',weather:'snow',time:'cycle',vol:.7,music:.4,tut:true,...store.get('opt',{})};opt.plate=plateOk(opt.plate)||PLATE;
+const TABS=[['Oyun',['dil','traffic','weather','time','len','tut']],['Görüntü',['gfx']],['Ses',['vol','music']]];let tab=0;
+const OPT=[['dil','Dil / Language',[['en','English'],['tr','Türkçe']]],['tut','Öğretici',[[true,'Açık'],[false,'Kapalı']]],['traffic','Trafik',[['az','Az'],['orta','Orta'],['yogun','Yoğun'],['cok','Çok yoğun']]],['len','Yolun uzunluğu',[[10,'10 km'],[25,'25 km'],[60,'60 km'],[150,'150 km'],[0,'Sınırsız']]],['gfx','Grafik',[['low','Düşük'],['mid','Orta'],['high','Yüksek']]],['weather','Hava durumu',[['auto','Değişken'],['clear','Güneşli'],['cloudy','Bulutlu'],['rain','Yağmur'],['snow','Kar'],['fog','Sis']]],['time','Saat',[['cycle','Değişken'],['day','Gündüz'],['dusk','Gün batımı'],['night','Gece']]]];
+const opt={name:'',plate:PLATE,town:'',traffic:'yogun',len:60,gfx:touch.on?'low':'mid',weather:'snow',time:'cycle',vol:.7,music:.4,tut:true,...store.get('opt',{})};opt.plate=plateOk(opt.plate)||PLATE;opt.dil=DIL;opt.name&&adlar.add(opt.name);
 if(!(opt.v>1))Object.assign(opt,{weather:'snow',traffic:'yogun'});if(opt.v!==3){opt.v=3;store.set('opt',opt)} // eski ayarla gelen de karlı ve yoğun başlar
 const Q={low:{lite:true,view:4,trees:130,grass:220,shadow:touch.on?1024:0,px:touch.on?1.7:1,clouds:4,drops:700,mirror:0},mid:{view:6,trees:240,grass:520,shadow:2048,px:1.5,clouds:5,drops:1500,mirror:1},high:{view:8,trees:360,grass:950,shadow:4096,px:2,clouds:6,drops:2600,mirror:1}};
 const canvas=$('c');let q=Q[opt.gfx]||Q.mid,ren,scene,cam,road,world,sky,traffic,hud,phone,car,carG,rig,spot,mirror,mcam,smoke,spray,gfx,carVol,state='menu',mode=0,trip=0,playT=0,lastSt=0,refuels=0,seed=1,camP=V(0,0,0),camH=0,camPitch=0,fov=62,t=0,saveT=0,pumpOn=0,pumpTL=0,town='',trail,marks,absT=0,spin=0,darkT=0,farT=0,arrived=false,recT=0,mAng=0,hornP=false,frame=0,shake=0,flashK=0,kamK=1,perdeK=0,tips={},lastSig=0;
@@ -147,7 +148,7 @@ function drawOpts(){const el=$('opts'),E=(t,c,x='')=>{const e=document.createEle
   for(const k of ks){const o=OPT.find(o=>o[0]===k);if(o){const r=E('div','row'),s=E('div','seg');for(const[v,n]of o[2]){const b=E('button','',n);b.setAttribute('aria-pressed',opt[k]===v);b.onclick=()=>{opt[k]=v;if(k==='tut'&&v){store.set('tut',[]);g.start?.seen.clear()}store.set('opt',opt);apply(k);drawOpts()};s.append(b)}r.append(E('span','',o[1]),s);el.append(r)}
     else{const r=E('label','row'),i=E('input','');Object.assign(i,{type:'range',min:0,max:1,step:.05,value:opt[k],id:'o-'+k});i.oninput=()=>{opt[k]=+i.value;audio.set(opt.vol,opt.music);store.set('opt',opt)};r.append(E('span','',{vol:'Ses',music:'Radyo'}[k]),i);el.append(r)}}
   if(name==='Oyun')el.append(E('small','','Yolun uzunluğu ve memleket yeni yolculukta değişir.'));if(name==='Ses')el.append(E('small','','Lastik sesi: Tom Haigh / audible-edge, CC BY 3.0'))}
-function apply(k){if(k==='traffic')traffic.density=DENSITY[opt.traffic];if(k==='gfx'&&road.net){if(state==='pause'&&tatil(g).cur){save();g.begin(veri(g,tatil(g)))}return} // menüdeyken yeni ayar bir sonraki yüklemede geçerli olur
+function apply(k){if(k==='dil'){if(g.oda?.acik)return;save();location.reload();return}if(k==='traffic')traffic.density=DENSITY[opt.traffic];if(k==='gfx'&&road.net){if(state==='pause'&&tatil(g).cur){save();g.begin(veri(g,tatil(g)))}return} // menüdeyken yeni ayar bir sonraki yüklemede geçerli olur
   if(k==='gfx'&&!g.oda?.bindi&&!g.oda?.surucu){const d={lot:inLot(),park:atStop(),d:car.d,fuel:car.fuel,hp:car.hp,dent:car.dents,day:sky.t,w:sky.type,mods:Object.fromEntries(MODS.map(k=>[k,g[k].save?.()]))};setup(seed,road.home,car.s,d)}if(k==='weather'&&opt.weather!=='auto')sky.set(opt.weather)}
 function openSet(b){backTo=b;drawOpts();show('set')}
 const soz=sozler(g),cok=lobi(g,{show,store,opt,yol:()=>openSet('oda'),begin});$('bCok').onclick=cok;

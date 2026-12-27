@@ -150,7 +150,7 @@ export class Sky{
   }
   // göstergede yazan hava; kar yalnız soğuk yolculuklarda (cold) yağar
   get info(){const w=this.w,k=w.snow>.25?'snow':w.rain>.12?'rain':w.fog>.45?'fog':w.cloud>.65?'cloudy':'clear',h=this.t*24;
-    return{kind:k,name:{clear:h<6||h>20?'Açık':'Güneşli',cloudy:'Bulutlu',rain:w.rain<.55?'Çiseliyor':'Yağmurlu',snow:'Karlı',fog:'Sisli'}[k],temp:Math.round((w.snow>.25?-1:this.cold?3:15)+(w.snow>.25?1:5)*Math.cos((h-15)/24*6.283)-w.rain*3)}}
+    return{kind:k,name:{clear:h<6||h>20?'Açık hava':'Güneşli',cloudy:'Bulutlu',rain:w.rain<.55?'Çiseliyor':'Yağmurlu',snow:'Karlı',fog:'Sisli'}[k],temp:Math.round((w.snow>.25?-1:this.cold?3:15)+(w.snow>.25?1:5)*Math.cos((h-15)/24*6.283)-w.rain*3)}}
   // karda da neredeyse kuru yol kadar tutar (oyuncunun isteği: yollar kaygan olmasın)
   get grip(){return 1-.1*this.wet*(1-this.cover)-.05*this.cover}
 }

@@ -24,7 +24,7 @@ export class Gun extends Quests{
   basla(){const c=this.cur;this.kur();if(c){this.git(c.i)}else this.git(0)}
   kur(){this.gun.basla?.(this)}
   git(i){if(this.gun.yol&&i>=this.gun.adimlar.length)return this.yolaCik();this.temizle();this.tutus=1;this.i=i;const a=this.adim=this.gun.adimlar[i]||(i===this.gun.adimlar.length?this.EVE:this.GIR);this.stepT=0;this.data.d=0;this.hedefle(a.to,a);this.kayitT=1.2;a.begin?.(this);this.liste_();this.baslik()}
-  baslik(){const o=$('goal');o.className='';void o.offsetWidth;$('gT').textContent=this.metin();$('gK').replaceChildren();o.classList.add('on','gun')}
+  baslik(){const o=$('goal');o.className='';void o.offsetWidth;$('gT').textContent=this.yT=this.metin();$('gK').replaceChildren();o.classList.add('on','gun')}
   hedefle(to,o={}){const y=to&&this.yer(typeof to==='function'?to(this):to);this.yon.hedef(y?{r:12,...y,...(o.r?{r:o.r}:{}),yaya:o.yaya??y.yaya}:null)}
   // yer adı ya da {x,z}: durak türü ('market'), 'ev', özel yer ('dede','arsa','pazar','cesme')
   yer(k){const N=this.g.road;if(typeof k==='object')return k;if(k==='ev')return{x:N.homePos.x,z:N.homePos.z,ad:'Ev',r:6};if(SITES[k])return{...SITES[k]};if(k==='benzinlik'){const s=N.stations[0],p=N.pose(s.s0+64,N.pts[(s.s0+64)/DS].hr+7.6,{});return{x:p.x,z:p.z,ad:'Benzinlik',r:12}}
@@ -88,7 +88,7 @@ export class Gun extends Quests{
     this.konus(dt);if(this.yan){const c=g.car;this.yan.sp=c.v;liven(this.yan,g.cam.position.distanceToSquared(g.carG.position),this.time,c.v>.5?c.r/c.v:0);}
     if(this.son)this.yon.update(dt);if(this.fin)return;if(this.bekT>0&&(this.bekT-=dt)<=0)this.git(this.sonraki);
     const a=this.adim;if(a&&!this.kara){this.stepT+=dt;if(a.update?a.update(this,dt):a.done?a.done(this):a.to&&this.vardi())this.bitti()}
-    this.yon.update(dt);this.zaman(dt);if((this.lt=(this.lt||0)-dt)<0){this.lt=.25;const t=this.yon.txt||'',m=this.metin()||'';if($('gD').textContent!==t)$('gD').textContent=t;if(m&&$('gT').textContent!==m&&this.adim){$('gT').textContent=m;this.liste_()}}
+    this.yon.update(dt);this.zaman(dt);if((this.lt=(this.lt||0)-dt)<0){this.lt=.25;const t=this.yon.txt||'',m=this.metin()||'';if(this.yD!==t)$('gD').textContent=this.yD=t;if(m&&this.yT!==m&&this.adim){$('gT').textContent=this.yT=m;this.liste_()}}
     if(this.kayitT>0&&(this.kayitT-=dt)<=0)g.kaydet?.()}
   // saat uyarıları duruma göre: kalan yol + saat
   zaman(dt){if(this.gun.yol)return;if((this.zt=(this.zt||0)-dt)>0)return;this.zt=1;const g=this.g,h=this.saat,H=g.road.homePos,W=this.warned,p=this.yon.p;if(!H)return;const D=Math.hypot(H.x-p.x,H.z-p.z),evde=D<45,yol=evde?0:this.yon.uzak(H.x,H.z)/11*HIZ/3600,var_=h+yol,eve=this.i>=this.gun.adimlar.length,bir=(k,f)=>{if(!W[k]){W[k]=1;f()}};

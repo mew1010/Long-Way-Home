@@ -1,6 +1,7 @@
 // Çok oyunculu oda: kim nerede, hangi trafik aracını kim yürütüyor, saat ve hava. Ekran yok (lobi.js), bağlantı ayrı (ag.js).
 // Her trafik aracının tek sahibi vardır: onu doğuran oyuncu. Ötekilerde aynı araç "uz" kaydıyla durur ve sahibinin yazdığını izler.
 // Sahibi uzaklaşırsa, ara verirse ya da biri araca çarparsa sahiplik el değiştirir.
+import {adlar} from './dil.js';
 import {KINDS,EMERGENCY} from './models.js';
 import {rng,clamp,wrapPi} from './util.js';
 import {Rig} from './rig.js';
@@ -41,7 +42,7 @@ export class Oda{
     if(this.kurucu){let p=[...this.kisi.values()].find(p=>p.hat===k);if(p)p.ses=simdi();
       if(m.t==='yok'){if(Number.isFinite(m.z))this.ag.yolla({t:'var',z:m.z,s:simdi()},k);return}
       if(m.t==='selam'){if(p)return;if(m.v!==SURUM)return this.ret(k,'surum');let no=1;while(this.kisi.has(no))no++;if(no>=EN_COK)return this.ret(k,'dolu');
-        p={no,hat:k,ses:simdi(),ad:String(m.ad||'').replace(/\p{C}/gu,'').slice(0,16)||'Oyuncu '+(no+1)};this.kisi.set(no,p);this.ag.yolla({t:'oda',no,l:this.liste(),yol:this.yol&&{...this.yol,...this.neredeyim?.()}},k);this.duyur();this.haber(p.ad+' katıldı');return}
+        p={no,hat:k,ses:simdi(),ad:String(m.ad||'').replace(/\p{C}/gu,'').slice(0,16)||'Oyuncu '+(no+1)};this.kisi.set(no,p);this.ag.yolla({t:'oda',no,l:this.liste(),yol:this.yol&&{...this.yol,...this.neredeyim?.()}},k);if(m.ad)adlar.add(p.ad);this.duyur();this.haber(p.ad+' katıldı');return}
       if(!p)return;m.k=p.no;if(!['d','a','al','ez','bay','soz','foto','is','ok'].includes(m.t))return;for(const h of this.hatlar())if(h!==k)this.ag.yolla(m,h);this.isle(p,m);return}
     this.ses=simdi();if(m.t==='bay'&&m.k===undefined)return this.koptu(0);
     if(m.t==='var'){const n=simdi(),r=n-m.z;if(r>=0&&Number.isFinite(m.s)&&(r<=this.rtt*1.3||this.rtt===9&&r<2)){this.rtt=Math.max(r,.004);this.fark=m.s+r/2-n}else this.rtt=Math.min(9,this.rtt*1.05);return}
@@ -51,7 +52,7 @@ export class Oda{
     const p=this.kisi.get(m.k);if(p&&p.no!==this.no)this.isle(p,m)}
   ret(k,n){this.ag.yolla({t:'ret',n},k);this.ag.at(k)}
   duyur(){this.ag.yolla({t:'liste',l:this.liste()});this.degis()}
-  yaz(l){if(!Array.isArray(l))return;const var0=new Set(l.map(x=>x.no));for(const p of[...this.kisi.values()])if(!var0.has(p.no))this.ayril(p);for(const x of l.slice(0,EN_COK)){const p=this.kisi.get(x.no);if(p)p.ad=String(x.ad).slice(0,16);else{this.kisi.set(x.no,{no:x.no,ad:String(x.ad).slice(0,16)});if(this.no!==x.no&&this.acik)this.haber(x.ad+' katıldı')}}this.degis()}
+  yaz(l){if(!Array.isArray(l))return;const var0=new Set(l.map(x=>x.no));for(const p of[...this.kisi.values()])if(!var0.has(p.no))this.ayril(p);for(const x of l.slice(0,EN_COK)){if(!/^Oyuncu \d$/.test(x.ad))adlar.add(String(x.ad).slice(0,16));const p=this.kisi.get(x.no);if(p)p.ad=String(x.ad).slice(0,16);else{this.kisi.set(x.no,{no:x.no,ad:String(x.ad).slice(0,16)});if(this.no!==x.no&&this.acik)this.haber(x.ad+' katıldı')}}this.degis()}
   ayril(p){const T=this.T;if(this.bindi?.no===p.no)this.in_(true);p.otur?.crew.G.removeFromParent();this.modelSil(p);this.kisi.delete(p.no);if(this.g){if(this.surucu?.no===p.no)this.geriAl();this.bir.gitti(p)}if(T&&p.v)T.remove(p.v);p.v=null;p.sil?.();const mirasci=Math.min(...this.etkin(),99);if(T)for(const v of T.v)if(v.uz?.k===p.no){if(mirasci===this.no)this.ustlen(v);else v.uz.k=mirasci}if(!this.kapandi)this.haber(p.ad+' ayrıldı')}
   koptu(k){if(this.kurucu){const p=[...this.kisi.values()].find(p=>p.hat===k);if(p){this.ayril(p);this.duyur()}return}
     if(this.kapandi)return;this.kapandi=true;this.pas=false;this.mola=false;clearInterval(this.yoklama);for(const p of this.digerleri)this.ayril(p);if(this.T)this.T.oda=null;this.bitti()}

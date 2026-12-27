@@ -1,4 +1,5 @@
 // Açılış: iş yerinin önünde aile grubuna mesaj yazılır, sonra üstteki görev şeridi oyuncuyu otoparka, arabaya ve yola götürür
+import {t} from './dil.js';
 import {touch} from './touch.js';
 import {LOT} from './road.js';
 import {clamp,wrapPi} from './util.js';
@@ -32,7 +33,7 @@ export class Start{
   draft(){this.g.quests.draft={open:1,from:'Annem',replies:OPEN}}
   // mesaj hiç gönderilmediyse taslak telefonda durur, oyuncu istediğinde yollar
   resume(){const m=this.g.quests.messages;if(!m.length)this.draft();else this.cvp=m.every(m=>m.me)}
-  pick(i){const Q=this.g.quests;if(!Q.draft?.open||!OPEN[i])return;this.text=OPEN[i];Q.draft=null;if(this.busy){this.next=.25;this.g.phone.render()}else this.send()}
+  pick(i){const Q=this.g.quests;if(!Q.draft?.open||!OPEN[i])return;this.text=t(OPEN[i]);Q.draft=null;if(this.busy){this.next=.25;this.g.phone.render()}else this.send()}
   send(){if(this.sent||!this.text)return;this.sent=this.cvp=true;const g=this.g,Q=g.quests;g.phone.type(null);Q.send({from:'Ben',to:'Annem',me:true,text:this.text})}
   // otoparka ya da arabaya varınca aile yazmaya başlar; o ana dek telefon susar (quests.js disari'ya bakar)
   vardi(){const g=this.g,q=g.road.stops[0]?.pos,w=g.walk;if(this.foot&&this.lot&&q){const s=Math.sin(q.h),c=Math.cos(q.h),x=w.x-q.x,z=w.z-q.z,X=c*x-s*z,Z=s*x+c*z;if(X<-34||X>36||Z<-37||Z>-1)return}this.disari=false;if(this.cvp)REPLY.forEach(([f,x],i)=>g.quests.say(f,x,i?2.4:.6));this.cvp=false}

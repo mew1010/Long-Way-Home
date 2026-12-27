@@ -1,8 +1,9 @@
+import {t as cv,YEREL} from './dil.js';
 import {RENK} from './oda.js';
 import {clamp,lerp,damp} from './util.js';
 import {DS} from './road.js';
 import {tl} from './wallet.js';
-const $=i=>document.getElementById(i),km=(m,d=1)=>(m/1000).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=i=>document.getElementById(i),km=(m,d=1)=>(m/1000).toLocaleString(YEREL,{minimumFractionDigits:d,maximumFractionDigits:d});
 export {km};
 const F='-apple-system,"SF Pro Display",Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',WH='#eceef0',DIM='#9aa1a9',AMB='#ffb340',RED='#ff4d3d',GRN='#4cd37a',ACC='#8fb8de';
 // 24x24 çizgi simgeler: gösterge lambaları ve uyarı şeridi ortak kullanır
@@ -33,11 +34,11 @@ export class Hud{
     // sol kadran: devir (0..7 x1000)
     dial(102,98,74);const ra=v=>lerp(Math.PI*.78,Math.PI*2.22,clamp(v/7));
     for(let i=0;i<=14;i++){const v=i/2,a=ra(v),maj=i%2===0,red=v>=5.5;x.strokeStyle=red?'#e54336':fg;x.lineWidth=maj?2.8:1.4;x.beginPath();x.moveTo(102+Math.cos(a)*65,98+Math.sin(a)*65);x.lineTo(102+Math.cos(a)*(maj?54:59),98+Math.sin(a)*(maj?54:59));x.stroke();if(maj){x.fillStyle=red?'#f45b4d':fg;x.font=`700 15px ${F}`;x.fillText(v,102+Math.cos(a)*42,98+Math.sin(a)*42)}}
-    x.fillStyle=dim;x.font=`600 10px ${F}`;x.fillText('x1000 d/d',102,140);
+    x.fillStyle=dim;x.font=`600 10px ${F}`;x.fillText(cv('x1000 d/d'),102,140);
     // orta büyük kadran: hız (0..220 km/s)
     dial(280,96,86);
     for(let v=0;v<=220;v+=10){const a=this.sa(v),maj=v%20===0;x.strokeStyle=v>=180?'#e54336':fg;x.lineWidth=maj?3:1.4;x.beginPath();x.moveTo(280+Math.cos(a)*77,96+Math.sin(a)*77);x.lineTo(280+Math.cos(a)*(maj?64:70),96+Math.sin(a)*(maj?64:70));x.stroke();if(v%40===0||v===20){x.fillStyle=v>=180?'#f45b4d':fg;x.font=`700 15px ${F}`;x.fillText(v,280+Math.cos(a)*50,96+Math.sin(a)*50)}}
-    x.fillStyle=dim;x.font=`600 11px ${F}`;x.fillText('km/s',280,62);
+    x.fillStyle=dim;x.font=`600 11px ${F}`;x.fillText(cv('km/s'),280,62);
     // sağ kadran: üstte yakıt, altta hararet
     dial(458,98,74);
     const arc=(a0,a1,r,c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.arc(458,98,r,a0,a1);x.stroke()};
@@ -69,7 +70,7 @@ export class Hud{
     const bl=o.t%.8<.42;
     for(const[s,cx]of[[1,188],[-1,372]])if((car.sig===s||car.haz)&&bl){x.fillStyle=GRN;x.beginPath();for(const[X,Y]of[[-9,22],[1,12],[1,18],[9,18],[9,26],[1,26],[1,32]])x.lineTo(cx+s*X,Y);x.closePath();x.fill()}
     // far, uzun, ABS ve arıza ikaz lambaları
-    if(car.lights){x.fillStyle=o.hi?'#66aaff':GRN;x.font=`800 12px ${F}`;x.fillText(o.hi?'UZUN':'FAR',376,174)}
+    if(car.lights){x.fillStyle=o.hi?'#66aaff':GRN;x.font=`800 12px ${F}`;x.fillText(cv(o.hi?'UZUN':'FAR'),376,174)}
     if(car.abs){x.fillStyle=o.t%.24<.14?AMB:'#6a5a30';x.font=`800 12px ${F}`;x.fillText('ABS',184,174)}
     const on={};for(const w of this.warn)on[icon(w.id)]=Math.max(on[icon(w.id)]||0,w.level);
     Object.keys(on).filter(k=>k!=='fuel').slice(0,3).forEach((k,i)=>{if(on[k]<2||o.t%1<.6)stroke(x,IC[k],248+i*32,176,19,col(on[k]),2.2)});
@@ -105,7 +106,7 @@ export class Hud{
   walk(b){this.foot=b;H5.classList.toggle('onfoot',b);if(!b)this.focus(null),this.card(null)}
   // ekranın ortasındaki noktanın altındaki yazı; hold01 basılı tutma ilerlemesi
   // pompa başında: ne kadar doldu, ne tuttu
-  dolum(on,car,tl){const e=$('dolum');if(!e)return;if(e.hidden===on)e.hidden=!on;if(!on)return;const s='Benzin alınıyor|'+Math.floor(car.fuel)+' / '+Math.round(car.tank)+' L|'+Math.round(tl).toLocaleString('tr-TR')+' ¤';if(s!==this.dl){this.dl=s;s.split('|').forEach((t,i)=>e.children[i].textContent=t)}e.lastElementChild.style.setProperty('--d',car.fuel/car.tank)}
+  dolum(on,car,tl){const e=$('dolum');if(!e)return;if(e.hidden===on)e.hidden=!on;if(!on)return;const s='Benzin alınıyor|'+Math.floor(car.fuel)+' / '+Math.round(car.tank)+' L|'+Math.round(tl).toLocaleString(YEREL)+' ¤';if(s!==this.dl){this.dl=s;s.split('|').forEach((t,i)=>e.children[i].textContent=t)}e.lastElementChild.style.setProperty('--d',car.fuel/car.tank)}
   focus(label,hold=0,key='E'){const on=label!=null;if(label!==this.lab){this.lab=label;H5.classList.toggle('aim',on);if(on){$('fl').textContent=label;$('fl').previousElementSibling.dataset.k=key}}$('ring').style.strokeDashoffset=100-100*clamp(hold||0)}
   // yalnız yolda bırakacak arıza yazıyla gelir, ufak dertler göstergede simge olarak kalır
   // arıza: simge çizilerek gelir; yanında adı, tek iş ve nereye gidileceği

@@ -1,4 +1,5 @@
 // Yola çıkmadan önceki ekran: ad ve plaka. Değerler opt'a yazılır, saklamak çağıranın işidir.
+import {adlar} from './dil.js';
 import {YERLER,townOk} from './memleket.js';
 export const PLATE='LWH 07';
 const up=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase(),EN=9; // en çok 9 harf ve rakam
@@ -6,7 +7,7 @@ const up=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase(),EN=9; // en �
 export const plateFmt=s=>{let n=0,o='';for(const k of up(s)){if(/[A-Z0-9]/.test(k)){if(n++<EN)o+=k}else if(k===' '&&o&&!o.endsWith(' ')&&n<EN)o+=k}return o};
 // eski varsayılan (34 LWH 07) yeni varsayılana döner; başka eski plakalar olduğu gibi geçerlidir
 export const plateOk=s=>{const t=plateFmt(String(s??'')).trim(),k=t.replace(/ /g,'');return k==='34LWH07'||k==='LWH07'?PLATE:k.length>1?t:null};
-export const nameOk=s=>[...String(s??'').replace(/\s+/g,' ').replace(/\p{C}/gu,'').trim()].slice(0,16).join('').trim();
+export const nameOk=s=>{const n=[...String(s??'').replace(/\s+/g,' ').replace(/\p{C}/gu,'').trim()].slice(0,16).join('').trim();if(n)adlar.add(n);return n};
 export function intro(opt,done){
   const $=i=>document.getElementById(i),ui=$('ui'),f=$('intro'),n=$('iName'),p=$('iPlate'),m=$('iTown'),w=$('iWarn'),vv=window.visualViewport,prev=[...ui.children].find(e=>!e.hidden&&e!==f);
   const warn=t=>{w.textContent=t;p.setAttribute('aria-invalid',!!t)};

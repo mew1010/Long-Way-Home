@@ -1,9 +1,10 @@
 // Yol gösterme: ekranın üstündeki 3 boyutlu ok, hedef halkası, sokak haritası ve direksiyona başkası geçince arabayı süren kılavuz.
+import {YEREL} from './dil.js';
 import {T,V} from './geo.js';
 import {DS,W} from './road.js';
 import {LIGHT} from './kasaba.js';
 import {clamp,damp,wrapPi} from './util.js';
-const far=D=>D>=1000?(D/1000).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+' km':Math.max(0,Math.round(D/10)*10)+' m',$=i=>document.getElementById(i);
+const far=D=>D>=1000?(D/1000).toLocaleString(YEREL,{minimumFractionDigits:1,maximumFractionDigits:1})+' km':Math.max(0,Math.round(D/10)*10)+' m',$=i=>document.getElementById(i);
 export class Yon{
   constructor(g){this.g=g;this.to=null;this.r=null;this.t=0;this.a=0;this.k=0;
     const s=new T.Shape();for(const[i,[x,y]]of[[0,1.7],[1,.45],[.4,.45],[.4,-1.6],[-.4,-1.6],[-.4,.45],[-1,.45]].entries())i?s.lineTo(x,y):s.moveTo(x,y);s.closePath();
