@@ -156,7 +156,7 @@ const al=v.heavy?2.1:v.rival>0||v.em?6:v.fast?5:v.reck?4.4:3.3,look=Math.max(30,
       if(v.by!==null){const e=road.events[v.by],a=v.dir>0?e.s0:e.s1,x=v.dir*(a-v.s);if(e.cleared||x<-(e.s1-e.s0)-7)v.by=null;else{dT=-v.dir*W*.5;if(x>30)dT=v.dir*W*.5;v.ot=null}}
       // önündeki yavaşsa: şerit değiştir ya da solla. Ağır vasıta hep sağ şeritte kalır, yalnızca engel/çok yavaş araçta sola çıkar ve hemen sağa döner
       const own=v.dir*(v.lane+.5)*W,L=this.ahead(v,own,car,false),st=L.who&&(L.who.free||L.who===car&&car.v<.6&&(this.carT||0)>3&&!this.queue);
-      if(v.keepRight&&!v.em&&n>1&&v.lane<max&&v.leftT>0&&v.leftT<10)want*=1.06; // ağır araç sollamasını çabuk bitirsin
+      if(v.keepRight&&!v.em&&n>1&&v.lane<max&&v.leftT>0)want*=v.leftT<14?1.06:.93; // ağır araç sollamasını çabuk bitirsin; uzadıysa gerileyip sağa sığsın
       if(v.think<0&&v.by===null&&!ev){v.think=v.keepRight&&v.lane<max?.22:.35+this.r()*.4;
         const slow=st||(L.gap<18+v.v*1.6&&L.vel<want-(v.keepRight?4.2:2));
         if(n>1&&max>0){
@@ -166,7 +166,6 @@ const al=v.heavy?2.1:v.rival>0||v.em?6:v.fast?5:v.reck?4.4:3.3,look=Math.max(30,
               const rd=v.dir*(v.lane+1.5)*W,R=this.ahead(v,rd,car,false),longLeft=v.leftT>6.5;
               const openR=R.gap>Math.max(22,v.v*1.35)||R.vel>=want-2.5||(longLeft&&R.gap>Math.max(14,v.v*.85));
               if(openR&&this.clearLane(v,rd,car,6,5)){v.lane++;v.sig=-1;v.sigT=1.4;v.pre=0}
-              else if(longLeft)want*=.93; // sol şeritte uzun süre kalma: gerileyip sağa sığ
             }else if(slow&&v.lane>0&&(st||v.lane>max-1)){
               // yalnızca önünde duran ya da belirgin yavaş araç varsa bir şerit sola çık
               const ld=v.dir*(v.lane-.5)*W,Ll=this.ahead(v,ld,car,false);

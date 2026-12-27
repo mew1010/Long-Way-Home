@@ -138,8 +138,8 @@ export class Sky{
     const layers=[[this.rain,w.rain,this.fr,.42,-22,0],[this.snow,w.snow,this.fs,.95,-2.8,1],[this.snow2,w.snow,this.f2,.78,-3.7,1]];
     if(this.snow3)layers.push([this.snow3,w.snow,this.f3,.64,-2.0,1]);
     for(const[o,k,fall,op,vy,isSn]of layers){o.visible=k>.03&&!tun;const B=o.boxB||60,H=o.boxH||30;
-      fall.y=((fall.y+vy*dt*(isSn?.85+gust*.25:1))%H+H)%H;
-      fall.x=((fall.x+(isSn?2.1*gust:2)*dt)%B+B)%B;
+      // karda her tanenin hızı ayrı (fall*sp): fall sarılırsa taneler topluca sıçrar
+      if(isSn){fall.y+=vy*dt*(.85+gust*.25);fall.x+=2.1*gust*dt}else{fall.y=((fall.y+vy*dt)%H+H)%H;fall.x=((fall.x+2*dt)%B+B)%B}
       const m=o.material.uniforms;
       m.op.value=op*k*lerp(1,isSn?.86:.6,n)*(isSn?clamp(.84+.22*gust,.75,1.12):1);
       m.fall.value.copy(fall);
