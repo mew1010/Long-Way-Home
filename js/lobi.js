@@ -1,5 +1,6 @@
 // Çok oyunculu ekranlar: oda kurma ve katılma, bekleme listesi, arkadaşların isim etiketi ve yürüyen hali.
 import {V} from './geo.js';
+import {tohum} from './road.js';
 import {Ag,kodYap,kodOk} from './ag.js';
 import {Oda,RENK,KIM} from './oda.js';
 import {SOZ,GOSTER} from './birlik.js';
@@ -31,7 +32,7 @@ export function lobi(g,{show,store,opt,yol,begin}){
   $('oda1').onsubmit=e=>{e.preventDefault();katil()};$('oda').onkeydown=e=>{if(e.target.tagName==='INPUT')e.stopPropagation()};
   $('oDavet').onclick=async()=>{const u=location.origin+location.pathname+'#oda='+kod;try{if(navigator.share&&document.documentElement.classList.contains('touch'))await navigator.share({title:'Long Way Home',text:`Birlikte yola çıkalım. Oda kodu: ${kod}`,url:u});else{await navigator.clipboard.writeText(u);yaz('Davet bağlantısı kopyalandı, arkadaşlarına gönder.')}}catch(e){if(e.name!=='AbortError')yaz(u)}};
   $('oYol').onclick=()=>yol();
-  $('oBas').onclick=()=>{const t=townOk($('oTown').value);if(!t){yaz('Nereye gidiyorsunuz? Memleketi yaz.',1);$('oTown').focus();return}opt.town=t;store.set('opt',opt);g.oda.baslat({seed:1e9+Math.random()*1e9|0,town:t,len:opt.len,weather:opt.weather,time:opt.time,traffic:opt.traffic})};
+  $('oBas').onclick=()=>{const t=townOk($('oTown').value);if(!t){yaz('Nereye gidiyorsunuz? Memleketi yaz.',1);$('oTown').focus();return}opt.town=t;store.set('opt',opt);g.oda.baslat({seed:tohum(),town:t,len:opt.len,weather:opt.weather,time:opt.time,traffic:opt.traffic})};
   $('oGeri').onclick=()=>{vazgec();history.replaceState(null,'',location.pathname);show('home')};
   addEventListener('pagehide',()=>g.oda?.ag.yolla({t:'bay'}));
   if(!$('yerler').children.length)$('yerler').append(...YERLER.map(t=>Object.assign(el('option'),{value:t})));$('odaL').href=SITE;$('odaL').textContent=SITE.replace('https://','');

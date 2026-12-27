@@ -13,6 +13,8 @@ export function signTex(type,a={}){const key=type+JSON.stringify(a);{const m=cac
   else if(type==='yield'){x.lineJoin='round';x.fillStyle=x.strokeStyle='#d32f22';x.lineWidth=12;x.beginPath();x.moveTo(10,16);x.lineTo(118,16);x.lineTo(64,114);x.closePath();x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(27,25);x.lineTo(101,25);x.lineTo(64,92);x.fill()}
   else if(type==='keep'){x.fillStyle='#fff';ci(64,64,63);x.fillStyle='#1f5fa8';ci(64,64,58);x.strokeStyle=x.fillStyle='#fff';x.lineWidth=15;ln(38,38,76,76);x.beginPath();x.moveTo(96,96);x.lineTo(92,56);x.lineTo(56,92);x.fill()}
   else if(type==='grade'){tri();x.save();if(!a.down){x.translate(128,0);x.scale(-1,1)}x.beginPath();x.moveTo(34,100);x.lineTo(34,72);x.lineTo(94,100);x.fill();x.restore();tx('%'+a.p,64,62,22,'#1d1f24')}
+  else if(type==='ray'){tri();x.fillRect(42,70,38,16);x.fillRect(46,58,12,14);x.fillRect(66,62,7,9);ci(50,91,6);ci(66,91,6);ci(80,91,5)}
+  else if(type==='ayrim'){tri();x.lineCap='butt';x.lineWidth=10;ln(64,102,64,48);x.lineWidth=6;ln(64,76,a.sol?44:84,76)}
   else if(type==='loose'){tri();x.fillRect(38,72,28,12);x.fillRect(43,62,17,12);ci(43,87,5);ci(61,87,5);for(const[X,Y]of[[76,84],[84,74],[90,86],[80,94],[72,95]])ci(X,Y,3.4);x.lineWidth=5;ln(34,97,66,97)}
   else if(type==='slip'){tri();x.fillRect(50,58,28,14);x.fillRect(45,68,38,10);ci(52,80,4);ci(76,80,4);x.lineWidth=4;for(const X of[50,74]){x.beginPath();x.moveTo(X,88);x.bezierCurveTo(X-10,92,X+10,96,X,102);x.stroke()}}
   else if(type==='cow'){tri();x.fillRect(42,66,38,18);x.fillRect(78,62,14,11);x.fillRect(44,82,6,18);x.fillRect(72,82,6,18);x.lineWidth=3;ln(80,63,77,57);ln(88,63,91,57);ln(42,68,36,84)}

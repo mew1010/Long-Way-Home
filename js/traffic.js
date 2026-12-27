@@ -232,7 +232,7 @@ export class Traffic{
     if(v.heavy)want*=1-clamp(p.g*v.dir*4.5,0,.55); // yüklü araç rampada ağırlaşır
     if(p.dirt>.3||p.cob>.3)want*=.72;
     const sh=road.shift?.(v.s+v.dir*Math.min(45,v.v*2.6))||road.shift?.(v.s)||0;if(sh>.3)want=Math.min(want,8.5);
-    if(road.lights&&!v.em)for(const l of road.lights){const x=v.dir*(l.s-v.s)-l.hw-v.front-1.2;if(x<-1||x>150)continue;const c=road.light(l,this.t);if(c==='r'||c==='y'&&x>v.v*v.v/7)stop=Math.min(stop,Math.max(.1,x));break}
+    if(road.lights)for(const l of road.lights){if(v.em&&!l.ray)continue;const x=v.dir*(l.s-v.s)-l.hw-v.front-1.2;if(x<-1||x>150)continue;const c=road.light(l,this.t);if(c==='r'||c==='y'&&x>v.v*v.v/7)stop=Math.min(stop,Math.max(.1,x));break}
     const al=(v.heavy?2.1:v.rival>0||v.em?6:v.fast?5:v.reck?4.4:v.tip==='aceleci'?4.1:3.3)*(v.tip==='acemi'?.78:v.tip==='sakin'?.88:1),look=Math.max(30,v.v*4.5);
     for(let x=0;x<=look;x+=8){const i=Math.round((v.s+v.dir*x)/4),k=Math.abs(road.pts[i]?.k||0);if(k>.002){const vk=Math.sqrt(al/k);want=Math.min(want,Math.sqrt(vk*vk+4*x))}}
     const W2=this.world.w||{};if(W2.fog>.4)want*=lerp(1,.62,W2.fog);if(this.world.cover>.3&&!this.world.plowed?.(v.s,v.d))want*=.92;else if(this.world.wet>.4)want*=.9;

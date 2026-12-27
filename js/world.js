@@ -5,6 +5,7 @@ import {platesFor} from './plate.js';
 import {DS,LOT,W,terrainY,mouthW} from './road.js';
 import {rng,clamp,lerp,smooth,noise,fbm} from './util.js';
 import {signTex} from './signs.js';
+import * as Y3 from './yolsus.js';
 import {leaf,litter} from './tex.js';
 import {buildStop,buildAir,BAY} from './stops.js';
 import {buildHome} from './home.js';
@@ -86,20 +87,20 @@ export class World{
     const rib=(G,a,b,d0,d1,e0,e1,y,cl)=>G.quad(pt(a,d0,y),pt(a,d1,y),pt(b,e1,y),pt(b,e0,y),cl,0,up);
     const gc=p=>{this.groundCol(p,p.x,p.z,p.y,4);return'#'+c1.getHexString()};
     for(let i=i0;i<i1;i++){const a=P[i],b=P[i+1],s=a.s,sd=gc(a),city=a.urban>.5,hp=s>=road.homeS-32;if(s>=road.end)break;
-      const J=a.j,ds=J?s-J.s:1e4,m8=ds>=-8&&ds<8,m12=ds>=-12&&ds<12,wa=this.isle(a),wb=this.isle(b),isl=wa>.4&&wb>.4||J?.ring&&Math.max(wa,wb)>.4&&(ds===-32||ds===28);
+      const J=a.j,ds=J?s-J.s:1e4,m8=ds>=-8&&ds<8,m12=ds>=-12&&ds<12,wa=this.isle(a),wb=this.isle(b),isl=wa>.4&&wb>.4||J?.ring&&Math.max(wa,wb)>.4&&(road.v3?Math.abs(ds+2)>=20:ds===-32||ds===28);
       if(hp&&a.pad+b.pad>0)rib(R,a,b,a.hr,a.hr+a.pad,b.hr,b.hr+b.pad,0,'#94866f'); // evin çakıl park yeri
-      const tone=a.dirt>.01||a.cob>.01||b.dirt>.01||b.cob>.01?.092:(a.urban>.8?.042:.034)+noise(s/300,7)*.008,asp='#5b5b5d';
+      const tone=a.dirt>.01||a.cob>.01||b.dirt>.01||b.cob>.01?.092:(a.urban>.8?.042:.034)+noise(s/300,7)*.008+(a.dirt+a.cob+b.dirt+b.cob>.01?0:(road.yas?.(s)||0)*.013),asp='#5b5b5d',yas=road.yas?.(s)||0;
       {const l=Math.min(a.hl-a.sh,b.hl-b.sh),rr=hp?Math.min(a.hr,b.hr):Math.min(a.hr-a.sh+a.pad,b.hr-b.sh+b.pad),mt=a.dirt>.5?[1.75,1.36,.95]:a.cob>.5?[1.35,1.35,1.62]:[1,1,1.03],cs=[[-1e3,.96]],one=a.R<.9;for(let q=one?0:-Math.floor(a.L+.05);q<(one?1:Math.floor(a.R+.05));q++)for(const[u,c]of[[.06,1.06],[.95,.8],[1.75,1.02],[2.55,.8],[3.44,1.06]]){const d=(one?-W/2:q*W)+u;if(d>-l+.1&&d<rr-.1)cs.push([d,c])}cs.push([1e3,.96]);
         for(let j=0;j<cs.length-1;j++){const[d0,c0]=cs[j],[d1,c1]=cs[j+1],e=(d,p)=>d<-900?-p.hl:d>900?p.hr+(hp?0:p.pad):d+(d>0?p.sh:-p.sh),A=pt(a,e(d0,a)),B=pt(a,e(d1,a)),C=pt(b,e(d1,b)),D=pt(b,e(d0,b));for(const[v,c]of[[A,c0],[B,c1],[C,c1],[A,c0],[C,c1],[D,c0]]){R.p.push(v.x,v.y,v.z);R.n.push(0,1,0);const t=tone*(a.cob>.5?1-(1-c)*.3:c);R.c.push(t*mt[0],t*mt[1],t*mt[2]);R.e.push(0)}}}
       const sk=(d,e,n,city=a.urban>.5)=>{const f=n*(city?3:.5),y=city?.14:-.04;R.quad(pt(a,d,city?.14:0),pt(a,d+f,y),pt(b,e+f,y),pt(b,e,city?.14:0),city?'#96908a':'#7d735f',0,up);if(city)R.quad(pt(a,d),pt(a,d,.14),pt(b,e,.14),pt(b,e),'#bab4a9',0,pt(a,d+n*9));R.quad(pt(a,d+f,y),pt(a,d+f+n*2.7,-.8),pt(b,e+f+n*2.7,-.8),pt(b,e+f,y),sd,0,up)};
-      if(a.bd)this.bridgeSeg(S,a,b,pt,road);else if(!m8){sk(-a.hl,-b.hl,-1);sk(a.hr+a.pad,b.hr+b.pad,1,city&&!hp)}
+      if(a.bd)this.bridgeSeg(S,a,b,pt,road,c);else{if(!m8||J.yan>0)sk(-a.hl,-b.hl,-1);if(!m8||J.yan<0)sk(a.hr+a.pad,b.hr+b.pad,1,city&&!hp)}
       if(isl)this.island(c,S,GR,a,b,wa,wb,pt,o,r,road);
-      if(!m8)for(const n of[1,-1])this.edge(LT,RK,a,b,n,o,road);
+      for(const n of[1,-1])if(!m8||J.yan===-n)this.edge(LT,RK,a,b,n,o,road);
       // teker izleri, yamalar
-      if(r.chance(.025)&&a.dirt+a.cob+a.sh===0){const x=r.range(-a.hl+1,a.hr-2.5);rib(LN,a,b,x,x+1.6,x,x+1.6,.006,'#262628')}
+      if(r.chance(yas>.2?.02+yas*.16:.025)&&a.dirt+a.cob+a.sh===0){const x=r.range(-a.hl+1,a.hr-2.5);rib(LN,a,b,x,x+1.6,x,x+1.6,.006,'#262628')}
       // çizgiler
       const Y='#e0a92f',Wt='#e4e4de',dash=i%3===0,bare=a.dirt>.3||a.cob>.3;
-      if(!bare){      if(!m8){rib(LN,a,b,a.hr-.5,a.hr-.36,b.hr-.5,b.hr-.36,.012,a.pad>1&&i%2?asp:Wt);rib(LN,a,b,-a.hl+.36,-a.hl+.5,-b.hl+.36,-b.hl+.5,.012,Wt)}
+      if(!bare){      if(!m8||J.koy&&J.yan<0){rib(LN,a,b,a.hr-.5,a.hr-.36,b.hr-.5,b.hr-.36,.012,a.pad>1&&i%2?asp:Wt)}if(!m8||J.koy&&J.yan>0){rib(LN,a,b,-a.hl+.36,-a.hl+.5,-b.hl+.36,-b.hl+.5,.012,Wt)}
       if(a.R>.9&&!(J&&(J.ring?ds>=-16&&ds<16:m12))){const sa=a.sh,sb=b.sh,pass=!sa&&!sb&&a.R<1.1&&a.L<1.1&&Math.abs(a.k)<1/420&&a.urban<.3&&!a.tun&&!road.hillAt(s)&&!(J&&ds>-64&&ds<64);if(pass){if(dash)rib(LN,a,b,-.08,.08,-.08,.08,.012,Y)}else for(const n of[1,-1])rib(LN,a,b,n*(sa+.08),n*(sa+.2),n*(sb+.08),n*(sb+.2),.012,Y);
         if(dash)for(const[n,q]of[[a.R,1],[a.L,-1]])for(let l=1;l<n-.3;l++)rib(LN,a,b,q*(l*W+sa)-.07,q*(l*W+sa)+.07,q*(l*W+sb)-.07,q*(l*W+sb)+.07,.012,Wt)}
       if(a.urban>.35&&i%50===20&&!a.bd&&!a.tun&&!a.sh&&!(ds>-32&&ds<32))for(let d=-a.hl+.7;d<a.hr-.9;d+=1)rib(LN,a,b,d,d+.5,d,d+.5,.014,Wt); // yaya geçidi
@@ -118,7 +119,9 @@ export class World{
       if(HG.p.length)add(HG.build(),this.mStatic.hole,0,1).renderOrder=2}
     // yol kenar dikmeleri: 48 m'de bir, reflektörlü
     for(let i=i0;i<i1;i++){const p=road.pts[i];if(i%12||p.urban>.3||p.tun||p.bd||p.pad>.05||p.j)continue;for(const n of[1,-1]){if(railAt(road,p,n>0))continue;const w=road.pose(p.s,n*((n>0?p.hr:p.hl)+.5),{});S.at(w.x-o.x,p.y-.3,w.z-o.z,p.h);S.box(0,0,0,.11,1.15,.05,'#e8e8e2');S.box(0,.95,0,.115,.16,.055,'#1b1c1e');for(const e of[1,-1])S.box(0,.98,e*.028,.05,.1,.006,e<0===n>0?'#ff5a3c':'#f4f4ee',2);S.m=null}}
-    this.towns(c,S,r,i0,i1,o);for(const j of road.juncs)if(j.s>=i0*DS&&j.s<i1*DS)this.junction(c,R,LN,S,GR,o,j);
+    this.towns(c,S,r,i0,i1,o);for(const q of road.ustler||[])if(q.s>=i0*DS&&q.s<i1*DS)Y3.ustGecit(S,q,P[q.s/DS],o,c.col);
+    for(let i=i0;i<i1;i++){const s=i*DS,t=road.temalar?.find(t=>s>=t.s0&&s<t.s1-60);if(t&&(t.k==='turbin'||t.k==='sanayi'))Y3.yapi(S,this,{s0:Math.ceil(t.s0/DS)*DS},t.k,s,o,c,r,(x,y,z,a,f)=>{if(!World.rot){const G=new Geo();Y3.rotorGeo(G);World.rot=G.build()}const m=new T.Mesh(World.rot,this.mStatic.stat);m.position.set(x,y,z);m.rotation.set(0,a,f,'YXZ');grp.add(m);(c.rotor||=[]).push(m)})}
+    for(const j of road.juncs)if(j.s>=i0*DS&&j.s<i1*DS)this.junction(c,R,LN,S,GR,o,j);
     if(GR.p.length){const g=GR.build(),n=g.attributes.position.count,m=new Float32Array(n*2).fill(.12);g.setAttribute('aG',new T.BufferAttribute(m,2));add(g,this.mStatic.terrain,0,1)}this.stations(c,S,LN,r,i0,i1,o,pt);
     add(R.build(),this.mStatic.road,0,1);if(LN.p.length)add(LN.build(),this.mStatic.line,0,1).renderOrder=1;
     this.snowRoad(P,i0,i1,pt,add);
@@ -170,7 +173,8 @@ export class World{
   junction(c,R,LN,S,GR,o,j){const road=this.road,p=road.pts[j.s/DS],r=rng(road.seed+j.s),sh=Math.sin(j.h),ch=Math.cos(j.h),P=(u,v,y=0)=>V(j.x-o.x+sh*u-ch*v,j.y+y,j.z-o.z+ch*u+sh*v),dn=V(0,-1e4,0),Wt='#e4e4de',Y='#e0a92f',city=p.urban>.5,E=n=>n>0?p.hr:p.hl;
     const asp=(a,b,C,D)=>{const k=.038;for(const v of[a,b,C,a,C,D]){R.p.push(v.x,v.y,v.z);R.n.push(0,1,0);R.c.push(k,k,k*1.03);R.e.push(0)}},face=(a,b,C,D)=>{const s=b.clone().sub(a).cross(C.clone().sub(a)).y;s>0?asp(a,b,C,D):asp(D,C,b,a)},ln=(u0,u1,v0,v1,cl=Wt)=>LN.quad(P(u0,v0,.012),P(u1,v0,.012),P(u1,v1,.012),P(u0,v1,.012),cl,0,dn);
     const at=(G,u,v,y,ry)=>{const q=P(u,v,y);G.at(q.x,q.y,q.z,j.h+ry)};
-    for(const n of[1,-1]){const e=E(n),V0=[-3,0,.4,.9,1.5,2.2,3,4];for(let q=10;q<j.len-e;q+=9)V0.push(q);V0.push(j.len-e);
+    if(j.ray){Y3.ray(S,R,at,P,j,E);const mk=(f,m)=>{const G=new Geo();f(G);const h=new T.Mesh(G.build(),m||this.mStatic.stat);h.castShadow=!m;h.receiveShadow=true;c.grp.add(h);c.own.push(h.geometry);return h},t=Y3.trenKur(mk,j,E,o,World);t.e=[E(1),E(-1)];c.tren={t,j,o};for(const n of[1,-1])LN.quad(P(-n*7,n*.3,.013),P(-n*7.45,n*.3,.013),P(-n*7.45,n*(E(n)-.5),.013),P(-n*7,n*(E(n)-.5),.013),Wt,0,dn);return}
+    for(const n of j.yan?[j.yan]:[1,-1]){const e=E(n),V0=[-3,0,.4,.9,1.5,2.2,3,4];for(let q=10;q<j.len-e;q+=9)V0.push(q);V0.push(j.len-e);
       for(let i=0;i<V0.length-1;i++){const a=V0[i],b=V0[i+1],wa=mouthW(Math.max(0,a)),wb=mouthW(Math.max(0,b)),va=n*(e+a),vb=n*(e+b),y=a<0?-.012:0;face(P(-wa,va,y),P(wa,va,y),P(wb,vb,0),P(-wb,vb,0));if(a<0)continue;
         const f=city?3:.5,h=city?.14:-.04;for(const m of[1,-1]){S.quad(P(m*wa,va,city?h:0),P(m*(wa+f),va,h),P(m*(wb+f),vb,h),P(m*wb,vb,city?h:0),city?'#96908a':'#7d735f',0,dn);if(city)S.quad(P(m*wa,va),P(m*wa,va,h),P(m*wb,vb,h),P(m*wb,vb),'#bab4a9',0,P(m*30,va));S.quad(P(m*(wa+f),va,h),P(m*(wa+f+1.2),va,-.6),P(m*(wb+f+1.2),vb,-.6),P(m*(wb+f),vb,h),city?'#96908a':'#6f6a48',0,dn)}}
       // uçtaki sokak ve arkasındaki binalar
@@ -179,18 +183,19 @@ export class World{
       for(let q=j.ring?6:10;q<j.len-e-4;q+=6)ln(-.07,.07,n*(e+q),n*(e+q+2.6),Y);
       if(j.ring){for(let u=.4;u<3.8;u+=.85)LN.quad(P(n*u,n*(e+1.6),.013),P(n*(u+.6),n*(e+1.6),.013),P(n*(u+.3),n*(e+.9),.013),P(n*(u+.3),n*(e+.9),.013),Wt,0,dn)}
       else{for(let u=-3.7;u<3.6;u+=1)ln(u,u+.5,n*(e+4.6),n*(e+7.4));ln(n*.2,n*3.8,n*(e+8.4),n*(e+8.8))}}
+    if(j.koy)return;
     // yol eksenine oturan işaretler
     const Q=(s,d,y=.013)=>{const q=road.pose(s,d,{});return V(q.x-o.x,q.y+y,q.z-o.z)},st=(s0,s1,d0,d1)=>LN.quad(Q(s0,d0),Q(s0,d1),Q(s1,d1),Q(s1,d0),Wt,0,dn),arrow=(s,n,d)=>{const f=(l,w)=>Q(s+n*l,n*(d+road.shift(s+n*l)+w));LN.quad(f(-2,-.08),f(-2,.08),f(.6,.08),f(.6,-.08),Wt,0,dn);LN.tri(f(.6,-.36),f(.6,.36),f(2,0),Wt,0,dn)};
     const lanes=n=>Math.round(n>0?p.R:p.L);
     for(const n of[1,-1])for(let l=0;l<lanes(n);l++)for(const q of j.ring?[0,46]:[24,44])arrow(j.s-n*q,n,(l+.5)*W);
     if(j.ring){for(const n of[1,-1])for(let d=.5;d<lanes(n)*W;d+=.9){const s=j.s-n*17,k=road.shift(s);LN.quad(Q(s,n*(k+d)),Q(s,n*(k+d+.6)),Q(s+n*.9,n*(k+d+.3)),Q(s+n*.9,n*(k+d+.3)),Wt,0,dn)}
       // orta ada: bordür, çim kubbe, ortada anıt, serviler
-      const N=28,k='#cfc9bd',A=(i,q,y)=>P(Math.cos(i/N*6.2832)*q,Math.sin(i/N*6.2832)*q,y),g=j.r;for(let i=0;i<N;i++){S.quad(A(i,g,-.05),A(i,g,.15),A(i+1,g,.15),A(i+1,g,-.05),i%2?k:'#d8b13a',0,P(0,0));S.quad(A(i,g,.15),A(i,g-.35,.15),A(i+1,g-.35,.15),A(i+1,g,.15),k,0,dn);LN.quad(A(i,g+.55,.012),A(i,g+.7,.012),A(i+1,g+.7,.012),A(i+1,g+.55,.012),Wt,0,dn);for(const[q,y,q2,y2]of[[g-.35,.15,5,.3],[5,.3,2.2,.36]])GR.quad(A(i,q,y),A(i,q2,y2),A(i+1,q2,y2),A(i+1,q,y),'#66733f',0,dn)}
+      const N=28,k='#cfc9bd',A=(i,q,y)=>P(Math.cos(i/N*6.2832)*q,Math.sin(i/N*6.2832)*q,y),g=j.r;for(let i=0;i<N;i++){S.quad(A(i,g,-.05),A(i,g,.15),A(i+1,g,.15),A(i+1,g,-.05),i%2?k:'#d8b13a',0,P(0,0));S.quad(A(i,g,.15),A(i,g-.35,.15),A(i+1,g-.35,.15),A(i+1,g,.15),k,0,dn);LN.quad(A(i,g+.55,.012),A(i,g+.7,.012),A(i+1,g+.7,.012),A(i+1,g+.55,.012),Wt,0,dn);for(const[q,y,q2,y2]of[[g-.35,.15,g*.6,.3],[g*.6,.3,road.v3?0:2.2,.36]])GR.quad(A(i,q,y),A(i,q2,y2),A(i+1,q2,y2),A(i+1,q,y),'#66733f',0,dn)}
       c.low.push({x:j.x,z:j.z,r:g,t:j.y+.15});const col=(u,v,q)=>c.col.push({x:j.x+sh*u-ch*v,z:j.z+ch*u+sh*v,r:q});
-      at(S,0,0,0,j.id*.7);S.cyl(0,.2,0,2.3,2.2,.35,16,'#a9a294');col(0,0,2.1);
+      col(0,0,2.1);if(road.v3)Y3.gobek(S,at,j,j.id%2?(u,v,R)=>{const q=P(u,v,.35);this.pool(c,q.x,q.y,q.z,R)}:0);else{at(S,0,0,0,j.id*.7);S.cyl(0,.2,0,2.3,2.2,.35,16,'#a9a294');
       if(j.id%2){S.box(0,.55,0,1.5,1.1,1.5,'#b7ad98');S.box(0,1.65,0,1.15,5.2,1.15,'#cbbfa5',0,.92,.92);S.box(0,6.8,0,1.45,.18,1.45,'#a59a84');S.box(0,6.98,0,1.05,1.3,1.05,'#cbbfa5');for(let i=0;i<4;i++){const a=i*Math.PI/2;at(S,0,0,0,j.id*.7+a);for(let q=0;q<14;q++){const f=t=>V(Math.cos(t/14*6.2832)*.4,7.63+Math.sin(t/14*6.2832)*.4,.535);S.tri(f(q),f(q+1),V(0,7.63,.535),'#f6f0dc',6,V(0,7.63,0))}S.box(0,7.63,.54,.05,.28,.02,'#1b1c1e');S.box(.1,7.61,.54,.2,.05,.02,'#1b1c1e')}at(S,0,0,0,j.id*.7);S.cyl(0,8.28,0,.85,.02,1.3,4,'#7c3f2c')} // saat kulesi
-      else{S.cyl(0,.55,0,1.95,1.95,.03,20,'#7fb0c4');S.cyl(0,.55,0,.3,.42,1.05,12,'#b7ad98');S.cyl(0,1.55,0,.45,1.2,.22,18,'#cbbfa5');S.cyl(0,1.77,0,1.08,1.08,.02,18,'#7fb0c4');S.cyl(0,1.77,0,.16,.22,.8,12,'#b7ad98');S.cyl(0,2.52,0,.2,.6,.16,16,'#cbbfa5');S.cyl(0,2.68,0,.1,.03,.45,8,'#dfeef4')} // fıskiye
-      S.m=null;for(let i=0;i<5;i++){const a=i*1.257+.5,u=Math.cos(a)*5.2,v=Math.sin(a)*5.2;(c.homeP=c.homeP||[]).push([i%2?'cypress':'bush',j.x+sh*u-ch*v,j.y+.25,j.z+ch*u+sh*v,i%2?.42:.5,i]);col(u,v,i%2?.2:.4);if(!(i%2))c.col.at(-1).soft=true}return}
+      else{S.cyl(0,.55,0,1.95,1.95,.03,20,'#7fb0c4');S.cyl(0,.55,0,.3,.42,1.05,12,'#b7ad98');S.cyl(0,1.55,0,.45,1.2,.22,18,'#cbbfa5');S.cyl(0,1.77,0,1.08,1.08,.02,18,'#7fb0c4');S.cyl(0,1.77,0,.16,.22,.8,12,'#b7ad98');S.cyl(0,2.52,0,.2,.6,.16,16,'#cbbfa5');S.cyl(0,2.68,0,.1,.03,.45,8,'#dfeef4')}} // fıskiye
+      S.m=null;for(let i=0;i<5;i++){const a=i*1.257+.5,R5=road.v3?g*.68:5.2,u=Math.cos(a)*R5,v=Math.sin(a)*R5;(c.homeP=c.homeP||[]).push([i%2?'cypress':'bush',j.x+sh*u-ch*v,j.y+.25,j.z+ch*u+sh*v,i%2?.42:.5,i]);col(u,v,i%2?.2:.4);if(!(i%2))c.col.at(-1).soft=true}return}
     for(const n of[1,-1]){const e=E(n),k=p.sh;for(let d=k+.3;d<e-.5;d+=1)st(j.s-7.4,j.s-10.4,n*d,n*(d+.5)),st(j.s+7.4,j.s+10.4,n*d,n*(d+.5));st(j.s-n*12,j.s-n*12.45,n*(k+.2),n*(e-.5))}
     // direkler ve lambalar: ana yol (0..2) ve yan yol (3..5) için kırmızı, sarı, yeşil
     const B=[0,1,2,3,4,5].map(()=>new Geo()),GL=[0,1,2,3,4,5].map(()=>({p:[],u:[]})),CL=['#ff2a1c','#ffb01f','#2bf08a'];
@@ -221,8 +226,9 @@ export class World{
       vt=Math.min(vt,Math.sqrt(Math.max(0,2*3.2*(gap-1.6))));a.v+=clamp(vt-a.v,-7*dt,2.2*dt);if(a.v<.03&&vt<.05)a.v=0;a.q+=a.v*dt;a.sp=(a.sp||0)+a.v*dt;
       if(a.q>X*2+2*Lc-6){a.q=5;a.v=0;a.wait=2+(l.s*a.L)%9}
       const[U0,V0,y]=pos(a,a.q),x=l.x+sh*U0-ch*V0,z=l.z+ch*U0+sh*V0;Object.assign(a.b,{x,z,h:l.h+y});a.m.position.set(x-g.o.x,l.y,z-g.o.z);a.m.rotation.y=l.h+y;const y2=pos(a,a.q+2)[2],st=clamp(Math.atan2(Math.sin(y2-y),Math.cos(y2-y))*1.2,-.42,.42);for(const[h,wr,fr]of a.ws){h.rotation.x=a.sp/wr%6.2832;if(fr)h.rotation.y=st}a.m.material.userData.uLamp.value.set(U.uNight.value,vt<a.v-.2||a.v<.1?1:.25*U.uNight.value,0,0)}}
+  tren(c,t,car){const{t:k,j,o}=c.tren,u=this.road.tren(j,t),D=Math.abs(car.s-j.s),A=globalThis.G?.audio;Y3.trenOyna(k,j,u,D<600,o,c.col,car);const n=Math.floor(u/.7);if(u>-3&&u<27&&n!==k.n&&D<160)A?.play('bell',.3*(1-D/160),0,1.3);k.n=n;if(u>4&&u<5&&!k.du&&D<400){k.du=1;A?.play('horn_truck',.5*(1-D/400),2.2,.8)}if(u>10)k.du=0}
   // köprü: beton korkuluk, kemerli yan yüz, ayaklar
-  bridgeSeg(S,a,b,pt,road){const B=road.bridges.find(q=>a.s>=q.s0&&a.s<q.s1);if(!B)return;const K='#aaa598',lo=p=>-Math.min(p.y-p.low+3,46),mid=(q,w,t)=>q.clone().lerp(w,t),n=2,U=32;
+  bridgeSeg(S,a,b,pt,road,c){const B=road.bridges.find(q=>a.s>=q.s0&&a.s<q.s1);if(!B)return;const K='#aaa598',lo=p=>-Math.min(p.y-p.low+3,46),mid=(q,w,t)=>q.clone().lerp(w,t),n=2,U=32;
     const at=(t,d,y)=>mid(pt(a,d<0?-a.hl+d+1e2:a.hr+a.pad+d-1e2,y),pt(b,d<0?-b.hl+d+1e2:b.hr+b.pad+d-1e2,y),t); // d: ±(100+kenardan uzaklık)
     const arc=s=>{const u=((s-B.s0)%U)/U*2-1,H=Math.min(10,a.y-a.low-3);return-1.5-H*(1-Math.sqrt(Math.max(0,1-u*u*.985)))};
     for(let j=0;j<n;j++){const t0=j/n,t1=(j+1)/n,s0=a.s+t0*DS,s1=a.s+t1*DS-.01,y0=arc(s0),y1=arc(s1);
@@ -230,6 +236,7 @@ export class World{
         q(-.3,-.02,-.02,.4,-.02,-.02,'#a7a297',at(.5,e*100,-9));q(.36,-.05,.82,.42,-.05,.82,'#b9b4a7',at(.5,e*103,.4));q(.42,.82,.86,.74,.82,.86,'#c2bdb0',at(.5,e*100.5,-9));q(.78,-.35,.86,.74,-.35,.86,K,c);q(1,-.75,-.35,1,-.75,-.35,'#b4afa2',c);q(.78,-.35,-.35,1,-.35,-.35,'#c2bdb0',at(.5,e*100.8,-9));q(.8,y0,-.75,.8,y1,-.75,K,c)}
       S.quad(at(t0,100.8,y0),at(t0,-100.8,y0),at(t1,-100.8,y1),at(t1,100.8,y1),'#8f8a7e',0,at(.5,100,9))}
     for(const e of[1,-1]){const w=at(0,e*100.58,.86),v=at(1,e*100.58,.86);S.m=null;S.box(w.x,w.y,w.z,.07,.42,.07,'#8b9299');const y=V(0,.36,0),h=V(0,.1,0);S.quad(w.clone().add(y),v.clone().add(y),v.clone().add(y).add(h),w.clone().add(y).add(h),'#a9b0b6',0,at(.5,e*103,1.2));S.quad(w.clone().add(y),v.clone().add(y),v.clone().add(y).add(h),w.clone().add(y).add(h),'#a9b0b6',0,at(.5,e*98,1.2))}
+    if(B.tip)Y3.kopruUst(S,B,at,a,(w,e)=>{const q=at(0,e*97,.05);this.pool(c,q.x,q.y,q.z,7)});
     if((a.s-B.s0)%U===0){const y=lo(a),w=at(0,100,0),v=at(0,-100,0),L=w.distanceTo(v)+1.7,c=w.add(v).multiplyScalar(.5);S.at(c.x,c.y+y,c.z,a.h);S.box(0,0,0,L,-y-9,2.3,'#a19c90',0,.97,.86);S.box(0,-y-9.02,0,L,7.6,2.05,K);S.m=null}}
   // yol kenarı: kaya duvarı ve dökülmüş yaprak şeridi
   edge(LT,RK,a,b,n,o,road){const rt=n>0,E=p=>rt?p.hr+p.pad:p.hl,P=(p,d,y)=>V(p.x-Math.cos(p.h)*n*d-o.x,p.y+y,p.z+Math.sin(p.h)*n*d-o.z),ca=rt?a.cr:a.cl,cb=rt?b.cr:b.cl,cs=a.coast>.5?['#b8946a','#a8835c','#c4a47c']:['#8f8372','#80766a','#9c8f7c'];
@@ -293,9 +300,9 @@ export class World{
       c.pools.forEach(([x,y,z,r],i)=>{const canopy=r>8,h=canopy?4.45:6.1;m4.compose(V(x,y+h,z),q,V(r*.48,r*.48,h+.15));im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;im.renderOrder=5;im.layers.set(1);im.visible=U.uNight.value>.05;c.grp.add(im);c.inst.push(im);c.vol=im}}
   plant(c,r,i0,i1,o){const road=this.road,L={},push=(k,x,y,z,s,ry)=>(L[k]=L[k]||[]).push([x-o.x,y,z-o.z,s,ry]);for(const a of c.homeP||[])push(...a);
     const N=this.q.trees;for(let i=0;i<N;i++){const s=(i0+r()*CH)*DS,p=road.pts[Math.round(s/DS)],b=r()<p.q.t?p.q.b:p.q.a,n=r.chance(.5)?1:-1,v=r(),k=r.pick(MIX[b]),big=1+(r()-.5)*.6;if(r()>DENS[b]*(1-p.urban*.75)||n>0&&v<.75&&road.stops.some(t=>t.type==='view'&&Math.abs(t.s0+28-s)<75)||this.near(road.stations,s,35)&&n>0&&v<.6||(s>road.homeS-60&&s<road.end+2&&Math.pow(v,2)*210<34))continue;
-      const e=n>0?p.hr+p.pad:p.hl,off=(k==='bush'||k==='rock'?3.5:6)+Math.pow(v,2)*210,w=this.spot(s,n*(e+off),k==='bush'||k==='rock'?3:4.6);if(!w||w.y<2.2||p.br>.05&&off<30||(n>0?p.cr:p.cl)>1&&off<7||(p.urban>.3&&w.off<32&&k!=='bush'))continue;if(w.raised&&w.off<12)continue;
+      const tm=road.v3&&road.temaAt(s),e=n>0?p.hr+p.pad:p.hl,off=(tm&&Y3.TARLA[tm]||0)+(k==='bush'||k==='rock'?3.5:6)+Math.pow(v,2)*210,w=this.spot(s,n*(e+off),k==='bush'||k==='rock'?3:4.6);if(!w||w.y<2.2||p.br>.05&&off<30||(n>0?p.cr:p.cl)>1&&off<7||(p.urban>.3&&w.off<32&&k!=='bush'))continue;if(w.raised&&w.off<12)continue;
       push(k,w.x,(w.raised?w.y:Math.min(w.y,this.zem(w.x,w.z,s)))-.15,w.z,big*(b==='mountain'&&k!=='rock'?.95:1.12),r()*6.28);L[k].at(-1)[6]=w.off;if(k!=='bush'&&w.off<40)c.col.push({x:w.x,z:w.z,r:k==='rock'?.8*big:k==='hay'?.8:.3})}
-    for(let i=i0;i<i1;i++){const p=road.pts[i];
+    for(let i=i0;i<i1;i++){const p=road.pts[i];{const tm=road.v3&&road.temaAt(p.s);if(tm)Y3.tema(this,tm,p,i,r,c,(k,x,y,z,s,ry,d)=>{push(k,x,y,z,s,ry);L[k].at(-1)[6]=d})}
       // kaya duvarının üstünde ve çıkıntılarında çalı
       for(const n of[1,-1]){const h=n>0?p.cr:p.cl;if(h>2&&r.chance(.5)){const u=r(),w=road.pose(p.s,n*((n>0?p.hr+p.pad:p.hl)+2.9+u*h*.24),{});push(litW(p)>.8?'shrub':'bush',w.x,p.y+u*h,w.z,.35+r()*.5,r()*6.28)}}
       if(p.br>.6&&p.low<0&&r.chance(.6)){const n=r.chance(.5)?1:-1,w=road.pose(p.s,n*(p.hr+5+r()*34),{});push('rock',w.x,-.5,w.z,1.2+r()*2.4,r()*6.28)}
@@ -307,7 +314,7 @@ export class World{
   // bitki listesini öbek öbek çizer. L: tür -> [x,y,z,boy,dönüş,renk?,yola uzaklık]
   grow(c,L){const m4=new T.Matrix4(),q=new T.Quaternion(),Y=V(0,1,0),cc=new T.Color();
     // yoldan uzak bitkiler ayrı öbek: hep uzak sürüm, gölge atmaz (gölge kutusuna zaten girmezler); ufak otlar uzakta gizlenir
-    for(const k in L)for(const off of[false,true]){const a=L[k].filter(e=>e[6]>58===off);if(!a.length)continue;const small=/grass|flower|reed|litter|stick|stone/.test(k),im=new T.InstancedMesh(this.plants[k],this.mStatic.plant,a.length);a.forEach(([x,y,z,s,ry,gc],i)=>{im.setMatrixAt(i,m4.compose(V(x,y,z),q.setFromAxisAngle(Y,ry),V(s,s*(1+((i*37)%10-5)*.02),s)));const h=.88+((i*53)%25)/100;im.setColorAt(i,gc?gc.multiplyScalar(h):cc.setRGB(h*(1+((i*31)%9-4)*.02),h,h*.97))});im.small=small;im.off=off;im.castShadow=!small&&!off&&!(this.q.lite&&/bush|shrub|rock/.test(k));im.receiveShadow=/litter|stone|rock|hay/.test(k);im.customDepthMaterial=this.mStatic.plantD;im.computeBoundingSphere();c.grp.add(im);c.inst.push(im)}}
+    for(const k in L)for(const off of[false,true]){const a=L[k].filter(e=>e[6]>58===off);if(!a.length)continue;const small=/aycicek|asma|grass|flower|reed|litter|stick|stone/.test(k),im=new T.InstancedMesh(this.plants[k],this.mStatic.plant,a.length);a.forEach(([x,y,z,s,ry,gc],i)=>{im.setMatrixAt(i,m4.compose(V(x,y,z),q.setFromAxisAngle(Y,ry),V(s,s*(1+((i*37)%10-5)*.02),s)));const h=.88+((i*53)%25)/100;im.setColorAt(i,gc?gc.multiplyScalar(h):cc.setRGB(h*(1+((i*31)%9-4)*.02),h,h*.97))});im.small=small;im.off=off;im.castShadow=!small&&!off&&!(this.q.lite&&/bush|shrub|rock/.test(k));im.receiveShadow=/litter|stone|rock|hay/.test(k);im.customDepthMaterial=this.mStatic.plantD;im.computeBoundingSphere();c.grp.add(im);c.inst.push(im)}}
   signs(c,S,i0,i1,o,pt){const road=this.road,s0=i0*DS,s1=i1*DS,used=[],put=(s,dir,type,a,w,h,y=1.9,ex=1.5,side=1)=>{ // side: sürüş yönünün sağı
       const J=road.juncs.find(j=>Math.abs(s-j.s)<16);if(J&&side)s=J.s-dir*(type==='limit'?45:19);
       // aynı tarafta üst üste binen tabelaları kaydır (ör. yön levhasının önüne hız tabelası gelmesin)
@@ -318,7 +325,7 @@ export class World{
     for(const g of road.signs){if(g.type==='curve'){put(g.s,1,'curve',{left:g.left},1.15,1.15);put(g.s+230,-1,'curve',{left:g.left},1.15,1.15)}
       else if(g.type==='chevron'){{const n=clamp(Math.round(g.len*.72/14),5,9);for(let i=0;i<n;i++){const s=g.s+g.len*(.14+.72*i/(n-1));put(s,1,'chevron',{left:g.left},1.1,1.25,.85,1.1,g.left?1:-1);put(s+3,-1,'chevron',{left:!g.left},1.1,1.25,.85,1.1,g.left?-1:1)}}}
       else if(g.type!=='grade')put(g.s,g.dir,g.type,{dist:g.dist},1.35,1.35)}
-    for(const j of road.juncs)if(Math.abs(j.s-s0-100)<500)for(const n of[1,-1]){put(j.s-n*(j.ring?150:110),n,j.ring?'ring':'light',{},1.25,1.25);
+    for(const j of road.juncs)if(Math.abs(j.s-s0-100)<500)for(const n of[1,-1]){put(j.s-n*(j.ring?150:110),n,j.ring?'ring':j.ray?'ray':j.koy?'ayrim':'light',{sol:j.yan===-n},1.25,1.25);
       if(j.ring){put(j.s-n*190,n,'limit',{v:50},.95,.95);put(j.s-n*37,n,'yield',{},.95,.95,1.7,.5);put(j.s-n*30,n,'keep',{},.62,.62,.55,0,0)}}
     // sollama yasağı, kaygan yol, yabani hayvan, yaya geçidi, bozuk yol, tümsek ve kilometre levhaları
     const dry=(s,m=50)=>{const p=road.pts[Math.round(s/DS)];return p&&p.urban<.2&&!p.tun&&!p.bd&&!this.near(road.stops,s,m)&&!this.near(road.stations,s,m)};
@@ -377,7 +384,7 @@ export class World{
     for(const q of[G,FG])if(q.p.length){const m=new T.Mesh(q.build(),this.mStatic.stat);m.castShadow=m.receiveShadow=true;grp.add(m);if(q===FG)this.breakable(l.col,m)}l.o=o;
   }
   green(e,dir,t){const l=this.live?.get?.(e.id);if(l?.q)return l.q.phase==='go'&&l.q.dir===dir;const u=(t+e.id*13)%44;return dir>0?u<14:u>=22&&u<36} // tek şerit daralmada canlı kuyruk sırası, yoksa 44 sn döngü
-  tick(dt,t,car,honk){const nv=U.uNight.value>.05;for(const c of this.chunks.values()){if(c.sig)this.signal(c,dt,t,car);if(c.vol)c.vol.visible=nv}M.tabMat().emissiveIntensity=.04+U.uNight.value*(U.uBloom.value>.5?.52:.42);for(const l of this.live.values()){const e=l.e;
+  tick(dt,t,car,honk){const nv=U.uNight.value>.05;for(const c of this.chunks.values()){if(c.sig)this.signal(c,dt,t,car);if(c.tren)this.tren(c,t,car);for(const m of c.rotor||[])m.rotation.z+=dt*1.1;if(c.vol)c.vol.visible=nv}M.tabMat().emissiveIntensity=.04+U.uNight.value*(U.uBloom.value>.5?.52:.42);for(const l of this.live.values()){const e=l.e;
       for(const g of l.lights){const on=this.green(e,g.dir,t);g.bulbs[0].material.color.set(on?'#3a1512':'#ff3b28');g.bulbs[1].material.color.set(on?'#35e07a':'#12351f')}
       for(const h of l.haz)h.userData.uLamp.value.set(0,.2,t%1<.5?1:0,t%1<.5?1:0);
       for(const c of l.cones)if(c.v){c.v.y-=9.8*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=c.v.z*dt*2;c.m.rotation.z-=c.v.x*dt*2;const gy=c.y0+.1;if(c.m.position.y<gy){c.m.position.y=gy;c.v.multiplyScalar(.6);c.v.y=Math.abs(c.v.y)*.4;if(c.v.length()<.4)c.v=null}}

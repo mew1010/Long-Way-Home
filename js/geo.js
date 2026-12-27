@@ -235,7 +235,7 @@ const DET={
    diffuseColor.rgb*=mix(vec3(1.),a.rgb,.3+.7*far)*(.8+.4*b.g);diffuseColor.rgb*=1.-(1.-gv)*(1.-cy)*(1.-co)*.5*c.a*smoothstep(.52,.72,b.b)*far;
    float as=(1.-gv)*(1.-cy)*(1.-co);
    // asfalt: mıcır taneleri, ziftle kapatılmış çatlaklar, ton değişimleri
-   {float gr=texture2D(uN,vW.xz*2.).g,k=texture2D(uN,vW.zx/32.).b;diffuseColor.rgb*=1.+as*((gr-.5)*.85*smoothstep(26.,4.,dist)+(k-.5)*.45);diffuseColor.rgb*=1.-as*.55*far*smoothstep(.016,.004,abs(c.b-.5))*smoothstep(.5,.6,b.g);}
+   {float gr=(texture2D(uN,mat2(.94,.34,-.34,.94)*vW.xz*1.31).g+texture2D(uN,mat2(.77,-.64,.64,.77)*vW.xz*.83).g)*.5,k=texture2D(uN,vW.zx/32.).b;diffuseColor.rgb*=1.+as*((gr-.5)*.85*smoothstep(26.,4.,dist)+(k-.5)*.45);diffuseColor.rgb*=1.-as*.55*far*smoothstep(.016,.004,abs(c.b-.5))*smoothstep(.5,.6,b.g);}
    diffuseColor.rgb*=mix(vec3(1.),vec3(1.75,1.62,1.46),as*(1.-uWet*.6)); // aşınmış sıcak gri; ıslakta koyu kalır
    ${NRM('a.a','(gv>.5||co>.5?.03:.012)*far*(1.-uWet*.65)')}
    #ifndef LITE
@@ -244,7 +244,7 @@ const DET={
    // su birikintisi maskesi: büyük göllenmeler + teker izi aşınması + yüksekliğe göre kenar
    puddle=smoothstep(.42-uWet*.24,.76-uWet*.18,pM.r*.7+b.g*.3)*uWet*(1.-gv*.75);
    vec2 rRip=rainRip(vW.xz,uTime,uRain*smoothstep(55.,5.,dist)*(.35+.65*puddle));
-   vec2 microN=clamp((pA.xy-.5)*2.*mix(.22,.035,puddle)*nf+rRip*.085,vec2(-.32),vec2(.32));
+   vec2 microN=clamp((pA.xy-.5)*2.*mix(.1,.035,puddle)*nf+rRip*.085,vec2(-.32),vec2(.32));
    wN=pertN(wN,microN,1.);wN.y=max(wN.y,.35);wN=normalize(wN);normal=normalize((viewMatrix*vec4(wN,0.)).xyz);
    // kuru asfaltta teker izleri hafif parlak, ıslakta doğrudan far parlaması patlamazken düzlemsel yansıma ayna gibi kalır
    float dryR=mix(max(pA.b,.7),.92,gv*.6+cy*.3)*(1.-smoothstep(.04,.028,vColor.r)*.18*as);

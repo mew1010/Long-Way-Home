@@ -98,7 +98,7 @@ assert(crashes<=4,'çok fazla çarpışma: '+crashes);
 }
 
 // 4) Çok oyunculu: SURUM eski istemciyi reddeder; yeni modeller ağda doğru modelle kurulur
-assert.equal(SURUM,7);
+assert.equal(SURUM,8);
 const posta=[],hat=new Map();class Ag{constructor(i){this.i=i;hat.set(i,this)}yolla(m,k=null){const s=JSON.stringify(m);for(const[j]of hat)if(j!==this.i&&(this.i===0?(k===null||k===j):j===0))posta.push([j,this.i,s])}at(){}kes(){}}
 const dagit=()=>{while(posta.length){const[j,k,s]=posta.shift();hat.get(j)?.gelen(k,JSON.parse(s))}};
 const O0=new Oda(new Ag(0),{ad:'Kurucu'}),O1=new Oda(new Ag(1),{ad:'Konuk'});O0.kurul();

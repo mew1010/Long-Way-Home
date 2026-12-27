@@ -10,7 +10,7 @@ import {T as T3,U} from './geo.js';
 import {sit,liven} from './riders.js';
 import {townOk} from './memleket.js';
 import {Birlik} from './birlik.js';
-export const SURUM=7,EN_COK=4,RENK=['#a3210d','#1f4f86','#d99a16','#2f6b45'],KIM=['musteri0','musteri2','arkadas','musteri1'];
+export const SURUM=8,EN_COK=4,RENK=['#a3210d','#1f4f86','#d99a16','#2f6b45'],KIM=['musteri0','musteri2','arkadas','musteri1'];
 // binilebilen koltuklar: ön sağ, arka sol, arka sağ [x, boy payı, z, kapının z'si]
 const KOLTUK=[[-.36,1.13,-.24,-.1],[.36,1.1,-1,-.95],[-.36,1.1,-1,-.95]],BOY=.94;
 const TUR=[...KINDS,...EMERGENCY],sayi=a=>Array.isArray(a)&&a.every(Number.isFinite),r2=x=>Math.round(x*100)/100,r3=x=>Math.round(x*1000)/1000,simdi=()=>performance.now()/1000,sec=(x,l)=>l.includes(x)?x:l[0];

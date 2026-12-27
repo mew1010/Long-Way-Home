@@ -7,11 +7,15 @@ export const BIOMES=['forest','autumn','farm','coast','mountain'];
 const TOWNS=['Pinecross','Redberry','Stonebridge','Gumwood','Brookmouth','Skyspring','Ramsfold','Sailport','Orchard End','Rosefield','Highspring','Fisherton','Willowfoot','Violet Hill','Figtree','Lanternpoint'];
 const CITIES=['Greenhaven','Brightwell','Port Alder','Sunfield','Irongate','Bluewater'];
 const STOPS={market:['Corner Market','Roadside Market','Plenty Grocery','Hope Market'],bakery:['Golden Crust','Stone Oven Bakery','Wheatsheaf Bakery'],cafe:['Plane Tree Café','Old Friends Café','Fellow Traveller Café'],mechanic:['Handy Tyres','Brothers Tyre Shop','Steady Auto Service'],pharmacy:['Wellspring Pharmacy','Family Pharmacy','Seaside Pharmacy'],florist:['Farm Road Stand','Garden Fruit & Flowers'],rest:['Rest Area'],view:['Viewpoint']};
+// tohum 2e9 ve üstü: yol çeşitliliği (kavşak boyları, köy yolu ayrımı, demiryolu, üst geçit, dağ virajları, yol teması). Eski tohumların yolu değişmez
+export const YENI=2e9, tohum=()=>YENI+Math.floor(Math.random()*1.4e8);
+const TOWNS3=[...TOWNS,'Maplewick','Otter Creek','Thistledown','Greywater','Hazelbrook','Larkmeadow','Quarry Hill','Saltmarsh','Birchwater','Cobblewick','Fernvale','Millhaven','Oxbow','Plumstead','Whitecliff','Yarrow'],CITIES3=[...CITIES,'Northmere','Kingsferry','Silverton Bay','Ashbourne','Eastlock','Westhaven'];
+const EK={market:['Lucky Market','Hilltop Market','Daily Basket','Milestone Market'],bakery:['Morning Loaf','Old Mill Bakery','Warm Oven'],cafe:['Halfway Café','Blue Kettle Café','Long Bend Café'],mechanic:['Quick Wrench Garage','Milepost Garage','Good Tread Tyres'],pharmacy:['Greenleaf Pharmacy','Roadside Pharmacy','Clearwater Pharmacy'],florist:['Sunny Patch Stand','Orchard Gate Stand','Meadow Stand']};
 export const LOT=800; // başlangıç otoparkının ortası (m)
 export class Road{
   constructor(seed,home,town){this.town=town;this.reg=biomes(town); // town: memleket
 
-    this.seed=seed;this.r=rng(seed);this.re=rng(seed^0x5bd1e995);this.home=home; // home: metre, Infinity = sonsuz
+    this.seed=seed;this.v3=seed>=YENI;this.temalar=[];this.ustler=[];this.rv=rng(seed^0x1d872b41);this.nextEk=3100;this.nextTema=1700;this.ekSay=0;this.ad={};this.r=rng(seed);this.re=rng(seed^0x5bd1e995);this.home=home; // home: metre, Infinity = sonsuz
     this.homeS=Math.round(Math.min(home,1e12)/DS)*DS;this.end=this.homeS+32; // yol burada biter (çıkmaz sokak)
     this.pts=[];this.segs=[];this.x=0;this.z=0;this.h=0;this.y=24;this.grade=0;this.gradeT=0;this.gradeLeft=0;
     this.stations=[];this.stops=[];this.towns=[];this.tunnels=[];this.events=[];this.bridges=[];this.signs=[];this.shared=[];
@@ -41,7 +45,7 @@ export class Road{
     }
     while(this.nextTown<to+3000){
       const s=this.nextTown,city=r.chance(.3),len=city?r.range(900,1300):r.range(380,720);
-      if(s<this.home-2500){const t={s0:s,s1:s+len,city,name:city?r.pick(CITIES.filter(c=>c!==this.towns[0]?.name)):r.pick(TOWNS)};this.towns.push(t);this.planTown(t)}
+      if(s<this.home-2500){const t={s0:s,s1:s+len,city,name:this.v3?this.yeniAd(city?CITIES3:TOWNS3,r):city?r.pick(CITIES.filter(c=>c!==this.towns[0]?.name)):r.pick(TOWNS)};this.towns.push(t);this.planTown(t)}
       this.nextTown=s+len+r.range(2600,5200);
     }
     while(this.nextTunnel<to+3000){const s=this.nextTunnel,len=r.range(180,420);
@@ -56,8 +60,24 @@ export class Road{
       while(k++<30&&(this.near(this.tunnels,s,150,160)||this.laneBusy(s,200)||this.inCity(s,150)||this.near(this.juncs,s,128,170)||this.near(this.hills,s,128,240)))s+=120;
       s=Math.round(s/DS)*DS;if(s<this.home-600)this.stations.push({s0:s,s1:s+128});this.nextStation=s+r.range(5200,8200)}
     if(!this.homeDone&&this.home<to+2500){this.homeDone=true;const s=this.homeS;this.homePad={s0:s-12,s1:s+12};this.towns.push({s0:s-600,s1:s+130,city:false,name:this.town||'Ev',isHome:true})}
-    this.planStops(to);
+    if(this.v3)this.planEk(to);this.planStops(to);
   }
+  // aynı ad, liste bitene kadar bir daha verilmez
+  yeniAd(L,r){const u=this.adlar||=new Set([this.town,this.towns[0]?.name]);let k=L.filter(a=>!u.has(a));if(!k.length){L.forEach(a=>u.delete(a));k=L}const a=r.pick(k);u.add(a);return a}
+  // köy yolu ayrımı, demiryolu geçidi ve üst geçit sırayla; ardından yol kenarı temaları
+  planEk(to){const r=this.rv,D=v=>Math.round(v/DS)*DS;
+    while(this.nextEk<to+1800){const s=D(this.nextEk),k=['koy','ray','ust'][this.ekSay%3],far=(l,m)=>!this.near(l,s,0,m),b=this.lanesAt(s),yol=k==='ust'||b[0]===1&&b[1]===1&&!this.laneBusy(s,60);
+      if(!(yol&&far(this.towns,150)&&far(this.juncs,200)&&far(this.tunnels,180)&&far(this.stations,175)&&far(this.stops,150)&&far(this.hills,155)&&far(this.surfs,90)&&far(this.ustler,200)&&this.weight(s,'coast')<.35&&this.weight(s,'mountain')<.55)){this.nextEk+=40;continue}
+      if(s<this.home-2200){if(k==='ust')this.ustler.push({s,s0:s-8,s1:s+8,ray:r.chance(.4)});
+        else{const j={s,hw:12,s0:s-12,s1:s+12,aw:4,len:k==='ray'?104:78,[k]:true,yan:k==='koy'?r.pick([1,-1]):0,id:this.lights.length,off:r.int(0,150)};if(k==='ray')this.lights.push(j);this.juncs.push(j)}}
+      this.ekSay++;this.nextEk=s+r.range(1300,2600)}
+    while(this.nextTema<to+1800){const s=this.nextTema,len=r.range(320,620),b=this.biomeAt(s+len/2),B=b.t>.5?b.b:b.a;
+      if([this.towns,this.tunnels,this.hills].some(l=>this.near(l,s,len,70))){this.nextTema+=80;continue}
+      const k=r.pick({farm:['aycicek','bag','zeytin','cinar','turbin'],forest:['cinar','cinar','sanayi'],autumn:['cinar','bag','sanayi'],coast:['zeytin','bag','turbin'],mountain:['bogaz','turbin','bogaz']}[B].filter(q=>q!==this.temalar.at(-1)?.k));
+      if(s<this.home-1200)this.temalar.push({s0:s,s1:s+len,k});this.nextTema=s+len+r.range(500,1700)}}
+  temaAt(s){return this.temalar.find(t=>s>=t.s0&&s<t.s1)?.k}
+  // yolun yaşı: -1 yeni dökülmüş koyu, 1 eski, solmuş ve yamalı
+  yas(s){return this.v3?clamp(noise(s/1500,this.sideSeed*3+7)*2.4,-1,1):0}
   // kavşaklar: s eksendeki yer, hw boyuna yarı uzunluk, aw/len yan yolun yarı eni ve boyu
   // yol bozuklukları: 200 m'lik dilim başına çukurlar ve kasaba girişinde tümsek; yalnız tohuma bağlı
   rough(k){this.rq||=new Map();let o=this.rq.get(k);if(o)return o;const s0=k*200,at=s=>this.pts[Math.round(s/DS)];if(s0<0||!at(s0+200))return{holes:[]};o={holes:[]};
@@ -70,16 +90,18 @@ export class Road{
   theme(s){return(this.seed+this.towns.filter(t=>t.city&&t.s0<s).length)%3}
   addLight(s){const l={id:this.lights.length,s,hw:12,off:this.rj.int(0,41),s0:s-12,s1:s+12,aw:4,len:78};this.lights.push(l);this.juncs.push(l)}
   planTown(t){const r=this.rj,D=v=>Math.round(v/DS)*DS,ok=(s,m)=>s<this.home-1800&&!this.laneBusy(s,m)&&this.weight(s,'coast')<.4&&this.weight(s,'mountain')<.6&&!this.near(this.juncs,s,0,150)&&!this.near(this.stations,s,0,120)&&!this.near(this.stops,s,0,120)&&!this.near(this.hills,s,0,150)&&!this.near(this.tunnels,s,0,220);
-    const first=!this.rings.length;if(first||r.chance(.85))for(let k=0;k<(first?40:16);k++){const s=D(t.s0-70+(k%2?-1:1)*k*16);if(ok(s,60)){const g={s,r:8.3,ring:true,id:this.rings.length,s0:s-36,s1:s+36,aw:4,len:78};this.rings.push(g);this.juncs.push(g);break}}
+    const first=!this.rings.length;if(first||r.chance(.85))for(let k=0;k<(first?40:16);k++){const s=D(t.s0-70+(k%2?-1:1)*k*16);if(ok(s,60)&&!(this.v3&&this.near(this.ustler,s,0,190))){const K=this.v3?[7.4,10,13.4][(this.rings.length+this.seed)%3]:10,g={s,K,yan:this.v3&&this.rings.length%4===1?r.pick([1,-1]):0,r:K-1.7,ring:true,id:this.rings.length,s0:s-36,s1:s+36,aw:4,len:78};this.rings.push(g);this.juncs.push(g);break}}
     for(const u of t.city?[.36,.74]:r.chance(.45)?[.6]:[]){const s=D(t.s0+(t.s1-t.s0)*u);if(ok(s,40))this.addLight(s)}
     const one=s=>{const l=this.lanesAt(s);return l[0]===1&&l[1]===1};if(!t.city&&r.chance(.6)&&one(t.s0)&&one(t.s1)&&!this.lanePlan.some(l=>l.s>t.s0-220&&l.s<t.s1))this.surfs.push({s0:t.s0+50,s1:t.s1-50,k:'cob'})}
   // ışık: ana yol 22 sn yeşil, 3 sarı, 17 kırmızı
   // her ışığın süresi farklı: kırmızı hep 17 sn, yeşil 14-34 sn
   phase(l,t){const p=[42,54,34,48][l.id%4];return(t+l.off)%p-(p-42)}
-  light(l,t){const u=this.phase(l,t);return u<22?'g':u<25?'y':'r'}
+  // tren geçidi: 170 sn'de bir 27 sn kapanır
+  light(l,t){if(l.ray){const u=this.tren(l,t);return u<-3?'g':u<0?'y':'r'}const u=this.phase(l,t);return u<22?'g':u<25?'y':'r'}
+  tren(l,t){return(t+l.off)%170-143}
   // şerit eksenlerinin dışa kayması (m): refüj + dönel kavşak
   medAt(s){let m=0;for(const q of this.medians)if(s>q.s0&&s<q.s1)m=Math.max(m,1.5*smooth(q.s0,q.s0+110,s)*(1-smooth(q.s1-110,q.s1,s)));return m}
-  shift(s){let m=this.medAt(s);for(const g of this.rings){const a=Math.abs(s-g.s);if(a<36)m+=10*(1-smooth(0,36,a))}return m}
+  shift(s){let m=this.medAt(s);for(const g of this.rings){const a=Math.abs(s-g.s);if(a<36)m+=(g.K||10)*(1-smooth(0,36,a))}return m}
   surfAt(s,k){let v=0;for(const q of this.surfs)if(q.k===k&&s>q.s0-9&&s<q.s1+9)v=Math.max(v,smooth(q.s0-8,q.s0,s)*(1-smooth(q.s1,q.s1+8,s)));return v}
   hillAt(s){return this.hills.find(q=>s>=q.s0&&s<q.s1)}
   // kavşak yan yolu çerçevesi: u yol boyunca, v sağa
@@ -89,11 +111,11 @@ export class Road{
       if(this.near(this.stations,s,len,300)||this.near(this.tunnels,s,len,200)||this.inCity(s,130)||this.near(this.juncs,s,len,140)||this.near(this.hills,s,len,170)||this.near(this.surfs,s,len,60)||this.laneBusy(s,200)){this.nextStop+=40;continue}
       const last=this.stops.at(-1)?.type;if(!this.stopBag.length){const b=['market','rest','bakery','cafe','mechanic','pharmacy','view','florist'];for(let i=7;i>0;i--){const j=r.int(0,i);[b[i],b[j]]=[b[j],b[i]]}b.splice(r.int(5,8),0,'market');this.stopBag=b}
       const B=this.stopBag,v=B.indexOf('view');let i=v>=0&&this.scenic(s)?v:B.findIndex(t=>t!==last&&(t!=='view'||B.length===1));if(i<0)i=0;const type=B.splice(i,1)[0];
-      this.stops.push({type,s0:s,s1:s+len,name:r.pick(STOPS[type]),pad:type==='view'?17:19.4});this.nextStop=s+r.range(1350,1900)}}
+      this.stops.push({type,s0:s,s1:s+len,name:this.v3&&EK[type]?this.yeniAd([...STOPS[type],...EK[type]],r):r.pick(STOPS[type]),pad:type==='view'?17:19.4});this.nextStop=s+r.range(1350,1900)}}
   // sağda deniz ya da vadi var mı
   scenic(s){return this.weight(s,'coast')>.7&&this.sideSeed%2<1||this.weight(s,'mountain')>.6&&noise(s/900,this.sideSeed)<-.08}
   // yol kenarında yükselen kaya duvarının boyu (metre): dağda yamaç, kıyıda kara tarafı
-  cliff(p){if(this.near(this.tunnels,p.s,0,60)||this.near(this.juncs,p.s,0,40))return;for(const right of[true,false]){const sea=right===(this.sideSeed%2<1),up=(right?1:-1)*(p.side>=0?1:-1)>0,w=Math.max(up?p.mt*smooth(.04,.2,Math.abs(p.side)):0,sea?0:p.coast*.95)*(1-smooth(.05,.25,p.urban))*(right?1-smooth(0,.3,p.pad):1)*smooth(.6,1,right?p.R:p.L);
+  cliff(p){if(this.v3&&this.temaAt(p.s)==='bogaz'&&!this.near(this.juncs,p.s,0,40)&&p.pad<.05){const t=this.temalar.find(q=>p.s>=q.s0&&p.s<q.s1),w=smooth(t.s0,t.s0+70,p.s)*(1-smooth(t.s1-70,t.s1,p.s));p.cr=w*(7+noise(p.s/45,3)*3.5);p.cl=w*(7+noise(p.s/45,9)*3.5);return}if(this.near(this.tunnels,p.s,0,60)||this.near(this.juncs,p.s,0,40))return;for(const right of[true,false]){const sea=right===(this.sideSeed%2<1),up=(right?1:-1)*(p.side>=0?1:-1)>0,w=Math.max(up?p.mt*smooth(.04,.2,Math.abs(p.side)):0,sea?0:p.coast*.95)*(1-smooth(.05,.25,p.urban))*(right?1-smooth(0,.3,p.pad):1)*smooth(.6,1,right?p.R:p.L);
       p[right?'cr':'cl']=clamp(noise(p.s/150+(right?0:50),4)*1.7+.5)*w*(6.5+7*(noise(p.s/80,8)*.5+.5))}}
   near(list,s,len,m){return list.some(t=>s<t.s1+m&&s+len>t.s0-m)}
   inCity(s,m){return this.towns.some(t=>t.city&&s>t.s0-m&&s<t.s1+m)}
@@ -112,14 +134,15 @@ export class Road{
     else if(multi){R=r.range(190,420)}
     else if(k<.17+mt*.25)R=r.range(126,160);else if(k<.55+mt*.2)R=r.range(130,210);else R=r.range(190,480);
     let ht=r.range(-lim,lim);const min=R<60?.8:R<200?.4:.2;
-    if(hill)ht=-Math.sign(this.h||1)*r.range(.45,.95);
+    const fir=hill&&this.v3&&!multi&&this.hills.findIndex(q=>s>=q.s0-60&&s<q.s1)%2===0;if(fir)R=r.range(52,66); // dağ geçidinde arka arkaya keskin virajlar
+    if(hill)ht=fir?-Math.sign(this.h||1)*r.range(.85,1):-Math.sign(this.h||1)*r.range(.45,.95);
     if(Math.abs(ht-this.h)<min)ht=this.h>0?this.h-min-r()*.3:this.h+min+r()*.3;
     ht=clamp(ht,-1,1);
     const dh=ht-this.h,sgn=Math.sign(dh),ramp=R<60?22:R<200?44:80;let kap=1/R,hold=Math.abs(dh)/kap-ramp;
     if(hold<0){hold=0;kap=Math.abs(dh)/ramp}
     this.curveQ.push({ramp,hold,kap:kap*sgn,p:0,len:2*ramp+hold});
     if(1/kap<215&&Math.abs(dh)>.3&&!calm)this.signs.push({s:s-110,type:'curve',left:sgn>0},{s,type:'chevron',left:sgn>0,len:2*ramp+hold,both:1});
-    this.straightFor=hill?r.range(6,34):r.chance(.4)?r.range(8,30):r.range(40,calm?240:120+(1-mt)*110);
+    this.straightFor=fir?r.range(4,16):hill?r.range(6,34):r.chance(.4)?r.range(8,30):r.range(40,calm?240:120+(1-mt)*110);
   }
   curvStep(s){
     if(!this.curveQ.length){this.straightFor-=DS;if(this.straightFor>0)return 0;this.nextCurve(s)}
@@ -151,8 +174,8 @@ export class Road{
   // viyadükler: kıyıda ya da vadide, altı boşalan yol parçaları
   planBridges(){const P=this.pts,r=this.rb,end=P.length*DS-420;
     while(this.nextBridge<end-300){const s=Math.round(this.nextBridge/DS)*DS,len=32*r.int(3,7),a=P[s/DS],b=P[(s+len)/DS],sea=a.coast>.75&&b.coast>.75,far=l=>!this.near(l,s,len,170);
-      if(!(s+len<this.home-700&&far(this.stations)&&far(this.stops)&&far(this.towns)&&far(this.juncs)&&far(this.surfs)&&far(this.tunnels)&&Math.min(a.y,b.y)>(sea?9.5:19)&&(sea||a.mt>.4||r.chance(.12)))){this.nextBridge+=140;continue}
-      this.bridges.push({s0:s,s1:s+len});for(let i=s/DS-12;i<=(s+len)/DS+12;i++){const p=P[i],o=Math.max(s-p.s,p.s-s-len);if(o<=0){p.bd=true;p.br=smooth(0,14,-o);p.low=sea?-3.4:p.y-15}p.cl*=smooth(4,44,o);p.cr*=smooth(4,44,o)}
+      if(!(s+len<this.home-700&&far(this.stations)&&far(this.stops)&&far(this.towns)&&far(this.juncs)&&far(this.ustler)&&far(this.surfs)&&far(this.tunnels)&&Math.min(a.y,b.y)>(sea?9.5:19)&&(sea||a.mt>.4||r.chance(.12)))){this.nextBridge+=140;continue}
+      this.bridges.push({s0:s,s1:s+len,tip:this.v3?this.bridges.length%3:0});for(let i=s/DS-12;i<=(s+len)/DS+12;i++){const p=P[i],o=Math.max(s-p.s,p.s-s-len);if(o<=0){p.bd=true;p.br=smooth(0,14,-o);p.low=sea?-3.4:p.y-15}p.cl*=smooth(4,44,o);p.cr*=smooth(4,44,o)}
       this.nextBridge=s+len+r.range(1300,2800)}}
   planEvents(){
     const r=this.re,end=this.pts.length*DS-900;
@@ -189,7 +212,7 @@ export class Road{
       const px=a.x+ex*t,pz=a.z+ez*t,q=Math.hypot(x-px,z-pz);if(!best||q<best.q){const h=lerp(a.h,b.h,t);best={q,s:(i+t)*DS,d:(x-px)*-Math.cos(h)+(z-pz)*Math.sin(h)}}}
     return best;
   }
-  limitAt(s){const p=this.pts[clamp(Math.round(s/DS),0,this.pts.length-1)];return p.urban>.3||p.R<.9||p.dirt>.5||p.j?50:p.R>1.6&&Math.abs(p.k)<1/128?110:p.mt>.6?70:90}
+  limitAt(s){const p=this.pts[clamp(Math.round(s/DS),0,this.pts.length-1)];return p.urban>.3||p.R<.9||p.dirt>.5||p.j?50:this.v3&&Math.abs(p.k)>1/90?40:p.R>1.6&&Math.abs(p.k)<1/128?110:p.mt>.6?70:90}
   laneD(dir,i,n){return n<.9?0:dir*(i+.5)*W}
 }
 // yan yolun ağzı: ana yol kenarından o metre içeride yarı en (4 m yarıçaplı köşe)
