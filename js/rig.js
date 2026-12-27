@@ -330,7 +330,7 @@ export class Rig{
     const F=g.care||{},lv=(m,v)=>{m.scale.y=.012+.185*clamp(v??.8)};lv(this.cool,F.coolant);lv(this.wash,F.washer)}
   // --- hasar: çarpma noktasındaki sac içeri göçer (kapaklar dahil) ---
   dent(lx,ly,lz,dx,dz,k){this.pile.shed(.35+k*.5);const c=this.g.car,R=.45+k*.75;for(const m of this.dm){const s=m.g.boundingSphere;if(Math.hypot(s.center.x-lx,(s.center.y-ly)*.8,s.center.z-lz)<s.radius+R)crumple(m.g,m.b[0],lx,ly,lz,dx,dz,k)}(c.dents=c.dents||[]).push([lx,ly,lz,dx,dz,k].map(v=>+v.toFixed(2)));if(c.dents.length>14)c.dents.shift()}
-  restore(l){for(const d of[...l||[]])this.dent(...d)}
+  restore(l){for(const d of Array.isArray(l)?[...l]:[])if(Array.isArray(d)&&d.length>=6&&d.every(Number.isFinite))this.dent(...d)}
   fix(){for(const m of this.dm)['position','color','normal'].forEach((k,i)=>{const a=m.g.attributes[k];a.array.set(m.b[i]);a.needsUpdate=true});if(this.g.car)this.g.car.dents=[]}
   dispose(){for(const m of this.dm)m.g.dispose();for(const g of this.ownG)g.dispose();for(const m of this.ownM)m.dispose();this.mirror?.dispose();for(const r of this.sideMirrors||[])r.dispose();this.plateMat.map?.dispose();this.plateMat.dispose();this.screenTex?.dispose();this.extMat.dispose();this.snowMat.dispose();this.intMat.dispose();this.gm?.dispose();this.root.removeFromParent()}
   save(){return Object.keys(this.parts).filter(k=>this.isOpen(k))}

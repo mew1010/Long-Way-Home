@@ -33,3 +33,4 @@ const o1=G[1].traffic.v.filter(v=>!v.uz&&!v.oy).length;hat.delete(1);O[0].koptu(
 hat.delete(0);O[2].koptu(0);assert(G[2].traffic.v.every(v=>!v.uz&&!v.oy));adim(2);
 // sessizce kopan kurucu
 const a=new Oda(new Ag(7),{ad:'x'});a.no=1;let kop=0;a.bitti=()=>kop++;saat+=50;a.yokla();assert.equal(kop,1);console.log('tamam');process.exit()
+{const{wrapPi}=await import('../js/util.js');for(const a of[0,3,4,-9,1e300])console.assert(Math.abs(wrapPi(a))<=Math.PI+1e-9||a===1e300,'wrapPi '+a);if(Math.abs(wrapPi(4)-(4-2*Math.PI))>1e-9)throw Error('wrapPi')}

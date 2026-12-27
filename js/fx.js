@@ -411,7 +411,7 @@ export class PostFX{
     try{
       const dt=this.useDepth?new T.DepthTexture(w,h,T.UnsignedIntType):null;
       if(dt){dt.minFilter=T.NearestFilter;dt.magFilter=T.NearestFilter}
-      this.sceneRT=new T.WebGLRenderTarget(w,h,{type,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false,depthTexture:dt});
+      this.sceneRT=new T.WebGLRenderTarget(w,h,{type,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false,depthTexture:dt,samples:this.tier==='low'?0:document.documentElement.classList.contains('touch')?2:4});
       this.sceneRT.texture.colorSpace=T.LinearSRGBColorSpace;
       if(this.useDepth){this.volRT=new T.WebGLRenderTarget(Math.max(64,w>>1),Math.max(36,h>>1),opt);this.volRT.texture.colorSpace=T.LinearSRGBColorSpace}
       const hi=this.tier==='high',cnt=hi?5:4;let mw=Math.max(32,w>>(hi?1:2)),mh=Math.max(32,h>>(hi?1:2));

@@ -8,8 +8,8 @@ export class Wallet{
   pay(n){this.tl-=n}
   earn(n,kim){this.tl+=n;this.g.audio?.play?.('coin',.6);this.g.toast?.(`+${tl(n)} · ${kim}`,4)}
   // yetmiyorsa söyler
-  can(n){if(this.tl-this.debt>=n)return true;this.g.toast?.('Paran yetmiyor, cebinde '+tl(this.tl)+' var',2.5);return false}
-  update(dt){this.t+=dt;if(this.tl<250&&this.t>this.next){this.next=this.t+900;const Q=this.g.quests;const eksi=this.tl<0;this.tl=Math.max(this.tl,0)+1500;Q?.say('Babam',eksi?'Kartın eksiye düşmüş, kapattım. Üstüne 1.500 attım, yolda kalma 👍':'Yol parası attım hesabına, 1.500. Yolda kalma 👍',4,{replies:['Sağ ol baba 🙏','Gerek yoktu ya','Eve gelince veririm'],b:['Lafı olmaz','Vardır bir gerek','Verirsin verirsin 😄']})}}
+  can(n){if(this.tl-this.debt>=n)return true;this.g.toast?.('Paran yetmiyor, cebinde '+tl(this.tl)+' var',2.5);this.dar=1;return false}
+  update(dt){this.t+=dt;if((this.tl<250||this.dar)&&this.t>this.next){this.dar=0;this.next=this.t+180;const Q=this.g.quests;const eksi=this.tl<0;this.tl=Math.max(this.tl,0)+1500;Q?.say('Babam',eksi?'Kartın eksiye düşmüş, kapattım. Üstüne 1.500 attım, yolda kalma 👍':'Yol parası attım hesabına, 1.500. Yolda kalma 👍',4,{replies:['Sağ ol baba 🙏','Gerek yoktu ya','Eve gelince veririm'],b:['Lafı olmaz','Vardır bir gerek','Verirsin verirsin 😄']})}}
   save(){return{tl:this.tl,debt:this.debt,next:this.next,t:this.t}}
   load(d){if(d)Object.assign(this,d)}
 }

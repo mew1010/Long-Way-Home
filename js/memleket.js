@@ -5,7 +5,7 @@ const YER={kiyi:'Gullhaven Saltmere Harrowbay',karadeniz:'Fernhollow Mossbridge 
 // önerilmez: eski kayıtlardaki yolculuğun manzarası değişmesin diye durur
 const ESKI={kiyi:'Adana Antalya Aydın Balıkesir Çanakkale Hatay İstanbul İzmir Kocaeli Mersin Muğla Tekirdağ Yalova',karadeniz:'Artvin Bartın Bolu Düzce Giresun Kastamonu Ordu Rize Sakarya Samsun Sinop Trabzon Zonguldak Karabük',
   bozkir:'Adıyaman Afyonkarahisar Aksaray Amasya Ankara Batman Bilecik Burdur Bursa Çankırı Çorum Denizli Diyarbakır Edirne Eskişehir Gaziantep Isparta Karaman Kayseri Kırıkkale Kırklareli Kırşehir Kilis Konya Kütahya Manisa Mardin Nevşehir Niğde Osmaniye Şanlıurfa Uşak Yozgat',dogu:'Ağrı Ardahan Bayburt Bingöl Bitlis Elazığ Erzincan Erzurum Gümüşhane Hakkari Iğdır Kahramanmaraş Kars Malatya Muş Siirt Sivas Şırnak Tokat Tunceli Van'};
-const low=s=>s.toLocaleLowerCase('tr');
+const low=s=>s.toLowerCase().replace(/\u0307/g,'');
 export const YERLER=Object.values(YER).join(' ').split(' ').sort();
 export const biomes=t=>{const k=Object.keys(R).find(k=>(YER[k]+' '+ESKI[k]).split(' ').some(x=>low(x)===low(String(t||''))));return k?R[k]:null};
 // yazılanı düzeltir: fazla boşluk gider, kelimeler büyük harfle başlar; boşsa ''
