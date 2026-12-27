@@ -87,7 +87,7 @@ export class Traffic{
     for(const o of this.v)if(o.dir===dir&&o.lane===lane&&Math.abs(o.s-s)<(force?9:24)+o.L+(force?0:Math.abs(lim-o.v)*2.5))return null;
     for(const e of road.events)if(s>e.s0-90&&s<e.s1+90)return null;
     const v=this.make(kind,s);this.kur(v,s,dir,lane);if(k0(v)){v.reck=true;v.tip='aceleci'}v.mult*=v.spdMul;v.v=lim*v.mult*.85;this.v.push(v);return v}
-  target(road,s){return clamp((road.home-500-s)/3000,.1)*this.density*1.25*lerp(1,1.25,road.at(s,{}).urban)}
+  target(road,s){return clamp((road.home-500-s)/3000,.1)*this.density*lerp(1.65,1.56,road.at(s,{}).urban)}
   fill(car){if(this.oda?.dolu())return;for(let i=0,k=0;i<400&&k<this.target(this.road,car.s);i++){const o=this.r.range(-160,1000);if(Math.abs(o)<55)continue;if(this.spawn(car.s+o,this.r.chance(.5)?1:-1))k++}}
   // Selektörün tek kaynağı. Yalnız oyuncuya yakılır; neden: arka | karsi | gece | uyari. fq: [bekle,yak,ara,yak...] saniye; uzunluk tekken far yanar
   blink(v,n,why,cd,wait=.02){if(v.fq.length||v.fcd>0)return false;const r=this.r;v.why=why;v.fq=[wait];for(let i=0;i<n;i++){if(i)v.fq.push(r.range(.12,.16));v.fq.push(r.range(.16,.22))}v.fcd=cd;return true}
@@ -95,13 +95,13 @@ export class Traffic{
   // karşıdan gelen, geldiği yönde 300-900 m ötedeki tehlikeyi arada bir haber verir
   warn(v,car){const x=s=>v.dir*(car.s-s),e=this.road.events.find(e=>!e.cleared&&(e.type==='animal'||e.dir!==v.dir)&&x(v.dir>0?e.s1:e.s0)>300&&x(v.dir>0?e.s1:e.s0)<900)||this.v.find(o=>o.wreck&&o.v<1&&x(o.s)>300&&x(o.s)<900);
     if(e&&e!==this.warned&&this.blink(v,2,'uyari',9)){this.warned=e;this.warnT=this.r.range(200,420)}}
-  // d çizgisinde önümdeki ilk engel
-  ahead(v,d,car,opp=true){let gap=1e9,vel=0,who=null;const chk=(s,od,w,fr,bk,vv,o)=>{const x=v.dir*(s-v.s);if(x<=-1||x>260)return;if(Math.abs(od-d)>(w+v.W)/2+.22)return;const g=x-v.front-(vv<0||o.dir===-v.dir?fr:bk);if(g<gap){gap=g;vel=vv;who=o}};
+  // d çizgisinde önümdeki ilk engel; yan yana kalan iki araçtan yalnız gerideki bekler
+  ahead(v,d,car,opp=true){let gap=1e9,vel=0,who=null;const chk=(s,od,w,fr,bk,vv,o)=>{const x=v.dir*(s-v.s);if(x<=-1||x>260)return;if(x<=0&&o.dir===v.dir&&!o.free&&(x<0||v.id<o.id))return;if(Math.abs(od-d)>(w+v.W)/2+.22)return;const g=x-v.front-(vv<0||o.dir===-v.dir?fr:bk);if(g<gap){gap=g;vel=vv;who=o}};
     for(const o of this.v){if(o===v)continue;if(o.dir!==v.dir&&!opp&&!o.free)continue;{if(o.free){const a=Math.abs(Math.sin(o.free.h-this.road.at(o.s,this._q||(this._q={})).h)),b=Math.sqrt(1-a*a),l=(o.m.L*b+o.W*a)/2;chk(o.s,o.d,o.m.L*a+o.W*b,l,o.tr?o.L-o.front+1:l,0,o)}else chk(o.s,o.d,o.W,o.front,o.L-o.front,v.dir*o.dir*o.v,o)}}
     chk(car.s,car.d,car.W,2.2,2.2,v.dir*car.fwdRoad,car);return{gap,vel,who}}
   clearLane(v,d,car,back=16,fr=10){const f=(s,od,w,L,vv)=>{if(Math.abs(od-d)>(w+v.W)/2+.1)return true;const x=v.dir*(s-v.s);return x>0?x>v.front+L+fr+Math.max(0,v.v-vv)*1.5:-x>v.L+back+Math.max(0,vv-v.v)*2.2};
     for(const o of this.v)if(o!==v&&!f(o.s,o.d,o.W,o.dir===v.dir?o.L-o.front:o.front,o.free?0:v.dir*o.dir*o.v))return false;return f(car.s,car.d,car.W,2.2,v.dir*car.fwdRoad)}
-  oppFree(v,car,T,min=90){for(const o of this.v)if(o.dir!==v.dir&&!o.free){const x=v.dir*(o.s-v.s);if(x>-10&&x<Math.max(o.em?330:0,min+(v.v+o.v)*T))return false}if((car.fwdRoad*v.dir<2||car.d*v.dir<-.5)&&!(car.v<.6&&car.d*v.dir>.5)){const x=v.dir*(car.s-v.s),wrongWay=car.fwdRoad*v.dir<-2&&car.d*v.dir>.5;if(x>0&&x<Math.max(wrongWay?380:0,min+(v.v+Math.abs(car.fwdRoad))*T))return false}return true}
+  oppFree(v,car,T,min=90){for(const o of this.v)if(o.dir!==v.dir&&!o.free){const x=v.dir*(o.s-v.s);if(x>-10&&x<Math.max(o.em?330:0,min+(v.v+o.v)*T))return false}if((car.fwdRoad*v.dir<2||car.d*v.dir<-.5)&&!(car.v<.6&&car.d*v.dir>.5)){const x=v.dir*(car.s-v.s),wrongWay=car.fwdRoad*v.dir<-2&&car.d*v.dir>.5;if(x>0&&x<Math.max(wrongWay?380:0,min+(v.v+Math.abs(car.fwdRoad))*(v.em?Math.max(T,5):T)))return false}return true}
   // göbekte şeritler dışa kayar (road.shift); trafik mantığı kaymasız d ile çalışır, oyuncu da öyle görülür
   flat(s,d){return d-(d<0?-1:1)*(this.road.shift?.(s)||0)}
   // tek şerit daralmada insan gibi sıra yönetimi: bir yönden 3-5 araç geçer, bölge boşalınca karşıya yol verilir
@@ -127,7 +127,7 @@ export class Traffic{
         const curW=q.dir>0?waitP:waitM,oppW=q.dir>0?waitM:waitP,curIn=q.dir>0?inP:inM,oppIn=q.dir>0?inM:inP,longZ=e.s1-e.s0>45;
         if(oppIn===0)q.t+=dt;
         q.waitOpp=oppW>0?q.waitOpp+dt:0;
-        if(oppW>0&&(q.passed>=q.cap||(!curW&&oppIn===0&&q.t>2.0)||(curIn===0&&q.passed===0&&oppIn===0&&q.t>4.8)||q.t>=(longZ?9.5:12.0)||q.waitOpp>=(longZ?10.5:13.5))){q.phase='clear';q.next=-q.dir;q.clearT=0}
+        if(oppW>0&&(q.passed>=q.cap||(!curW&&oppIn===0&&q.t>2.0)||(curIn===0&&q.passed===0&&oppIn===0&&q.t>4.8)||q.t>=(longZ?7:12.0)||q.waitOpp>=(longZ?8:13.5))){q.phase='clear';q.next=-q.dir;q.clearT=0}
         else if(!oppW){q.passed=0;q.t=Math.min(q.t,3)}
       }else{
         q.clearT+=dt;
@@ -191,12 +191,12 @@ export class Traffic{
     // bos: ana menüde arkada giden arabanın yönü boş kalır, karşıdan gelen de sollayıp şeridimize girmez
     if(this.bos){this.next=9;for(const v of[...this.v])if(v.dir>0||v.free)this.remove(v);else{v.think=1;v.ot=null;v.drift=0}}
     // duran kuyruk araç sınırını doldurmaz: karşı yön akmaya devam eder; uzun kuyruğun görünmeyen ucu silinir
-    let mv=0,tail=false;const T=this.target(road,car.s),n=[T*.42,T*.2,T*.38];for(const v of[...this.v]){if(v.oy)continue;const x=v.s-car.s;if((v.still||0)<4&&!v.free){mv++;n[v.dir<0?2:x>0?0:1]--}else if(x<-25)tail=true;if(v.stuck>20&&!v.uz&&!v.free&&!v.park&&!v.stPlan&&!v.bs&&(x<-90||x>260||this.unseen(v)))this.remove(v)}
+    let mv=0,tail=false;const T=this.target(road,car.s),n=[T*.47,T*.2,T*.33];for(const v of[...this.v]){if(v.oy)continue;const x=v.s-car.s;if((v.still||0)<4&&!v.free){mv++;n[v.dir<0?2:x>0?0:1]--}else if(x<-25)tail=true;if(v.stuck>20&&!v.uz&&!v.free&&!v.park&&!v.stPlan&&!v.bs&&(x<-90||x>260||this.unseen(v)))this.remove(v)}
     // hangi kol eksikse o doldurulur: önümüz, arkamız, karşı yön
     if((this.bos?n[2]>0:mv<T)&&this.v.length<T+16){const F=this.far;if(this.bos)n[0]=n[1]=-9;if(tail)n[1]=-9;const k=n.indexOf(Math.max(...n));if(k===1){const v=this.spawn(car.s-r.range(190,300),1,r.chance(.35)?KINDS.at(r.chance(.5)?-1:-2):null);if(v)v.v=Math.max(v.v,Math.min(v.v*1.2,car.v))}else this.spawn(car.s+r.range(F*(k?.66:.5),F),k?-1:1)}
     this.guests(dt,car);
     this.narrowQ(dt,car);
-    if(!this.jam&&car.s>this.jamAt&&this.density>8){const a=car.s+650;this.jamAt=car.s+r.range(5000,9000);if(a<road.home-1500&&!road.laneBusy(a,300)&&!road.near(road.stations,a,300,150))this.jam={s0:a,s1:a+330,t:0,len:r.range(28,50)}}
+    if(!this.jam&&car.s>this.jamAt&&this.density>8){const a=car.s+650;this.jamAt=car.s+r.range(3500,6500);if(a<road.home-1500&&!road.laneBusy(a,300)&&!road.near(road.stations,a,300,150))this.jam={s0:a,s1:a+330,t:0,len:r.range(28,50)}}
     if(this.jam){const j=this.jam;if(car.s>j.s0-250)j.t+=dt;if(j.t>j.len||car.s>j.s1+200||car.s<j.s0-900)this.jam=null}
     for(const v of this.v)v.oy?0:v.uz?this.oda.uzak(v,dt):v.free?this.slide(v,dt):this.drive(v,dt,car,inp);
     this.updatePlows(car);
@@ -208,7 +208,7 @@ export class Traffic{
       if(this.rivT<0){const a=!this.v.some(o=>o.dir>0&&Math.abs(car.s-60-o.s)<35)&&this.spawn(car.s-r.range(60,90),1,KINDS.at(r.chance(.5)?-1:-2),true),v=a||this.v.filter(o=>o.dir>0&&!o.free&&!o.uz&&!o.oy&&!o.heavy&&!k0(o)&&!o.em&&!o.stPlan&&!o.bs&&o.s<car.s-8&&o.s>car.s-150).sort((x,y)=>y.s-x.s)[0]; // arkada yer yoksa zaten gelen araç sabırsızlanır
         this.rivT=v?r.range(60,120):3;if(v){v.rival=r.range(45,80);v.reck=true;v.ag=Math.max(v.ag,.9);v.v=Math.max(v.v,car.fwdRoad+(a?7:2))}}
       if(this.motT<0){const v=this.spawn(car.s-r.range(70,130),1,KINDS.find(k=>k[0]==='moto'),true);this.motT=v?r.range(30,75):2;if(v)v.v=car.fwdRoad+9}
-      if(this.emT<0){const k=r.pick(EMERGENCY),v=this.spawn(car.s-r.range(150,240),1,k,true);this.emT=v?r.range(130,240):2;if(v){v.em={ambulance:'amb',fire:'fire'}[v.k]||'pol';v.ag=1;v.heavy=false;v.keepRight=false;v.reck=true;v.v=car.fwdRoad+6}}}
+      if(this.emT<0){const k=r.pick(EMERGENCY),on=r.chance(.35),v=this.spawn(on?car.s+r.range(550,750):car.s-r.range(150,240),on?-1:1,k,true);this.emT=v?r.range(75,150):2;if(v){v.em={ambulance:'amb',fire:'fire'}[v.k]||'pol';v.ag=1;v.heavy=false;v.keepRight=false;v.reck=true;if(!on)v.v=car.fwdRoad+6}}}
     // kar küreme aracı yalnızca yoğun karda seyrek çıkar
     const heavySnow=(this.world?.cover||0)>.45&&(this.world?.w?.snow||0)>.35;
     if(heavySnow&&this.plowT<0&&car.s>900&&car.s<road.home-1200&&!this.v.some(o=>o.k==='plow')){
@@ -474,12 +474,12 @@ export class Traffic{
     else if(Math.abs(v.d)>(rt?p.hr+p.pad:p.hl)+1)for(const o of this.world.cols(v.s,f.x,f.z,130))if(Math.abs(o.x-f.x)<14&&Math.abs(o.z-f.z)<14){const k=hit(B,o);if(k)st(k)}
     for(const L of this.world.live.values())if(Math.abs(L.e.s0-v.s)<150)for(const o of L.col){const k=hit(B,o);if(k)st(k)}}
   // yolda kendiliğinden gelişen olaylar: ani fren, karşıdan şerit taşması, kontrol kaybı, arkadan çarpma
-  incident(dt,car){this.next=(this.next??32)-dt;if(this.next>0||car.fwdRoad<6)return;this.next=4;const r=this.r,x=o=>o.s-car.s,A=this.v.filter(o=>!o.free&&!o.uz&&!o.oy&&!o.stPlan&&!o.bs&&o.k!=='plow'&&!this.road.at(o.s,{}).tun&&!this.road.events.some(e=>Math.abs(e.s0-o.s)<160)),S=A.filter(o=>o.dir>0&&x(o)>45&&x(o)<230),O=A.filter(o=>o.dir<0&&x(o)>130&&x(o)<330),done=()=>{this.next=r.range(120,260)};
-    this.cr=(this.cr??r.range(500,1100))-4;const k=this.cr<0?r.pick(['spin','rear']):r.pick(['brake','brake','brake','drift']);
+  incident(dt,car){this.next=(this.next??32)-dt;if(this.next>0||car.fwdRoad<6)return;this.next=4;const r=this.r,x=o=>o.s-car.s,A=this.v.filter(o=>!o.free&&!o.uz&&!o.oy&&!o.stPlan&&!o.bs&&o.k!=='plow'&&!this.road.at(o.s,{}).tun&&!this.road.events.some(e=>Math.abs(e.s0-o.s)<160)),S=A.filter(o=>o.dir>0&&x(o)>45&&x(o)<230),O=A.filter(o=>o.dir<0&&x(o)>130&&x(o)<330),done=()=>{this.next=r.range(70,150)};
+    this.cr=(this.cr??r.range(350,800))-4;const k=this.cr<0?r.pick(['spin','rear']):r.pick(['brake','brake','brake','drift']);
     if(k==='brake'&&S.length){const v=r.pick(S);v.panic=r.range(1.3,2.4);this.sound('skid',v);done()}
     else if(k==='drift'&&O.length){const v=r.pick(O.filter(o=>!o.heavy));if(v){v.drift=r.range(1.6,2.4);done()}}
-    else if(k==='spin'){const v=r.pick([...S.filter(o=>!o.tr),...O.filter(o=>!o.heavy)].filter(o=>o.v>9));if(v){const f=this.hitBy(v),q=r.chance(.5)?1:-1;f.r=q*r.range(1.8,3.2);f.vx+=Math.cos(f.h)*q*3.5;f.vz-=Math.sin(f.h)*q*3.5;v.wreck=true;this.sound('skid',v);this.cr=r.range(700,1500);done()}}
-    else if(k==='rear')for(const v of[...S,...O]){const o=this.ahead(v,v.d,car);if(o.who&&o.who!==car&&!o.who.free&&o.gap<45&&v.v>7){v.blind=5;o.who.panic=2.2;this.sound('skid',o.who);this.cr=r.range(700,1500);done();break}}}
+    else if(k==='spin'){const v=r.pick([...S.filter(o=>!o.tr),...O.filter(o=>!o.heavy)].filter(o=>o.v>9));if(v){const f=this.hitBy(v),q=r.chance(.5)?1:-1;f.r=q*r.range(1.8,3.2);f.vx+=Math.cos(f.h)*q*3.5;f.vz-=Math.sin(f.h)*q*3.5;v.wreck=true;this.sound('skid',v);this.cr=r.range(450,950);done()}}
+    else if(k==='rear')for(const v of[...S,...O]){const o=this.ahead(v,v.d,car);if(o.who&&o.who!==car&&!o.who.free&&o.gap<45&&v.v>7){v.blind=5;o.who.panic=2.2;this.sound('skid',o.who);this.cr=r.range(450,950);done();break}}}
   boxes(v){const P=v.P;if(!P)return[];const o=[{x:P.x,z:P.z,h:P.h,hw:v.m.W/2,hl:v.m.L/2,v}];if(v.tr&&v.TP){const q=v.TP,m=v.tr.back/2-.2;o.push({x:q.x-Math.sin(q.h)*m,z:q.z-Math.cos(q.h)*m,h:q.h,hw:1.22,hl:v.tr.back/2+.3,v})}return o}
   render(car,extra,night,cam,dt=0){ // kafes yerleşimi, LOD, tekerler, aksesuar, ışıklar
     const road=this.road,bx=Math.round(cam.x/64)*64,bz=Math.round(cam.z/64)*64,sub=M=>{M.elements[12]-=bx;M.elements[14]-=bz;return M};for(const m of[...this.whs,...this.racks,this.pl,this.ao,this.beam,this.vol].filter(Boolean))m.position.set(bx,0,bz);this.pl.bx=bx;this.pl.bz=bz;this.pl.count=0;for(const m of this.whs)m.count=0;for(const m of this.racks)m.count=0;let gi=0,bi=0,ai=0,vi=0;const qv=new T.Quaternion().setFromAxisAngle(X,.065);const ao=(M,z,w,l)=>{if(ai>=90)return;m0.compose(V(0,.04,z),q0.identity(),V(w*1.5,1,l*1.22));m1.multiplyMatrices(M,m0);this.ao.setMatrixAt(ai++,sub(m1))};const put=(M,w,sp,st=0,rim=null)=>{const I=this.whs[rim??w.k??0];if(I.count>=I.instanceMatrix.count)return;e0.set(sp/w.r%6.283,st,0);m0.compose(V(w.x,w.r+(w.dy||0),w.z),q0.setFromEuler(e0),V(w.w,w.r,w.r));m1.multiplyMatrices(M,m0);I.setMatrixAt(I.count++,sub(m1))};

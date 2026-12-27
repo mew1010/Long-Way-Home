@@ -173,7 +173,7 @@ export class Road{
       const a=dir>0?s:s+len;
       for(const m of[260,130])this.signs.push({s:a-dir*m,type,dir,dist:m});
       if(n===1&&type!=='animal'&&type!=='police')this.signs.push({s:(dir>0?s+len:s)+dir*150,type,dir:-dir,dist:150});
-      this.nextEvent=s+len+r.range(1500,3000);
+      this.nextEvent=s+len+(this.seed<1e9?r.range(1500,3000):r.range(800,1800)); // 1e9 altı tohum eski kayıttır: yolu değişmez
     }
   }
   // --- sorgular ---
@@ -189,7 +189,7 @@ export class Road{
       const px=a.x+ex*t,pz=a.z+ez*t,q=Math.hypot(x-px,z-pz);if(!best||q<best.q){const h=lerp(a.h,b.h,t);best={q,s:(i+t)*DS,d:(x-px)*-Math.cos(h)+(z-pz)*Math.sin(h)}}}
     return best;
   }
-  limitAt(s){const p=this.pts[clamp(Math.round(s/DS),0,this.pts.length-1)];return p.urban>.3||p.R<.9||p.dirt>.5||p.j?50:p.R>1.6?110:p.mt>.6?70:90}
+  limitAt(s){const p=this.pts[clamp(Math.round(s/DS),0,this.pts.length-1)];return p.urban>.3||p.R<.9||p.dirt>.5||p.j?50:p.R>1.6&&Math.abs(p.k)<1/128?110:p.mt>.6?70:90}
   laneD(dir,i,n){return n<.9?0:dir*(i+.5)*W}
 }
 // yan yolun ağzı: ana yol kenarından o metre içeride yarı en (4 m yarıçaplı köşe)
@@ -217,7 +217,7 @@ export function terrainY(road,x,z,dist,p){ // dist: işaretli uzaklık (sağ +),
   return y;
 }
 // taşıtların bastığı zemin; raw: alçak bordürler sayılmaz
-export function groundY(road,x,z,pr,raw){if(road.net)return road.gy(x,z,pr,raw);const y=baseY(road,x,z,pr,raw)+(road.dent?road.dent(pr.s,pr.d):0);return raw||!road.low?y:road.low(x,z,y,pr.s)}
+export function groundY(road,x,z,pr,raw){if(road.net)return road.gy(x,z,pr,raw);const y=baseY(road,x,z,pr,raw)+(road.dent?road.dent(pr.s,pr.d):0);return raw||!road.low?y:road.low(x,z,y+(road.karY?.(pr.s,pr.d)||0),pr.s)}
 function baseY(road,x,z,pr,raw){
   const p=road.at(pr.s),e=pr.d>0?p.hr+p.pad:p.hl,o=Math.abs(pr.d)-e;
   if(o<=0)return p.y;if(p.tun)return p.y;

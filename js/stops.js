@@ -49,7 +49,7 @@ export class Kit{
     for(let i=0;i<n;i++){const x=x0+(i-(n-1)/2)*2.7,m=this.mesh(pg,signTex('shop',{t:'P',w:1,h:1,bg:'#1f5fa8',fg:'#fff'}),x,.03,z0-.95);m.rotation.set(-Math.PI/2,this.ry,0,'YXZ');m.scale.set(.95,.95,1);const q=this.wl(x,z0-2.5);this.st.bays.push({...q,h:this.ry})}
     const x=x0-w-.5,z=z0-4.6;this.S.cyl(x,0,z,.05,.05,3.1,7,'#59626a');this.post(x,z,.1);this.b(x,2.13,z,1.96,.92,.05,'#e9ecef');this.text('P  REST AREA',x,2.6,z+.04,1.9,.86,'#1f5fa8','#fff');this.text('P  REST AREA',x,2.6,z-.04,1.9,.86,'#1f5fa8','#fff',Math.PI)}
   // bahçe çiti: alçak beton üstünde tel panel, zemini izler. pts: köşe listesi
-  fence(pts){const R=this.W.road,gy=(x,z)=>{const q=this.wl(x,z);return clamp(groundY(R,q.x,q.z,R.project(q.x,q.z,this.st.s0+28,60))-this.y,-2.2,2.6)};
+  fence(pts){const R=this.W.road,gy=(x,z)=>{const q=this.wl(x,z);return clamp(groundY(R,q.x,q.z,R.project(q.x,q.z,this.st.s0+28,60),true)-this.y,-2.2,2.6)};
     for(let i=0;i<pts.length-1;i++){const[a,b]=pts[i],[c,d]=pts[i+1],L=Math.hypot(c-a,d-b),n=Math.max(1,Math.round(L/2.6)),k=L/n,ax=Math.abs(d-b)>Math.abs(c-a);
       for(let j=0;j<=n;j++){const x=a+(c-a)*j/n,z=b+(d-b)*j/n,y=gy(x,z);this.b(x,y-.6,z,.08,2.5,.08,'#6b7278');if(j===n)continue;const X=x+(c-a)/n,Z=z+(d-b)/n,m=(x+X)/2,o=(z+Z)/2,Y=(y+gy(X,Z))/2,B=(h,t,w,cl)=>this.b(m,Y+h,o,ax?w:k,t,ax?k:w,cl);
         B(-1.2,1.55,.16,'#a7a297');for(const h of[.5,.95,1.4,1.8])B(h,.03,.03,'#6f8a78');for(let q=1;q<12;q++){const u=(q/12-.5)*k;this.b(m+(ax?0:u),Y+.35,o+(ax?u:0),.018,1.48,.018,'#6f8a78')}}
