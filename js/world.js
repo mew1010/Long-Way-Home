@@ -26,6 +26,10 @@ export class World{
     this.plants=World.pl||(World.pl=M.plants());World.cone=World.cone||M.cone();
     World.anim=World.anim||{sheep:M.animal('sheep'),cow:M.animal('cow'),deer:M.animal('deer')};
     this.live=new Map();this.plows=[]; // olay id -> canlı durum; plows: kar küreme şeritleri
+    // cep kenarındaki kar yığını araba ve yürüyeni taşır (ilk 6 cm'ye batılır); snowRoad ağıyla aynı köşeler
+    road.karY=(s,d)=>{const i=Math.floor(s/DS),a=road.pts[i],b=road.pts[i+1];if(!(U.uSnow.value>.05)||d<0||!b||!(a.pad>1&&b.pad>1)||a.tun||b.tun||!this.near([...road.stations,...road.stops],a.s,40,40))return 0;
+      const v=d-lerp(a.hr,b.hr,s/DS-i),w=lerp(a.pad,b.pad,s/DS-i);if(v<=0||v>=w)return 0;const m=Math.ceil(Math.max(a.pad,b.pad)/1.2),t=v/w*m,j=Math.floor(t),h=(q,j)=>Math.max(0,this.kar(q.s,q.pad*j/m,q.pad)[1]);
+      return Math.max(0,lerp(lerp(h(a,j),h(a,j+1),t-j),lerp(h(b,j),h(b,j+1),t-j),s/DS-i)*.3*U.uSnow.value-.06)};
     // alçak bordürler: noktadaki en yüksek üst yüz, kenarda 20 cm yumuşak rampa
     road.low=(x,z,y,s)=>{let m=y;const k=s===undefined?NaN:Math.floor(s/DS/CH),one=c=>{for(const b of c.low||[]){const X=x-b.x,Z=z-b.z;if(Math.abs(X)+Math.abs(Z)>24)continue;let e,t=b.t;
           if(b.r)e=Math.hypot(X,Z)-b.r;else{const S=Math.sin(b.h),C=Math.cos(b.h),w=X*C-Z*S,l=X*S+Z*C;e=Math.max(Math.abs(w)-b.hw,Math.abs(l)-b.hl);t+=(b.g||0)*l}
@@ -129,9 +133,10 @@ export class World{
   }
   // yolun üstündeki kar örtüsü ve kürenmiş kenar birikintileri (yalnız kar varken görünür)
   // cep ve otoparkların karı: v yol kenarından uzaklık. [aşınma payı, yükseklik]; -1 çıplak (saçak altı, kürenmiş park yeri)
-  kar(s,v,pad){const N=noise(s/7,v/3)*.5+.5,G=(a,b)=>noise(a,b)*.5+.5,R=this.road,bay=(t,u,z)=>{const B=BAY[t];return B&&Math.abs(-u-B[1])<B[0]*1.35+.5&&z<B[2]+.4&&z>B[2]-5.4},yig=(k,l)=>smooth(pad-l,pad-.3,v)*k*(.6+1.6*G(s/5,9));
-    for(const st of R.stations){const u=s-st.s0-64;if(Math.abs(u)>70)continue;if(Math.abs(u)<13.5&&v>5.4&&v<15.6||bay('station',u,10.5-v))return[2,-1];const on=Math.abs(u)<15;return[v<5.5||on?1.5:.2,on?0:.12+N*.5+yig(2.6,3.4)+2.6*smooth(17,23,Math.abs(u))*smooth(41,36,Math.abs(u))*smooth(1.2,2.6,v)*smooth(5.4,3.8,v)*(.5+G(s/4,3))*(u>0?1:0)]}
-    for(const st of R.stops){const u=s-(st.s0+st.s1)/2;if(Math.abs(u)>(st.s1-st.s0)/2+32)continue;if(st.type==='parking')return v>8&&v<14.5||v>24.5&&v<31||v<3?[1.6,0]:[.35,.15*N];if(bay(st.type,u,-v))return[2,-1];return[v<3.6?1.6:.3,v<3.6?0:.08+N*.3+(Math.abs(u)>10?yig(2.2,2):0)]}
+  kar(s,v,pad){const N=noise(s/7,v/3)*.5+.5,G=(a,b)=>noise(a,b)*.5+.5,R=this.road,bay=(t,u,z)=>{const B=BAY[t];return B&&Math.abs(-u-B[1])<B[0]*1.35+.5&&z<B[2]+.4&&z>B[2]-5.4},yig=(k,l)=>smooth(pad-l,pad-.3,v)*k*(.6+1.6*G(s/5,9)),B=z=>z/(1+z*.35); // en yüksek yığın ~60 cm
+    for(const st of R.stations){const u=s-st.s0-64;if(Math.abs(u)>70)continue;if(Math.abs(u)<13.5&&v>5.4&&v<15.6||bay('station',u,10.5-v))return[2,-1];const on=Math.abs(u)<15;const hava=smooth(3.5,6.5,Math.abs(u-24)+Math.max(0,12-v)); // hava-su ünitesinin önü küreli
+      return[v<5.5||on?1.5:.2,on?0:hava*B(.12+N*.5+yig(2.6,3.4)+2.6*smooth(17,23,Math.abs(u))*smooth(41,36,Math.abs(u))*smooth(1.2,2.6,v)*smooth(5.4,3.8,v)*(.5+G(s/4,3))*(u>0?1:0))]}
+    for(const st of R.stops){const u=s-(st.s0+st.s1)/2;if(Math.abs(u)>(st.s1-st.s0)/2+32)continue;if(st.type==='parking')return v>8&&v<14.5||v>24.5&&v<31||v<3?[1.6,0]:[.35,.15*N];if(bay(st.type,u,-v))return[2,-1];return[v<3.6?1.6:.3,v<3.6?0:B(.08+N*.3+(Math.abs(u)>10?yig(2.2,2):0))]}
     return[.5,.1*N]}
   // kar küreme aracının geçtiği şeritte karı azalt ve tutuşu hafif artır
   plowed(s,d){for(const q of this.plows)if(s>=q.s0&&s<=q.s1&&Math.abs(d-q.d)<q.hw)return 1;return 0}
