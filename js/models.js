@@ -865,6 +865,8 @@ export function roofAccGeo(k=0){const g=new Geo();
   else if(k===2){g.box(0,.055,0,.88,.06,.86,DK);g.box(-.14,.11,-.04,.44,.22,.56,'#8a5a34',0,.95,.95);g.box(.24,.11,.06,.28,.16,.44,'#3c606d',0,.92,.92)}
   return g.smooth(.7).build()}
 // k: 0 beş kollu alaşım, 1 delikli çelik, 2 çok kollu kapak, 3 ağır vasıta, 4 klasik krom çemberli derin jant (oyuncu)
+// 90 m ötesi: sade teker (lastik + jant tekeri)
+export function wheelFar(){const g=new Geo();g.tube(0,0,0,1,.9,8,'#191b1e');for(const s of[1,-1])for(let i=0;i<8;i++){const q=t=>V(s*.47,Math.sin(t/8*6.2832)*.6,Math.cos(t/8*6.2832)*.6);g.tri(q(i),q(i+1),V(s*.47,0,0),'#8d9399',0,V(0,0,0))}return g.build()}
 export function wheelGeo(k=0){const g=new Geo(),n=k===4?28:24,P=[[.65,.44],[.69,.505],[.76,.535],[.87,.535],[.95,.49],[.992,.4],[1,.27]],K='#191b1e',SW='#23262b',Q=[...P,...P.slice().reverse().map(([r,x])=>[r,-x])],p=([r,x],a)=>V(x,Math.sin(a)*r,Math.cos(a)*r),RC=k===1?'#8d9399':k===3?'#c4c8cc':RIM,O=V(0,0,0);
   const band=(s,A,B,col,o=O,ex=0)=>{for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832;g.quad(p([A[0],s*A[1]],a),p([A[0],s*A[1]],b),p([B[0],s*B[1]],b),p([B[0],s*B[1]],a),col,ex,o)}},spot=(s,r,a,R,x,col,m=7,ex=0)=>{const y=Math.sin(a)*r,z=Math.cos(a)*r;for(let i=0;i<m;i++){const q=t=>V(s*x,y+Math.sin(t/m*6.2832)*R,z+Math.cos(t/m*6.2832)*R);g.tri(q(i),q(i+1),V(s*x,y,z),col,ex,V(0,y,z))}};
   for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,m=(a+b)/2,c=V(0,Math.sin(m)*.78,Math.cos(m)*.78);for(let j=0;j<Q.length-1;j++){const side=j===1||j===2||j===Q.length-3||j===Q.length-4;g.quad(p(Q[j],a),p(Q[j+1],a),p(Q[j+1],b),p(Q[j],b),side?SW:K,0,c)}}

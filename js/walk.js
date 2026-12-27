@@ -88,7 +88,7 @@ export class Walk{
   block(x,z,r=R){ // engellerden dışarı itilmiş konum
     const g=this.g,c=g.car,p={x,z,r},out=(o,v)=>{if(Math.abs(o.x-p.x)>30||Math.abs(o.z-p.z)>30)return;if(o.r!==undefined){const dx=p.x-o.x,dz=p.z-o.z,D=Math.hypot(dx,dz)||1e-3,e=o.r+r-D;if(e>0){p.x+=dx/D*e;p.z+=dz/D*e}return}
       const k=hit(o,p);if(!k)return;p.x-=k.nx*k.dep;p.z-=k.nz*k.dep;if(v&&(v.free?Math.hypot(v.free.vx,v.free.vz):v.v)>1)this.bump(k,v)};
-    for(let i=0;i<2;i++){out({x:c.x,z:c.z,h:c.h,hw:c.W/2,hl:c.L/2});for(const o of g.world.cols(this.s,p.x,p.z,150))out(o);for(const l of g.world.live.values())if(Math.abs(l.e.s0-this.s)<150)for(const o of l.col)out(o);for(const v of g.traffic.v)if(g.road.net||Math.abs(v.s-this.s)<34)for(const o of g.traffic.boxes(v))out(o,v)}return p}
+    for(let i=0;i<2;i++){for(const q of g.people?.l||[])if(q.G.visible&&!q.elle&&Math.abs(q.G.position.y-this.y)<1.5)out({x:q.G.position.x,z:q.G.position.z,r:.2});out({x:c.x,z:c.z,h:c.h,hw:c.W/2,hl:c.L/2});for(const o of g.world.cols(this.s,p.x,p.z,150))out(o);for(const l of g.world.live.values())if(Math.abs(l.e.s0-this.s)<150)for(const o of l.col)out(o);for(const v of g.traffic.v)if(g.road.net||Math.abs(v.s-this.s)<34)for(const o of g.traffic.boxes(v))out(o,v)}return p}
   bump(k,v){this.vx-=k.nx*3;this.vz-=k.nz*3;if(this.shake<.3){this.shake=1;this.g.audio?.play('crash_light_1',.3,0,0,900);v.v=Math.min(v.v,1)}}
   walk(dt){const g=this.g;if(this.masa){this.y=this.masa.y;g.traffic.ped=null;return}const K=g.keys,rd=g.road,go=this.frozen?0:1,f=go*((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+(touch.ay||0)),r=go*((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+(touch.ax||0)),n=Math.max(1,Math.hypot(f,r)),run=K.ShiftLeft||K.ShiftRight||touch.on&&touch.ay>.97,sp=(run?4.3:2)*(this._h?.8:1)*(f<0?.75:1)/n,sn=Math.sin(this.yaw),cs=Math.cos(this.yaw);
     let wx=(sn*f-cs*r)*sp,wz=(cs*f+sn*r)*sp;const cx=this.x-g.car.x,cz=this.z-g.car.z,D=Math.hypot(cx,cz)||1,o=(wx*cx+wz*cz)/D;
@@ -96,9 +96,10 @@ export class Walk{
     this.vx=damp(this.vx,wx,9,dt);this.vz=damp(this.vz,wz,9,dt);const x0=this.x,z0=this.z,d0=this.d,p=this.block(x0+this.vx*dt,z0+this.vz*dt);
     // bariyer, korkuluk, tünel duvarı; dik yamaç ve deniz
     const at=rd.at(this.s,this.a||(this.a={})),rt=this.d>0,wl=wallAt(rd,at.p,rt)-R;let q=rd.project(p.x,p.z,this.s);
-    if(Math.abs(q.d)>wl&&Math.abs(q.d)<wl+1.2){const w=rd.pose(q.s,Math.sign(q.d)*wl,{});p.x=w.x;p.z=w.z;q={s:q.s,d:Math.sign(q.d)*wl}}
+    if(Math.abs(q.d)>wl&&Math.abs(q.d)<wl+1.2&&this.y>at.y-1.5){ // köprünün altındaki tabliyeye ışınlanmaz
+      const w=rd.pose(q.s,Math.sign(q.d)*wl,{});p.x=w.x;p.z=w.z;q={s:q.s,d:Math.sign(q.d)*wl}}
     let gy=groundY(rd,p.x,p.z,q,true);const L=Math.hypot(p.x-x0,p.z-z0),old=groundY(rd,x0,z0,{s:this.s,d:d0},true);
-    if((Math.abs(gy-old)>L*1.15+.004||gy<.35)&&Math.abs(q.d)>Math.abs(d0)){p.x=x0;p.z=z0;q={s:this.s,d:d0};gy=old;this.vx=this.vz=0}
+    if(Math.abs(gy-old)>1.2||(Math.abs(gy-old)>L*1.15+.004||gy<.35)&&Math.abs(q.d)>Math.abs(d0)){p.x=x0;p.z=z0;q={s:this.s,d:d0};gy=old;this.vx=this.vz=0}
     this.x=p.x;this.z=p.z;const vd=(q.d-d0)/Math.max(dt,.001);this.s=q.s;this.d=q.d;gy=groundY(rd,p.x,p.z,q); // bordürün üstü dahil
     if(this.hop&&!this.air&&go){this.air=true;this.vy=3.2}this.hop=false; // ~50 cm zıplar
     if(this.air){this.vy-=9.8*dt;this.y+=this.vy*dt;if(this.y<=gy){this.y=gy;this.air=false;this.dip=clamp(-this.vy*.02,0,.09);g.audio?.play('land',.4)}}

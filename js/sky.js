@@ -24,7 +24,7 @@ export class Sky{
         // yıldızlar: yalnız açık gecede görünür, bulutlu/yağmurlu/sisli havada saklanır
         if(night>.05&&clearK>.02){vec2 g=v.xz/(v.y+.35)*82.;vec2 id=floor(g),f=fract(g)-.5;float r1=h(id),r2=h(id+19.3);
           float st=step(.982,r1)*smoothstep(.26,.04,length(f-(vec2(r2,h(id+7.1))-.5)*.45))*(.45+.95*fract(r1*73.));
-          vec3 sc0=mix(vec3(.82,.9,1.),vec3(1.,.94,.82),r2);c+=sc0*st*night*clearK*smoothstep(.04,.32,y)*.95;}
+          vec3 sc0=mix(vec3(.82,.9,1.),vec3(1.,.94,.82),r2);c+=sc0*st*smoothstep(.6,1.,night)*clearK*smoothstep(.04,.32,y)*.95;}
         // ay: buluttan ÖNCE çizilir ve kapalı/yağmurlu/sisli gecede tamamen gizlenir
         if(night>.05&&clearK>.01){float q=max(dot(v,mo),0.);vec3 u=normalize(cross(vec3(0.,1.,0.),mo)),w=cross(mo,u);vec2 k=vec2(dot(v,u),dot(v,w))*90.;
           c+=vec3(.48,.58,.86)*(pow(q,1100.)*.32+pow(q,75.)*.08)*night*clearK;
@@ -126,12 +126,12 @@ export class Sky{
     this.dir.set(.38,e,-hz*.92).normalize();const L=this.dir.clone();{const m=this.mh??0;this.ma=this.ma===undefined?m:this.ma+Math.atan2(Math.sin(m-this.ma),Math.cos(m-this.ma))*(1-Math.exp(-.12*dt));this.moon.set(Math.sin(this.ma-.2),.3,Math.cos(this.ma-.2)).normalize()}if(e<.02)L.copy(this.moon).setY(.6).normalize();L.y=Math.max(L.y,.16);L.normalize();
     // PMREM IBL + gerçekçi gece okunurluğu: kapalı/yağmurlu gecede ay yön ışığı sıfırlanır (bagajda parlak leke yapmaz), hemi araba silüetini korur
     const ovc=clamp(Math.max(grey,w.rain*1.2,w.fog*.9),0,1),hMul=FX.lite?1.35:lerp(.94,1.32,n);
-    this.sun.color.copy(A[3]).lerp(B[3],u);this.sun.intensity=lerp(A[4],B[4],u)*(1-ovc*lerp(.72,1,n))*(tun?.05:1);this.hemi.intensity=hMul*lerp(A[5],B[5],u)*(1+grey*.24)*(tun?.55:1);this.hemi.color.copy(this.top).lerp(new T.Color('#e2ebff'),lerp(.42,.40,n));this.hemi.groundColor.set('#8d8a6a').lerp(new T.Color('#2c354a'),n);
+    this.sun.color.copy(A[3]).lerp(B[3],u);this.sun.intensity=lerp(A[4],B[4],u)*(1-ovc*lerp(.72,1,n))*(tun?.05:1);this.hemi.intensity=hMul*lerp(A[5],B[5],u)*(1+grey*.24)*(tun?.9:1);this.hemi.color.copy(this.top).lerp(new T.Color('#f1efe9').lerp(new T.Color('#e2ebff'),n),lerp(.6,.40,n));this.hemi.groundColor.set('#8d8a6a').lerp(new T.Color('#2c354a'),n);
     const c=car,ah=this.q.lite?20:28;this.sun.target.position.set(c.x+Math.sin(c.h)*ah,c.y,c.z+Math.cos(c.h)*ah);const tx=2*(this.sr||60)/(this.q.shadow||1);this.sun.target.position.x=Math.round(this.sun.target.position.x/tx)*tx;this.sun.target.position.z=Math.round(this.sun.target.position.z/tx)*tx;this.sun.position.copy(this.sun.target.position).addScaledVector(L,200);
     const fd=lerp(lerp(.00105,.00125,n),.0105,w.fog*w.fog)+w.rain*.0007+w.snow*.0018;this.scene.fog.density=fd;this.scene.fog.color.copy(this.hor);
     const D=this.dome.material.uniforms;D.sc.value.copy(this.sun.color);D.cl.value=w.cloud;D.fogA.value=clamp(w.fog*1.3+w.rain*.25+w.snow*.35);this.dome.position.copy(cam);
     this.sea.position.set(cam.x,0,cam.z);const s=this.sea.material.uniforms;s.off.value.set(cam.x%3000,cam.z%3000);s.fd.value=fd;s.sc.value.copy(this.sun.color);
-    U.uTime.value=(U.uTime.value+dt)%3600;U.uWet.value=Math.max(this.wet,this.cover*.42);U.uSnow.value=this.cover;U.uRain.value=w.rain;U.uFog.value=w.fog;U.uEnv.value=tun?.12:1;World.pool.opacity=n*lerp(.64,.50,this.cover);World.beam.opacity=n*lerp(.30,.24,this.cover);
+    U.uTime.value=(U.uTime.value+dt)%3600;U.uWet.value=Math.max(this.wet,this.cover*.42);U.uSnow.value=this.cover;U.uRain.value=w.rain;U.uFog.value=w.fog;U.uEnv.value=tun?.3:1;World.pool.opacity=n*lerp(.64,.50,this.cover);World.beam.opacity=n*lerp(.30,.24,this.cover);
     // kar şiddeti zamanla hafif/yoğun arasında dalgalanır (tipi esintileri)
     const tm=U.uTime.value,gust=.82+.34*(.5+.5*Math.sin(tm*.09+.4)*Math.cos(tm*.037-.7));
     const vx=vel?vel[0]:c.vx||0,vz=vel?vel[1]:c.vz||0,lit=(c.lights?1:0)+(this.flashK||0)*.7;

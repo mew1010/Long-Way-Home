@@ -220,8 +220,8 @@ export function terrainY(road,x,z,dist,p){ // dist: işaretli uzaklık (sağ +),
 export function groundY(road,x,z,pr,raw){if(road.net)return road.gy(x,z,pr,raw);const y=baseY(road,x,z,pr,raw)+(road.dent?road.dent(pr.s,pr.d):0);return raw||!road.low?y:road.low(x,z,y+(road.karY?.(pr.s,pr.d)||0),pr.s)}
 function baseY(road,x,z,pr,raw){
   const p=road.at(pr.s),e=pr.d>0?p.hr+p.pad:p.hl,o=Math.abs(pr.d)-e;
-  if(o<=0)return p.y;if(p.tun)return p.y;
+  if(o<=0||p.tun&&o<1)return p.y;const tep=road.tepe&&road.tunnels.some(t=>pr.s>t.s0-160&&pr.s<t.s1+160);if(p.tun)return tep?road.tepe(x,z,{...p.p,y:p.y},pr.d):p.y;
   const j=p.p.j;if(j){const a=road.arm(j,x,z),v=Math.abs(a.v);if(v<j.len+8&&Math.abs(a.u)<mouthW(o)+.5)return j.y}
   const pv=p.urban>.5&&!p.p.bd&&(pr.d<0||p.pad<.1);if(pv&&o<3)return p.y+(raw?0:.14*smooth(0,.25,o)); // kaldırım
-  const q={...p.p,y:p.y,hr:p.hr,hl:p.hl,pad:p.pad};let t=terrainY(road,x,z,pr.d,q);if(road.deck)t=road.deck(x,z,t);const f=pv?o-3:o;return f<2.4?lerp(p.y+(pv&&!raw?.14:0),t,smooth(0,2.4,f)):t;
+  const q={...p.p,y:p.y,hr:p.hr,hl:p.hl,pad:p.pad};let t=tep?road.tepe(x,z,q,pr.d):terrainY(road,x,z,pr.d,q);if(road.deck)t=road.deck(x,z,t);const f=pv?o-3:o;return f<2.4?lerp(p.y+(pv&&!raw?.14:0),t,smooth(0,2.4,f)):t;
 }

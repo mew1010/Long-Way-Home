@@ -229,15 +229,17 @@ const DET={
    #endif
    }`,
  road:`{vec4 b=texture2D(uN,vW.xz/16.),c=texture2D(uN,vW.zx/8.);float far=1./(1.+dist*.02),gv=step(.012,vColor.r-vColor.b)*step(vColor.r,.36),cy=step(.36,vColor.r);
-   vec4 a=two(ta(vW.xz/2.,4.),ta(vW.zx/8.+.4,4.),.35);if(gv>.5)a=two(ta(vW.xz/2.,6.),ta(vW.xz/4.,5.),b.g);if(cy>.5){a=ta(vW.xz/4.,7.);vec2 j=abs(fract(vW.xz/1.)-.5);a.rgb*=1.-.35*smoothstep(.475,.49,max(j.x,j.y))*far;}
+   vec4 a=two(ta(vW.xz/2.,4.),ta(vW.zx/8.+.4,4.),.35);a=mix(a,ta(mat2(.8,.6,-.6,.8)*vW.xz/2.6+.3,4.),smoothstep(.42,.58,b.g)); // döşeme tekrarı kırılır
+   if(gv>.5)a=two(ta(vW.xz/2.,6.),ta(vW.xz/4.,5.),b.g);if(cy>.5){a=ta(vW.xz/4.,7.);vec2 j=abs(fract(vW.xz/1.)-.5);a.rgb*=1.-.35*smoothstep(.475,.49,max(j.x,j.y))*far;}
    float co=step(.018,vColor.b-vColor.r)*(1.-cy);if(co>.5){vec2 q=vW.xz/vec2(.25,.16);q.x+=.5*mod(floor(q.y),2.);vec2 f=abs(fract(q)-.5),c0=floor(q);float jn=smoothstep(.36,.48,max(f.x,f.y)),fd=smoothstep(55.,8.,dist);a.a=mix(.5,1.-jn,fd);a.rgb=mix(vec3(.92),vec3(.8+.4*fract(sin(dot(c0,vec2(12.99,78.23)))*4375.5))*(1.-.6*jn),fd)*mix(vec3(1.),a.rgb,.4);diffuseColor.rgb*=vec3(1.08,1.,.82);} // arnavut kaldırımı
    diffuseColor.rgb*=mix(vec3(1.),a.rgb,.3+.7*far)*(.8+.4*b.g);diffuseColor.rgb*=1.-(1.-gv)*(1.-cy)*(1.-co)*.5*c.a*smoothstep(.52,.72,b.b)*far;
    float as=(1.-gv)*(1.-cy)*(1.-co);
    // asfalt: mıcır taneleri, ziftle kapatılmış çatlaklar, ton değişimleri
    {float gr=texture2D(uN,vW.xz*2.).g,k=texture2D(uN,vW.zx/32.).b;diffuseColor.rgb*=1.+as*((gr-.5)*.85*smoothstep(26.,4.,dist)+(k-.5)*.45);diffuseColor.rgb*=1.-as*.55*far*smoothstep(.016,.004,abs(c.b-.5))*smoothstep(.5,.6,b.g);}
+   diffuseColor.rgb*=mix(vec3(1.),vec3(1.75,1.62,1.46),as*(1.-uWet*.6)); // aşınmış sıcak gri; ıslakta koyu kalır
    ${NRM('a.a','(gv>.5||co>.5?.03:.012)*far*(1.-uWet*.65)')}
    #ifndef LITE
-   vec4 pA=pbr(vW.xz*.55,as>.5?0.:1.),pM=pbr(vW.xz*.065,5.);
+   vec4 pA=pbr(mat2(.88,.47,-.47,.88)*vW.xz*.55,as>.5?0.:1.),pM=pbr(vW.xz*.065,5.);
    float nf=smoothstep(75.,6.,dist);
    // su birikintisi maskesi: büyük göllenmeler + teker izi aşınması + yüksekliğe göre kenar
    puddle=smoothstep(.42-uWet*.24,.76-uWet*.18,pM.r*.7+b.g*.3)*uWet*(1.-gv*.75);
@@ -245,7 +247,7 @@ const DET={
    vec2 microN=clamp((pA.xy-.5)*2.*mix(.22,.035,puddle)*nf+rRip*.085,vec2(-.32),vec2(.32));
    wN=pertN(wN,microN,1.);wN.y=max(wN.y,.35);wN=normalize(wN);normal=normalize((viewMatrix*vec4(wN,0.)).xyz);
    // kuru asfaltta teker izleri hafif parlak, ıslakta doğrudan far parlaması patlamazken düzlemsel yansıma ayna gibi kalır
-   float dryR=mix(pA.b,.92,gv*.6+cy*.3)*(1.-smoothstep(.04,.028,vColor.r)*.18*as);
+   float dryR=mix(max(pA.b,.7),.92,gv*.6+cy*.3)*(1.-smoothstep(.04,.028,vColor.r)*.18*as);
    pbrR=mix(dryR,mix(.34,.14,puddle),uWet);
    pbrAO*=mix(1.,pA.a,.65*nf*(1.-puddle*.6));
    wetM=clamp(.22+.78*puddle+uWet*.28,0.,1.);

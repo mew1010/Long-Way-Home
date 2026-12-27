@@ -25,7 +25,7 @@ export class World{
     this.mStatic=World.mats||(World.mats={terrain:mat({ex:false,det:'ground'}),stat:mat({det:'stat'}),road:mat({ex:false,snow:.12,wet:.45,det:'road'}),hole:mat({ex:false,snow:0,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),line:mat({ex:false,snow:.25,det:'line',polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),plant:mat({ex:false,snow:.8,sway:.012,leaf:true,map:World.leaf=leaf.value,alphaTest:.42,alphaToCoverage:true,side:T.DoubleSide}),plantD:new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:World.leaf,alphaTest:.4,side:T.DoubleSide}),litter:mat({side:T.DoubleSide,ex:false,snow:.8,leaf:true,map:litter.value,alphaTest:.4,alphaToCoverage:true,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),rock:mat({ex:false,det:'rock'}),snow:mat({ex:false,snow:0,det:'snow',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),wire:new T.LineBasicMaterial({color:'#4a4f57'}),cone:mat({}),pit:mat({ex:false,snow:0,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})});
     this.plants=World.pl||(World.pl=M.plants());World.cone=World.cone||M.cone();
     World.anim=World.anim||{sheep:M.animal('sheep'),cow:M.animal('cow'),deer:M.animal('deer')};
-    this.live=new Map();this.plows=[]; // olay id -> canlı durum; plows: kar küreme şeritleri
+    road.tepe=(x,z,p,d)=>this.tv(x,z,p,d).y;this.live=new Map();this.plows=[]; // olay id -> canlı durum; plows: kar küreme şeritleri
     // cep kenarındaki kar yığını araba ve yürüyeni taşır (ilk 6 cm'ye batılır); snowRoad ağıyla aynı köşeler
     road.karY=(s,d)=>{const i=Math.floor(s/DS),a=road.pts[i],b=road.pts[i+1];if(!(U.uSnow.value>.05)||d<0||!b||!(a.pad>1&&b.pad>1)||a.tun||b.tun||!this.near([...road.stations,...road.stops],a.s,40,40))return 0;
       const v=d-lerp(a.hr,b.hr,s/DS-i),w=lerp(a.pad,b.pad,s/DS-i);if(v<=0||v>=w)return 0;const m=Math.ceil(Math.max(a.pad,b.pad)/1.2),t=v/w*m,j=Math.floor(t),h=(q,j)=>Math.max(0,this.kar(q.s,q.pad*j/m,q.pad)[1]);
@@ -91,7 +91,7 @@ export class World{
       const tone=a.dirt>.01||a.cob>.01||b.dirt>.01||b.cob>.01?.092:(a.urban>.8?.042:.034)+noise(s/300,7)*.008,asp='#5b5b5d';
       {const l=Math.min(a.hl-a.sh,b.hl-b.sh),rr=hp?Math.min(a.hr,b.hr):Math.min(a.hr-a.sh+a.pad,b.hr-b.sh+b.pad),mt=a.dirt>.5?[1.75,1.36,.95]:a.cob>.5?[1.35,1.35,1.62]:[1,1,1.03],cs=[[-1e3,.96]],one=a.R<.9;for(let q=one?0:-Math.floor(a.L+.05);q<(one?1:Math.floor(a.R+.05));q++)for(const[u,c]of[[.06,1.06],[.95,.8],[1.75,1.02],[2.55,.8],[3.44,1.06]]){const d=(one?-W/2:q*W)+u;if(d>-l+.1&&d<rr-.1)cs.push([d,c])}cs.push([1e3,.96]);
         for(let j=0;j<cs.length-1;j++){const[d0,c0]=cs[j],[d1,c1]=cs[j+1],e=(d,p)=>d<-900?-p.hl:d>900?p.hr+(hp?0:p.pad):d+(d>0?p.sh:-p.sh),A=pt(a,e(d0,a)),B=pt(a,e(d1,a)),C=pt(b,e(d1,b)),D=pt(b,e(d0,b));for(const[v,c]of[[A,c0],[B,c1],[C,c1],[A,c0],[C,c1],[D,c0]]){R.p.push(v.x,v.y,v.z);R.n.push(0,1,0);const t=tone*(a.cob>.5?1-(1-c)*.3:c);R.c.push(t*mt[0],t*mt[1],t*mt[2]);R.e.push(0)}}}
-      const sk=(d,e,n,city=a.urban>.5)=>{const f=n*(city?3:.5),y=city?.14:-.04;R.quad(pt(a,d,city?.14:0),pt(a,d+f,y),pt(b,e+f,y),pt(b,e,city?.14:0),city?'#b9b2a6':'#7d735f',0,up);if(city)R.quad(pt(a,d),pt(a,d,.14),pt(b,e,.14),pt(b,e),'#d9d3c7',0,pt(a,d+n*9));R.quad(pt(a,d+f,y),pt(a,d+f+n*2.7,-.8),pt(b,e+f+n*2.7,-.8),pt(b,e+f,y),sd,0,up)};
+      const sk=(d,e,n,city=a.urban>.5)=>{const f=n*(city?3:.5),y=city?.14:-.04;R.quad(pt(a,d,city?.14:0),pt(a,d+f,y),pt(b,e+f,y),pt(b,e,city?.14:0),city?'#96908a':'#7d735f',0,up);if(city)R.quad(pt(a,d),pt(a,d,.14),pt(b,e,.14),pt(b,e),'#bab4a9',0,pt(a,d+n*9));R.quad(pt(a,d+f,y),pt(a,d+f+n*2.7,-.8),pt(b,e+f+n*2.7,-.8),pt(b,e+f,y),sd,0,up)};
       if(a.bd)this.bridgeSeg(S,a,b,pt,road);else if(!m8){sk(-a.hl,-b.hl,-1);sk(a.hr+a.pad,b.hr+b.pad,1,city&&!hp)}
       if(isl)this.island(c,S,GR,a,b,wa,wb,pt,o,r,road);
       if(!m8)for(const n of[1,-1])this.edge(LT,RK,a,b,n,o,road);
@@ -127,7 +127,7 @@ export class World{
     {const M0=this.mStatic;c.near=[];if(c.base.length)add(M.merge(c.base),M0.stat);const dt=[...c.det,...c.lot];if(dt.length)c.near.push(add(M.merge(dt),M0.stat));if(c.cars.length)c.near.push(add(M.merge(c.cars),M0.cone));if(c.gl)add(c.gl.build(),M0.glass||(M0.glass=mat({transparent:true,opacity:.2,depthWrite:false,snow:0})),0,0);if(c.tab.p.length)add(c.tab.build(),M.tabMat(),0,1)}
     if(S.p.length)add(S.build(),this.mStatic.stat,1,1);
     if(RK.p.length)add(RK.smooth(.55).build(),this.mStatic.rock,1,1);if(LT.u.length){const m=add(LT.build(),this.mStatic.litter,0,1);m.renderOrder=1}
-    if(c.pools)this.addPools(c);
+    if(c.pools)this.addPools(c);if(this.tunP){this.addPools({pools:this.tunP,grp,own:c.own},World.poolT||=Object.assign(World.pool.clone(),{opacity:.15}));this.tunP=null}
     this.plant(c,r,i0,i1,o);this.scene.add(grp);
     for(const e of road.events)if(e.s0>=i0*DS&&e.s0<i1*DS&&!e.cleared&&!this.live.has(e.id))this.event(e);
   }
@@ -172,7 +172,7 @@ export class World{
     const at=(G,u,v,y,ry)=>{const q=P(u,v,y);G.at(q.x,q.y,q.z,j.h+ry)};
     for(const n of[1,-1]){const e=E(n),V0=[-3,0,.4,.9,1.5,2.2,3,4];for(let q=10;q<j.len-e;q+=9)V0.push(q);V0.push(j.len-e);
       for(let i=0;i<V0.length-1;i++){const a=V0[i],b=V0[i+1],wa=mouthW(Math.max(0,a)),wb=mouthW(Math.max(0,b)),va=n*(e+a),vb=n*(e+b),y=a<0?-.012:0;face(P(-wa,va,y),P(wa,va,y),P(wb,vb,0),P(-wb,vb,0));if(a<0)continue;
-        const f=city?3:.5,h=city?.14:-.04;for(const m of[1,-1]){S.quad(P(m*wa,va,city?h:0),P(m*(wa+f),va,h),P(m*(wb+f),vb,h),P(m*wb,vb,city?h:0),city?'#b9b2a6':'#7d735f',0,dn);if(city)S.quad(P(m*wa,va),P(m*wa,va,h),P(m*wb,vb,h),P(m*wb,vb),'#d9d3c7',0,P(m*30,va));S.quad(P(m*(wa+f),va,h),P(m*(wa+f+1.2),va,-.6),P(m*(wb+f+1.2),vb,-.6),P(m*(wb+f),vb,h),city?'#b9b2a6':'#6f6a48',0,dn)}}
+        const f=city?3:.5,h=city?.14:-.04;for(const m of[1,-1]){S.quad(P(m*wa,va,city?h:0),P(m*(wa+f),va,h),P(m*(wb+f),vb,h),P(m*wb,vb,city?h:0),city?'#96908a':'#7d735f',0,dn);if(city)S.quad(P(m*wa,va),P(m*wa,va,h),P(m*wb,vb,h),P(m*wb,vb),'#bab4a9',0,P(m*30,va));S.quad(P(m*(wa+f),va,h),P(m*(wa+f+1.2),va,-.6),P(m*(wb+f+1.2),vb,-.6),P(m*(wb+f),vb,h),city?'#96908a':'#6f6a48',0,dn)}}
       // uçtaki sokak ve arkasındaki binalar
       const L=n*j.len;face(P(-46,L),P(46,L),P(46,L+n*7),P(-46,L+n*7));
       for(const u of city?[-21,0,21]:[0]){const q=(road.seed+j.s*5+n*3+u)>>>0,b=city?M.block(q,road.theme(j.s)):M.house(q),v=L+n*(7+(city?3.4+(b.zg||0):6+b.d/2)),w={x:j.x+sh*u-ch*v,z:j.z+ch*u+sh*v},ry=j.h+n*Math.PI/2,put=(k,g)=>c[k].push({g,x:w.x-o.x,y:j.y-.05,z:w.z-o.z,ry});put('base',b.base);put('det',b.det);for(const g of b.signs)M.tab(c.tab,g,w.x-o.x,j.y-.05,w.z-o.z,ry);c.col.push({x:w.x,z:w.z,h:ry,hw:b.w/2,hl:b.d/2})}
@@ -227,7 +227,7 @@ export class World{
     const arc=s=>{const u=((s-B.s0)%U)/U*2-1,H=Math.min(10,a.y-a.low-3);return-1.5-H*(1-Math.sqrt(Math.max(0,1-u*u*.985)))};
     for(let j=0;j<n;j++){const t0=j/n,t1=(j+1)/n,s0=a.s+t0*DS,s1=a.s+t1*DS-.01,y0=arc(s0),y1=arc(s1);
       for(const e of[1,-1]){const D=x=>e*(100+x),c=at(.5,e*100,.4),q=(d,ya,yb,d2=d,yc=ya,yd=yb,col=K,o)=>S.quad(at(t0,D(d),ya),at(t0,D(d2),yb),at(t1,D(d2),yd),at(t1,D(d),yc),col,0,o);
-        q(.36,-.05,.82,.42,-.05,.82,'#b9b4a7',at(.5,e*103,.4));q(.42,.82,.86,.74,.82,.86,'#c2bdb0',at(.5,e*100.5,-9));q(.78,-.35,.86,.74,-.35,.86,K,c);q(1,-.75,-.35,1,-.75,-.35,'#b4afa2',c);q(.78,-.35,-.35,1,-.35,-.35,'#c2bdb0',at(.5,e*100.8,-9));q(.8,y0,-.75,.8,y1,-.75,K,c)}
+        q(-.3,-.02,-.02,.4,-.02,-.02,'#a7a297',at(.5,e*100,-9));q(.36,-.05,.82,.42,-.05,.82,'#b9b4a7',at(.5,e*103,.4));q(.42,.82,.86,.74,.82,.86,'#c2bdb0',at(.5,e*100.5,-9));q(.78,-.35,.86,.74,-.35,.86,K,c);q(1,-.75,-.35,1,-.75,-.35,'#b4afa2',c);q(.78,-.35,-.35,1,-.35,-.35,'#c2bdb0',at(.5,e*100.8,-9));q(.8,y0,-.75,.8,y1,-.75,K,c)}
       S.quad(at(t0,100.8,y0),at(t0,-100.8,y0),at(t1,-100.8,y1),at(t1,100.8,y1),'#8f8a7e',0,at(.5,100,9))}
     for(const e of[1,-1]){const w=at(0,e*100.58,.86),v=at(1,e*100.58,.86);S.m=null;S.box(w.x,w.y,w.z,.07,.42,.07,'#8b9299');const y=V(0,.36,0),h=V(0,.1,0);S.quad(w.clone().add(y),v.clone().add(y),v.clone().add(y).add(h),w.clone().add(y).add(h),'#a9b0b6',0,at(.5,e*103,1.2));S.quad(w.clone().add(y),v.clone().add(y),v.clone().add(y).add(h),w.clone().add(y).add(h),'#a9b0b6',0,at(.5,e*98,1.2))}
     if((a.s-B.s0)%U===0){const y=lo(a),w=at(0,100,0),v=at(0,-100,0),L=w.distanceTo(v)+1.7,c=w.add(v).multiplyScalar(.5);S.at(c.x,c.y+y,c.z,a.h);S.box(0,0,0,L,-y-9,2.3,'#a19c90',0,.97,.86);S.box(0,-y-9.02,0,L,7.6,2.05,K);S.m=null}}
@@ -244,8 +244,8 @@ export class World{
   tunnelSeg(S,a,b,pt,i,road){
     const prof=p=>{const l=-(p.hl+.9),r=p.hr+.9,m=(l+r)/2,w=(r-l)/2,out=[[l,-.2],[l,3.4]];for(let k=1;k<8;k++){const t=Math.PI*(1-k/8);out.push([m+Math.cos(t)*w,3.4+Math.sin(t)*3.6])}out.push([r,3.4],[r,-.2]);return out};
     const A=prof(a),B=prof(b),ca=pt(a,(a.hr-a.hl)/2,2.5),n=A.length;
-    for(let k=0;k<n-1;k++){const q=[pt(a,...A[k]),pt(a,...A[k+1]),pt(b,...B[k+1]),pt(b,...B[k])],ctr=q[0].clone().add(q[1]).add(q[2]).multiplyScalar(2/3).sub(ca);S.quad(...q,k===0||k===n-2?(i%2?'#d8cfbd':'#cfc5b2'):'#8d8a88',0,ctr)}
-    if(i%3===0)for(const s of[-1,1]){const x=(a.hr-a.hl)/2+s*(a.hr+a.hl)*.28,q=y=>[pt(a,x-.3,y),pt(a,x+.3,y),pt(b,x+.3,y),pt(b,x-.3,y)];S.quad(...q(6.05),'#ffdf9e',7,pt(a,x,99))}
+    for(let k=0;k<n-1;k++){const q=[pt(a,...A[k]),pt(a,...A[k+1]),pt(b,...B[k+1]),pt(b,...B[k])],ctr=q[0].clone().add(q[1]).add(q[2]).multiplyScalar(2/3).sub(ca);S.quad(...q,k===0||k===n-2?(i%2?'#d8cfbd':'#cfc5b2'):'#8d8a88',17,ctr)}
+    if(i%3===0)for(const s of[-1,1]){const x=(a.hr-a.hl)/2+s*(a.hr+a.hl)*.28,q=y=>[pt(a,x-.3,y),pt(a,x+.3,y),pt(b,x+.3,y),pt(b,x-.3,y)];S.quad(...q(6.05),'#ffdf9e',7,pt(a,x,99));const w=pt(a,x,.05);(this.tunP||=[]).push([w.x,w.y,w.z,10])}
     if(i%6===0)for(const s of[-1,1]){const d=s>0?a.hr+.86:-a.hl-.86;const w=pt(a,d,1);S.box(w.x,w.y,w.z,.12,.12,.12,s>0?'#ff5040':'#ffd040',7)}
     for(const t of road.tunnels)for(const[S0,f]of[[t.s0,-1],[t.s1,1]]){const first=f<0?(a.s>=t.s0&&a.s-DS<t.s0):(a.s<=t.s1&&a.s+DS>t.s1);const cap=Math.abs(a.s-S0)<18;
       if(cap){const l=-(a.hl+11),r=a.hr+11,L=-(b.hl+11),R=b.hr+11;S.quad(pt(a,l,9.6),pt(a,r,9.6),pt(b,R,9.6),pt(b,L,9.6),'#7d9a58',0,V(0,-1e4,0));for(const[d,e,s]of[[l,L,-1],[r,R,1]])S.quad(pt(a,d,-2),pt(a,d,9.6),pt(b,e,9.6),pt(b,e,-2),'#a39a8c',0,pt(a,0))}
@@ -265,7 +265,7 @@ export class World{
           const Y=t.city&&!row?Math.max(w.y,p.y+.1):w.y;put('base',b.base,w.x,Y,w.z,ry);put('det',b.det,w.x,Y,w.z,ry);col(0,0,b.w/2,b.d/2);for(const m of b.more)col(m.x,m.z,m.hw,m.hl);if(row)continue;
           for(const g of b.signs)M.tab(c.tab,g,w.x-o.x,Y,w.z-o.z,ry);
           if(t.city){ // kaldırımdan dükkâna taş zemin, aralıkta park etmiş araba
-            S.at(w.x-o.x,p.y+.12,w.z-o.z,ry);S.box(0,-1.2,b.zg+.35,19,1.2,1.5,'#a39d92');S.m=null;if(v>.45){const k=loc(9.5,b.zg-3);S.at(k.x-o.x,Y,k.z-o.z,ry);S.box(0,-1,0,2.6,1.03,8,'#6f6d69');S.m=null;put('cars',M.parked(M.vehicle,['hatch','sedan','oldsedan','mini'][q%4],q>>3),k.x,Y+.03,k.z,ry+(q&4?Math.PI:0));c.col.push({...k,h:ry,hw:.9,hl:2.2})}else{const k=loc(9.4,b.zg-1);S.at(k.x-o.x,Y,k.z-o.z,ry);M.dumpster(S,q&1?'#4c5f4c':'#6a6d6c');S.m=null}continue}
+            S.at(w.x-o.x,p.y+.12,w.z-o.z,ry);S.box(0,-1.2,b.zg+.35,19,1.2,1.5,'#a39d92');S.m=null;if(v>.45){const k=loc(9.5,b.zg-3),h=this.zem(k.x,k.z,p.s),Z=h<1e8?Math.min(Y,h+.12):Y;S.at(k.x-o.x,Z,k.z-o.z,ry);S.box(0,-1,0,2.6,1.03,8,'#6f6d69');S.m=null;put('cars',M.parked(M.vehicle,['hatch','sedan','oldsedan','mini'][q%4],q>>3),k.x,Z+.03,k.z,ry+(q&4?Math.PI:0));c.col.push({...k,h:ry,hw:.9,hl:2.2})}else{const k=loc(9.4,b.zg-1);S.at(k.x-o.x,Y,k.z-o.z,ry);M.dumpster(S,q&1?'#4c5f4c':'#6a6d6c');S.m=null}continue}
           // bahçe zemine uyar: öne ve yana eğim
           const gy=(x,z)=>{const a=loc(x,z),g=road.project(a.x,a.z,s,40);return this.tv(a.x,a.z,road.pts[Math.round(g.s/DS)],g.d).y},zf=b.d/2+2.1,zt=b.F+1,m={zf,k:(p.y+.08-w.y)/(zt-zf),kx:(gy(6,b.F)-gy(-6,b.F))/12};put('lot',b.yard,w.x,w.y,w.z,ry,m);
           for(const[k,x,z,a]of b.plants){const g=loc(x,z);(c.yard=c.yard||[]).push([k,g.x,gy(x,z)-.05,g.z,a,x+z])}
@@ -287,7 +287,7 @@ export class World{
   box(G,w,o,list,hx,hz,cl){const f=(x,z)=>V(w.x+Math.cos(w.h)*x+Math.sin(w.h)*z-o.x,w.y+.015,w.z-Math.sin(w.h)*x+Math.cos(w.h)*z-o.z),dn=V(0,-1e4,0),q=(a,b,c,d)=>G.quad(f(a,c),f(b,c),f(b,d),f(a,d),cl,0,dn);
     for(const[x,z]of list){const t=.13;q(x-hx,x+hx,z-hz,z-hz+t);q(x-hx,x+hx,z+hz-t,z+hz);q(x-hx,x-hx+t,z-hz,z+hz);q(x+hx-t,x+hx,z-hz,z+hz);q(x-.32,x+.18,z-.45,z+.45);q(x+.18,x+.42,z-.35,z-.23);q(x+.3,x+.42,z-.35,z+.3)}}
   pool(c,x,y,z,r){(c.pools=c.pools||[]).push([x,y,z,r])}
-  addPools(c){const g=new T.BufferGeometry(),p=[],u=[];for(const[x,y,z,r]of c.pools)for(const[a,b]of[[-1,-1],[1,1],[1,-1],[-1,-1],[-1,1],[1,1]]){p.push(x+a*r,y,z+b*r);u.push((a+1)/2,(b+1)/2)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));const m=new T.Mesh(g,World.pool);m.renderOrder=3;c.grp.add(m);c.own.push(g);
+  addPools(c,M=World.pool){const g=new T.BufferGeometry(),p=[],u=[];for(const[x,y,z,r]of c.pools)for(const[a,b]of[[-1,-1],[1,1],[1,-1],[-1,-1],[-1,1],[1,1]]){p.push(x+a*r,y,z+b*r);u.push((a+1)/2,(b+1)/2)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));const m=new T.Mesh(g,M);m.renderOrder=3;c.grp.add(m);c.own.push(g);if(M!==World.pool)return; // tünel lambası: gece gündüz yanar
     // sokak lambası ve benzinlik saçağı hacimsel ışık hüzmeleri (orta/yüksek kalite)
     if(!this.q.lite&&c.pools.length){World.volLamp=World.volLamp||volBeamMat('#ffd692',.42,true);const im=new T.InstancedMesh(volConeGeo(),World.volLamp,c.pools.length),m4=new T.Matrix4(),q=new T.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2);
       c.pools.forEach(([x,y,z,r],i)=>{const canopy=r>8,h=canopy?4.45:6.1;m4.compose(V(x,y+h,z),q,V(r*.48,r*.48,h+.15));im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;im.renderOrder=5;im.layers.set(1);im.visible=U.uNight.value>.05;c.grp.add(im);c.inst.push(im);c.vol=im}}

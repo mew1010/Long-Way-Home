@@ -22,12 +22,12 @@ const laundry=(g,r,x0,x1,y,z)=>{slab(g,x0,x1,y,y+.015,z-.007,z+.007,'#8b8d8e');f
 const ac=(g,x,y,z)=>{slab(g,x-.4,x+.4,y,y+.55,z,z+.3,'#cfcfc8');q(g,x-.3,x+.12,y+.07,y+.48,z+.31,'#4a4d4e');for(const Y of[.15,.25,.35])q(g,x-.3,x+.12,y+Y,y+Y+.02,z+.32,'#aeb0ac');slab(g,x-.03,x+.02,y-1.2,y,z,z+.05,'#d5d3ca')};
 const pipe=(g,x,z,h,c='#b9b6ab')=>slab(g,x-.045,x+.045,.1,h,z-.045,z+.045,c);
 // üst üste binen yatay kaplama tahtaları
-const siding=(g,w,d,y0,y1,c)=>{const n=Math.round((y1-y0)/.32),k=(y1-y0)/n;for(let s=0;s<4;s++){g.at(0,0,0,s*PI/2);const a=(s%2?d:w)/2,z=(s%2?w:d)/2,o=V(0,(y0+y1)/2,0);for(let i=0;i<n;i++){const y=y0+i*k;g.quad(V(-a,y,z+.028),V(a,y,z+.028),V(a,y+k,z+.002),V(-a,y+k,z+.002),c,0,o);if(i)g.quad(V(-a,y,z+.028),V(a,y,z+.028),V(a,y,z),V(-a,y,z),'#55504a',0,V(0,y+1,z))}}g.m=null};
+const siding=(g,w,d,y0,y1,c)=>{const dip='#'+new T.Color(c).multiplyScalar(.55).getHexString(),n=Math.round((y1-y0)/.32),k=(y1-y0)/n;for(let s=0;s<4;s++){g.at(0,0,0,s*PI/2);const a=(s%2?d:w)/2,z=(s%2?w:d)/2,o=V(0,(y0+y1)/2,0);for(let i=0;i<n;i++){const y=y0+i*k;g.quad(V(-a,y,z+.028),V(a,y,z+.028),V(a,y+k,z+.002),V(-a,y+k,z+.002),c,0,o);if(i)g.quad(V(-a,y,z+.028),V(a,y,z+.028),V(a,y,z),V(-a,y,z),dip,0,V(0,y+1,z))}}g.m=null};
 const pack=g=>({p:new Float32Array(g.p),n:new Float32Array(g.n),c:new Float32Array(g.c),e:new Float32Array(g.e)});
 const WALL=['#b9ad97','#c4bba8','#a7a99f','#b59f82','#9ea6a3','#c6c0b3','#ab9a84','#8f9a91'],ROOF=['#6e5247','#5f4a42','#75594a','#55504c'];
 const HN=10,TP={};const memo=(k,f)=>TP[k]||(TP[k]=f());
 function mkHouse(v){const r=rng(v*977+5),B=new Geo(),D=new Geo(),Y=new Geo(),w=r.range(6.6,8.3),d=r.range(6.4,8),fl=v%5<2?1:2,b0=.45,H=b0+fl*2.8+.15,wd=v%2,wall=v%10===2?'#9c5f4b':v%10===6?'#8c867b':WALL[v%WALL.length],roof=ROOF[v%4],hw=w/2,hd=d/2,sh=wd&&r.chance(.6)?r.pick(['#4b5a50','#5a463a','#46525c']):0,sv=wd?'#d6d3c9':r.pick([FR,'#a89a85']),dc=r.pick(['#5a3d2b','#3a4d46','#6a3a30','#4a3a30']);
-  B.box(0,-2,0,w+.16,2+b0,d+.16,'#7f796e');if(wd){siding(B,w,d,b0,H,wall);for(const x of[-hw,hw])for(const z of[-hd,hd])B.box(x,b0,z,.18,H-b0,.18,sv)}else{B.box(0,b0,0,w,H-b0,d,wall);if(fl>1)B.box(0,b0+2.72,0,w+.1,.14,d+.1,sv)}
+  B.box(0,-6,0,w+.16,6+b0,d+.16,'#7f796e');if(wd){siding(B,w,d,b0,H,wall);for(const x of[-hw,hw])for(const z of[-hd,hd])B.box(x,b0,z,.18,H-b0,.18,sv)}else{B.box(0,b0,0,w,H-b0,d,wall);if(fl>1)B.box(0,b0+2.72,0,w+.1,.14,d+.1,sv)}
   // çatı, saçak altı, oluk
   const O=.55;B.box(0,H-.02,0,w+O*2,.16,d+O*2,'#c9c4b7');const rt=v%3;if(rt===0)B.box(0,H+.14,0,w+O*2,1.9,d+O*2,roof,0,.34,.02);else if(rt===1)B.gable(0,H+.13,0,w+O*2,2.1,d+O*2,roof,wall);else{B.at(0,0,0,PI/2);B.gable(0,H+.13,0,d+O*2,2.1,w+O*2,roof,wall);B.m=null}
   B.box(hw*.5,H+.5,-hd*.4,.6,1.9,.6,'#8d6a58');D.box(hw*.5,H+2.4,-hd*.4,.75,.12,.75,'#a19a8e');for(const x of[-.14,.14])D.cyl(hw*.5+x,H+2.5,-hd*.4,.09,.09,.28,6,'#7a4a38');

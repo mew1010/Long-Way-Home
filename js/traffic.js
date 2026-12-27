@@ -1,6 +1,6 @@
 import {T,U,V,mat,crumple} from './geo.js';
 import {volConeGeo,volBeamMat} from './fx.js';
-import {KINDS,EMERGENCY,FAM,ROOF_COLS,TR_COLS,vehicle,trailer,wheelGeo,roofAccGeo,fine} from './models.js';
+import {KINDS,EMERGENCY,FAM,ROOF_COLS,TR_COLS,vehicle,trailer,wheelGeo,wheelFar,roofAccGeo,fine} from './models.js';
 import {Plates} from './plate.js';
 import {LOT,W,groundY} from './road.js';
 import {clamp,lerp,damp,smooth,rng,wrapPi} from './util.js';
@@ -32,7 +32,7 @@ const glowMat=()=>new T.ShaderMaterial({
 });
 export class Traffic{
   constructor(scene,road,world,q){warm();Object.assign(this,{scene,road,world});this.v=[];this.pool={};this.r=rng((Math.random()*1e9)|0);this.t=0;this.density=12;this.id=0;this.jam=null;this.jamAt=4000;this.sound=()=>{};this.warnT=this.r.range(60,200);this.ansT=0;this.far=Math.min(1060,((q?.view||6)-.3)*200);this.lodSq=(q?.lite?54:q?.view>7?115:88)**2;this.rivT=this.r.range(25,45);this.emT=this.r.range(45,80);this.motT=this.r.range(15,30);this.plowT=this.r.range(35,70);
-    this.wm=mat({});this.whs=[0,1,2,3,4].map(k=>{const m=new T.InstancedMesh(wheelGeo(k),this.wm,k===4?60:k===3?960:k?500:700);m.frustumCulled=false;m.castShadow=true;m.count=0;scene.add(m);return m});this.wheels=this.whs[0];this.pl=new Plates();scene.add(this.pl);
+    this.wm=mat({});this.whs=[0,1,2,3,4,5].map(k=>{const m=new T.InstancedMesh(k===5?wheelFar():wheelGeo(k),this.wm,k===4?60:k===3?960:k?500:700);m.frustumCulled=false;m.castShadow=true;m.count=0;scene.add(m);return m});this.wheels=this.whs[0];this.pl=new Plates();scene.add(this.pl);
     this.racks=[0,1,2].map(k=>{const m=new T.InstancedMesh(roofAccGeo(k),this.wm,36);m.frustumCulled=false;m.castShadow=!q?.lite;m.count=0;scene.add(m);return m});
     this.beam=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),World.beam,74);this.beam.frustumCulled=false;this.beam.renderOrder=4;scene.add(this.beam);
     if(!q?.lite){this.volMat=volBeamMat('#ffefd0',.24,false);this.vol=new T.InstancedMesh(volConeGeo(),this.volMat,64);this.vol.frustumCulled=false;this.vol.renderOrder=5;this.vol.layers.set(1);this.vol.count=0;this.vol.visible=false;scene.add(this.vol)}
@@ -491,9 +491,9 @@ export class Traffic{
       if(!v.g0&&!R){const wg=far>this.lodSq&&v.m.lod?v.m.lod:v.m.g;if(M.geometry!==wg)M.geometry=wg}
       const doorOn=v.doorOpen||(v.uz&&v.park&&v.hz&&isBusKind(v.k));
       M.rotation.set(-Math.atan(P.g)+clamp(-(v.free?0:v.nod||0)*.004,-.02,.03),P.h,doorOn?-.022:0,'YXZ');const curK=v.seg?0:(road.pts[Math.round(v.s/4)]?.k||0)*v.dir,st=v.free?0:clamp(curK*3-(v.yr||0)*v.dir*2.7,-.4,.4),yon=v.st??st;liven(v,far,this.t,curK,dt,yon);M.updateMatrixWorld();if(R){R.box.visible=!inside;R.box.position.copy(M.position);R.box.rotation.copy(M.rotation)}
-      if(far<230*230&&!inside)for(const w of v.m.wheels)put(M.matrixWorld,w,v.sp,w.front?yon:0,v.rim);
+      if(far<230*230&&!inside)for(const w of v.m.wheels)put(M.matrixWorld,w,v.sp,w.front?yon:0,far>8100?5:v.rim);
       if(v.rackK>=0&&far<this.lodSq&&!inside&&!R){const rk=this.racks[v.rackK];if(rk.count<rk.instanceMatrix.count){m0.compose(V(0,v.m.roofY,v.m.roofZ),q0.identity(),V(v.m.roofW,1,v.m.roofL));m1.multiplyMatrices(M.matrixWorld,m0);rk.setMatrixAt(rk.count++,sub(m1))}}
-      if(v.tm){const hx=P.x-Math.sin(P.h)*v.hitch,hz=P.z-Math.cos(P.h)*v.hitch;let h;const hy=P.y-P.g*v.hitch;if(v.free)h=v.TP?v.TP.h:P.h;else{const ax=road.pose(Math.max(0,v.s-v.dir*(v.hitch+v.tr.back*.85)),v.d-v.vd*.4,v.q2||(v.q2={}));h=Math.atan2(hx-ax.x,hz-ax.z)}v.TP={x:hx,z:hz,h};v.tm.position.set(hx,hy,hz);v.tm.rotation.set(-Math.atan(P.g),h,0,'YXZ');const wt=far>this.lodSq&&v.tr.lod?v.tr.lod:v.tr.g;if(v.tm.geometry!==wt)v.tm.geometry=wt;v.tm.updateMatrixWorld();if(far<230*230)for(const w of v.tr.wheels)put(v.tm.matrixWorld,w,v.sp)}
+      if(v.tm){const hx=P.x-Math.sin(P.h)*v.hitch,hz=P.z-Math.cos(P.h)*v.hitch;let h;const hy=P.y-P.g*v.hitch;if(v.free)h=v.TP?v.TP.h:P.h;else{const ax=road.pose(Math.max(0,v.s-v.dir*(v.hitch+v.tr.back*.85)),v.d-v.vd*.4,v.q2||(v.q2={}));h=Math.atan2(hx-ax.x,hz-ax.z)}v.TP={x:hx,z:hz,h};v.tm.position.set(hx,hy,hz);v.tm.rotation.set(-Math.atan(P.g),h,0,'YXZ');const wt=far>this.lodSq&&v.tr.lod?v.tr.lod:v.tr.g;if(v.tm.geometry!==wt)v.tm.geometry=wt;v.tm.updateMatrixWorld();if(far<230*230)for(const w of v.tr.wheels)put(v.tm.matrixWorld,w,v.sp,0,far>8100?5:null)}
       if(far<170*170&&!inside&&!v.g0&&!R){if(v.m.plates)this.pl.put(M.matrixWorld,v.m.plates,v.id*7);if(v.tr?.plates)this.pl.put(v.tm.matrixWorld,v.tr.plates,v.id*7+3)}
       if(far<260*260&&!inside){ao(M.matrixWorld,0,v.m.W,v.m.L);if(v.tm)ao(v.tm.matrixWorld,-v.tr.back/2,2.5,v.tr.back)}
       const on=v.isik??(night>.25||extra.dim),fl=v.flash>0,hz=v.hz>0,u=M.material.userData.uLamp.value;u.set(fl?2.3:on?.9:.12,v.brake?1:on?.35:0,(v.sig===1||hz)&&bl?1:0,(v.sig===-1||hz)&&bl?1:0);M.material.userData.uRev.value=v.rev?1:0;if(v.tm){v.tm.material.userData.uLamp.value.copy(u);v.tm.material.userData.uRev.value=v.rev?1:0}if(R){R.ext.uLamp.value.copy(u);R.ext.uRev.value=v.rev?1:0}
