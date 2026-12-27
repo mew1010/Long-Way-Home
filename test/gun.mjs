@@ -14,5 +14,6 @@ const kos=(d,s)=>{for(let i=0;i<s*10;i++){d.update(.1)}};
   g2.sky.t=21.01/24;kos(e,14);assert(e.fin&&g2.son,'gün zorla biter')}
 {const[g,d]=oyun(gun);n={a:1,b:1};gun.adimlar[2].done=()=>true;d.basla();kos(d,20);assert.equal(d.i,4);assert.equal(d.adim.id,'gir');assert.equal(d.puanlar,250);const E=d.ending();assert.equal(E.stars,5);assert.equal(d.gec,0);d.kapat();assert(d.rep.Annem===.75)}
 for(const G of GUNLER){assert(G.id&&G.ad&&G.kisa&&G.adimlar.length>=1);assert.equal(new Set(G.adimlar.map(a=>a.id)).size,G.adimlar.length,G.id+' tekrar eden adım');for(const a of G.adimlar)assert(a.text&&(a.to||a.done||a.update),G.id+'/'+a.id)}
-{const{pack}=await import('../js/cargo.js'),{TR}=await import('../js/rig.js');for(const b of['bidon','bidonD'])assert(pack([{id:'blanket'},{id:'bread'},{id:b}],TR),'dedenin eşyaları bagaja sığmalı: '+b)}
+{const{pack}=await import('../js/cargo.js'),{TR}=await import('../js/rig.js');for(const b of['subidon','bidonD'])assert(pack([{id:'blanket'},{id:'bread'},{id:b}],TR),'dedenin eşyaları bagaja sığmalı: '+b)}
+{const w={tl:-3440,debt:0},f=GUNLER[0].adimlar.find(a=>a.id==='firin');f.update({g:{wallet:w,walk:{mode:'drive',ground:[]},sky:{snow:{layers:{}},snow2:{layers:{}}}},data:{borc:1},var:()=>false,soyle(){}});assert(w.tl-w.debt>=35,'eksideyken de ekmek alınabilmeli')}
 console.log('tamam');

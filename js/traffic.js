@@ -179,7 +179,7 @@ const al=v.heavy?2.1:v.rival>0||v.em?6:v.fast?5:v.reck?4.4:3.3,look=Math.max(30,
       else if(this.clearLane(v,own,car,1,1))v.d+=clamp(own-v.d,-.45*dt,.45*dt); // arkası da dolu: olduğu yerde kendi şeridine sokulur
       return}
     const push=v.tail>.8&&!v.heavy,am=v.heavy?1.1:v.fast?4.2:2.3,T=push?.32:v.reck?.65:v.fast?.85:1.35,idm=(g,u)=>{const dv=v.v-u,ss=2+Math.max(0,v.v*T+v.v*dv/(2*Math.sqrt(am*3)));return(ss/Math.max(g,.6))**2};
-    let a=am*(1-(v.v/Math.max(want,.5))**(v.v>want?2:4));if(L.gap<200)a-=am*idm(L.gap,L.vel);if(stop<150)a-=am*idm(Math.max(stop,.6),0);if(stop<.8&&v.v<1.5)a=-6;
+    let a=am*(1-(v.v/Math.max(want,.5))**(v.v>want?2:4));if(L.gap<200)a-=am*idm(L.gap,L.vel);if(stop<150)a-=am*idm(Math.max(stop,.6),0);if(stop<.8&&v.v<1.5||want<.05)a=Math.min(a,want<.05?-1.5:-6); // want 0: park etti, sürünmesin
     if(v.blind>0){v.blind-=dt;a=Math.max(a,.4)}if(v.panic>0){v.panic-=dt;a=-8.4;v.hz=2}
     if(L.gap<1.2&&!(v.blind>0))a=Math.min(a,-5);a=clamp(a,-8.5,am);v.a=a;v.v=Math.max(0,v.v+a*dt);if(v.v<.05&&a<0)v.v=0;v.brake=v.park&&v.v<.2?0:a<-.7||v.v<.2?1:0;
     v.s+=v.dir*v.v*dt;v.sp+=v.v*dt;const lim=v.v>.6&&(v.ga>0||v.ot===car&&car.v<.6)?.95:Math.min(v.fast||v.drift>0?2.6:1.9,v.v*.24),tv=clamp((dT-v.d)*1.3,-lim,lim),hot=v.fast||v.reck||v.ot||v.em||v.opp>0||v.drift>0||v.pull>0||v.ga>0||v.dodge>0,A=hot?3.6:1.8,J=(hot?18:7)*dt;
