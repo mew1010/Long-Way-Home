@@ -56,6 +56,13 @@ assert.equal(g.walk.reclaimChair(),true,'uzaklaşınca bagaja dönmeli');
 assert.equal(g.walk.chair,null);
 assert(g.cargo.list.some(b=>b.id==='chair'),'sandalye bagaja geri gelmeli');
 
+// katlanırken el dolarsa sandalye kaybolmaz: bagaja gider, bagaj da almazsa yerde kalır
+const say=()=>g.cargo.list.filter(b=>b.id==='chair').length,katla=()=>{g.walk.masa=null;g.walk.foldChair();g.walk._h={id:'bread',rig:new T.Group()};for(let i=0;i<20;i++)g.walk.update(.05)};
+g.cam=new T.PerspectiveCamera();g.keys={};g.walk.mode='out';g.cargo.load({list:[]});g.walk._h=null;g.walk.spawnChair(g.walk.x+1,0,g.walk.z,0);katla();assert.equal(say()+(g.walk.chair?1:0),1,'el doluyken katlanan sandalye kaybolmamalı');
+{const put=g.cargo.put;g.cargo.load({list:[]});g.cargo.put=()=>false;g.walk._h=null;g.walk.spawnChair(g.walk.x+1,0,g.walk.z,0);katla();assert(g.walk.chair,'bagaj doluysa yerde kalmalı');g.cargo.put=put;g.walk.removeChair();g.walk._h=null}
+// valizden önceki kayıtta en arkada duran eşya yüklenince yük alanına alınır
+{const h=ITEMS.water.size;g.cargo.load({list:[{id:'water',x:0,y:0,z:-1.2-h[2]/2,ry:0}]});assert.equal(g.cargo.list.length,1);assert(inside(g.cargo.list[0],g.cargo.F),'eski kayıttaki eşya valizin içinde kalmamalı')}
+
 // 4) Çok oyunculu: isteğe bağlı ks alanı kabul edilir, bozuk ks reddedilir
 const oda=new Oda({yolla(){},at(){},kes(){}},{ad:'A'});oda.kurul();
 oda.kisi.set(1,{no:1,ad:'B',hat:1,ses:100});oda.g=g;

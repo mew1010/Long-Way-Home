@@ -158,5 +158,6 @@ export class Cargo{
   save(){const f=v=>+v.toFixed(4),q=b=>({id:b.id,x:f(b.x),y:f(b.y),z:f(b.z),ry:f(b.ry)});return{list:this.list.map(b=>b.a?.fly?{...q(b),n:1}:q(b))}}
   load(d){for(const b of this.list)b.m.removeFromParent();this.list=[];if(!d)return;
     for(const b of d.list||[])if(ITEMS[b.id]){const c=this.mesh({id:b.id,x:b.x,y:b.y,z:b.z,ry:b.ry});if(b.n)c.a={t:T1,x:b.x,y:b.y,z:b.z,ry:b.ry,fly:1};this.list.push(c)} // n: kayıt anında havadaydı, görev olayı daha gitmedi
+    const F=this.F,n=F&&this.list.some(b=>!inside(b,F))&&pack(this.list,F);if(n)this.list.forEach((b,i)=>Object.assign(b,{x:n[i].x,y:n[i].y,z:n[i].z,ry:n[i].ry})); // valizden önceki kayıtta eşya valizin yerinde durabilir
   }
 }
